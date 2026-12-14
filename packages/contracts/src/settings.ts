@@ -226,7 +226,7 @@ export const EnvironmentIdentificationMode = Schema.Literals([
 export type EnvironmentIdentificationMode = typeof EnvironmentIdentificationMode.Type;
 export const DEFAULT_ENVIRONMENT_IDENTIFICATION_MODE: EnvironmentIdentificationMode = "artwork";
 
-// "auto" turns the layout on in browsers that identify themselves as a headset.
+// "auto" is off until the user answers the offer shown in a detected headset browser.
 export const HeadsetLayoutMode = Schema.Literals(["auto", "on", "off"]);
 export type HeadsetLayoutMode = typeof HeadsetLayoutMode.Type;
 export const DEFAULT_HEADSET_LAYOUT_MODE: HeadsetLayoutMode = "auto";

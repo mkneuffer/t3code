@@ -23494,8 +23494,12 @@
   "6b499328e2821246": "Cargar elementos omitidos",
   "13fd2a2d7fceb2f4": "Activado",
   "3c7f749f158e6ddd": "Desactivado",
-  "884ef8306d7868ec": "Texto y controles más grandes para leer en una ventana de visor. Automático lo activa en los navegadores de Meta Quest y Pico.",
   "556bf01088bea997": "Restablecer el diseño para visor al valor predeterminado",
   "e1e0f225100751a1": "Diseño para visor",
-  "0a73336de1cfcc89": "vr xr realidad mixta quest vision pro gafas texto más grande escala"
+  "0a73336de1cfcc89": "vr xr realidad mixta quest vision pro gafas texto más grande escala",
+  "6c60acb1830f1a0b": "¿Usas un visor?",
+  "a5c7590e3e7cd91b": "El diseño para visor agranda el texto y los controles. Cámbialo en Ajustes → Apariencia.",
+  "9145a516edab8a43": "Ahora no",
+  "7d62d59fedaa37e7": "Preguntar en un visor",
+  "6f5d35769a1296c3": "Texto y controles más grandes para leer en una ventana de visor. T3 Code lo ofrece cuando detecta un navegador de Meta Quest, Pico o Apple Vision Pro."
 }

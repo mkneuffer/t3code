@@ -23602,8 +23602,12 @@
   "6b499328e2821246": "Charger les éléments ignorés",
   "13fd2a2d7fceb2f4": "Activé",
   "3c7f749f158e6ddd": "Désactivé",
-  "884ef8306d7868ec": "Texte et commandes plus grands pour lire dans une fenêtre de casque. Automatique l’active dans les navigateurs Meta Quest et Pico.",
   "556bf01088bea997": "Réinitialiser la disposition pour casque",
   "e1e0f225100751a1": "Disposition pour casque",
-  "0a73336de1cfcc89": "vr xr réalité mixte quest vision pro lunettes texte plus grand échelle"
+  "0a73336de1cfcc89": "vr xr réalité mixte quest vision pro lunettes texte plus grand échelle",
+  "6c60acb1830f1a0b": "Vous utilisez un casque ?",
+  "a5c7590e3e7cd91b": "La disposition pour casque agrandit le texte et les commandes. Modifiez-la dans Réglages → Apparence.",
+  "9145a516edab8a43": "Pas maintenant",
+  "7d62d59fedaa37e7": "Demander sur un casque",
+  "6f5d35769a1296c3": "Texte et commandes plus grands pour lire dans une fenêtre de casque. T3 Code la propose lorsqu’il détecte un navigateur Meta Quest, Pico ou Apple Vision Pro."
 }

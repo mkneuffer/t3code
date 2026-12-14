@@ -43,7 +43,7 @@ import { ThreadDetailsItemsRow } from "./ThreadDetailsItemsRow";
 import { SidebarRowLayoutRow } from "./SidebarRowLayoutRow";
 
 const HEADSET_LAYOUT_OPTIONS: ReadonlyArray<readonly [HeadsetLayoutMode, string | Msg]> = [
-  ["auto", msg("Automatic")],
+  ["auto", msg("Ask on a headset")],
   ["on", msg({ context: "setting is turned on" })`On`],
   ["off", msg({ context: "setting is turned off" })`Off`],
 ];
@@ -412,7 +412,7 @@ export function AppearanceSettingsPanel() {
         />
         <SettingsRow
           {...searchableSetting("headset-layout")}
-          description={gt`Larger text and controls for reading in a headset window. Automatic turns it on in Meta Quest and Pico browsers.`}
+          description={gt`Larger text and controls for reading in a headset window. T3 Code offers it when it detects a Meta Quest, Pico, or Apple Vision Pro browser.`}
           resetAction={
             settings.headsetLayout !== DEFAULT_HEADSET_LAYOUT_MODE ? (
               <SettingResetButton

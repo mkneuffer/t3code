@@ -23503,8 +23503,12 @@
   "6b499328e2821246": "Carregar itens ignorados",
   "13fd2a2d7fceb2f4": "Ativado",
   "3c7f749f158e6ddd": "Desativado",
-  "884ef8306d7868ec": "Texto e controles maiores para ler em uma janela de headset. Automático ativa nos navegadores do Meta Quest e do Pico.",
   "556bf01088bea997": "Redefinir o layout para headset para o padrão",
   "e1e0f225100751a1": "Layout para headset",
-  "0a73336de1cfcc89": "vr xr realidade mista quest vision pro óculos texto maior escala"
+  "0a73336de1cfcc89": "vr xr realidade mista quest vision pro óculos texto maior escala",
+  "6c60acb1830f1a0b": "Usando um headset?",
+  "a5c7590e3e7cd91b": "O layout para headset aumenta o texto e os controles. Altere em Configurações → Aparência.",
+  "9145a516edab8a43": "Agora não",
+  "7d62d59fedaa37e7": "Perguntar em um headset",
+  "6f5d35769a1296c3": "Texto e controles maiores para ler em uma janela de headset. O T3 Code oferece quando detecta um navegador do Meta Quest, Pico ou Apple Vision Pro."
 }

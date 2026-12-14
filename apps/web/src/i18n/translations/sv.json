@@ -23331,8 +23331,12 @@
   "6b499328e2821246": "Läs in överhoppade objekt",
   "13fd2a2d7fceb2f4": "På",
   "3c7f749f158e6ddd": "Av",
-  "884ef8306d7868ec": "Större text och reglage för läsning i ett headsetfönster. Automatiskt slår på det i webbläsarna i Meta Quest och Pico.",
   "556bf01088bea997": "Återställ headsetlayout till standard",
   "e1e0f225100751a1": "Headsetlayout",
-  "0a73336de1cfcc89": "vr xr blandad verklighet quest vision pro glasögon större text skala"
+  "0a73336de1cfcc89": "vr xr blandad verklighet quest vision pro glasögon större text skala",
+  "6c60acb1830f1a0b": "Använder du ett headset?",
+  "a5c7590e3e7cd91b": "Headsetlayouten gör text och reglage större. Ändra det i Inställningar → Utseende.",
+  "9145a516edab8a43": "Inte nu",
+  "7d62d59fedaa37e7": "Fråga på ett headset",
+  "6f5d35769a1296c3": "Större text och reglage för läsning i ett headsetfönster. T3 Code erbjuder det när det upptäcker en webbläsare i Meta Quest, Pico eller Apple Vision Pro."
 }

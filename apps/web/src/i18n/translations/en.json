@@ -23190,8 +23190,12 @@
   "6b499328e2821246": "Load skipped items",
   "13fd2a2d7fceb2f4": "On",
   "3c7f749f158e6ddd": "Off",
-  "884ef8306d7868ec": "Larger text and controls for reading in a headset window. Automatic turns it on in Meta Quest and Pico browsers.",
   "556bf01088bea997": "Reset headset layout to default",
   "e1e0f225100751a1": "Headset layout",
-  "0a73336de1cfcc89": "vr xr mixed reality quest vision pro glasses larger text scale"
+  "0a73336de1cfcc89": "vr xr mixed reality quest vision pro glasses larger text scale",
+  "6c60acb1830f1a0b": "Using a headset?",
+  "a5c7590e3e7cd91b": "Headset layout makes text and controls larger. Change it in Settings → Appearance.",
+  "9145a516edab8a43": "Not now",
+  "7d62d59fedaa37e7": "Ask on a headset",
+  "6f5d35769a1296c3": "Larger text and controls for reading in a headset window. T3 Code offers it when it detects a Meta Quest, Pico, or Apple Vision Pro browser."
 }
