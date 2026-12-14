@@ -23577,5 +23577,7 @@
   "5d004adcfd4a5319": "Sieh nur die Threads, die dich brauchen, schwebend in deinem Raum",
   "53ae11ac35051433": ["+", ["count"], " weitere"],
   "a853a0080d1d63fd": "Beenden",
-  "7648b89ad20cfb06": "Das Passthrough-HUD konnte nicht gestartet werden"
+  "7648b89ad20cfb06": "Das Passthrough-HUD konnte nicht gestartet werden",
+  "7b0aa21dde485b57": "Öffnen",
+  "34c285c288bf55f2": "Senden fehlgeschlagen. Öffne den Thread, um zu antworten."
 }

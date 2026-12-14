@@ -23614,5 +23614,7 @@
   "5d004adcfd4a5319": "Affichez uniquement les fils qui ont besoin de vous, flottant dans votre pièce",
   "53ae11ac35051433": ["+", ["count"], " de plus"],
   "a853a0080d1d63fd": "Quitter",
-  "7648b89ad20cfb06": "Impossible de démarrer le HUD passthrough"
+  "7648b89ad20cfb06": "Impossible de démarrer le HUD passthrough",
+  "7b0aa21dde485b57": "Ouvrir",
+  "34c285c288bf55f2": "Échec de l’envoi. Ouvrez le fil pour répondre."
 }

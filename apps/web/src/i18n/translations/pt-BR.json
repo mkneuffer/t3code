@@ -23515,5 +23515,7 @@
   "5d004adcfd4a5319": "Veja apenas as threads que precisam de você, flutuando sobre o seu ambiente",
   "53ae11ac35051433": ["+", ["count"], " mais"],
   "a853a0080d1d63fd": "Sair",
-  "7648b89ad20cfb06": "Não foi possível iniciar o HUD com passthrough"
+  "7648b89ad20cfb06": "Não foi possível iniciar o HUD com passthrough",
+  "7b0aa21dde485b57": "Abrir",
+  "34c285c288bf55f2": "Não foi possível enviar. Abra a thread para responder."
 }

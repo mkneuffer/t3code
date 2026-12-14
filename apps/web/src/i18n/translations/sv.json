@@ -23343,5 +23343,7 @@
   "5d004adcfd4a5319": "Se bara de trådar som behöver dig, svävande i ditt rum",
   "53ae11ac35051433": ["+", ["count"], " till"],
   "a853a0080d1d63fd": "Avsluta",
-  "7648b89ad20cfb06": "Det gick inte att starta passthrough-HUD"
+  "7648b89ad20cfb06": "Det gick inte att starta passthrough-HUD",
+  "7b0aa21dde485b57": "Öppna",
+  "34c285c288bf55f2": "Det gick inte att skicka. Öppna tråden för att svara."
 }

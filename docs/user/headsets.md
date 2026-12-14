@@ -14,7 +14,9 @@ The setting belongs to the device. Your font sizes in **Settings → Appearance 
 
 On a headset that can show your room, such as Meta Quest, a **Passthrough HUD** button appears at the bottom of the sidebar and in the command palette. It swaps the app window for a few small cards that float up and to the right of where you look. Only threads that need you appear: approvals, questions, failures, and finished work you have not opened.
 
-- Pinch or pull the trigger on a card to leave the HUD and open that thread.
+- Pinch or pull the trigger on a card to expand it in place. It shows the approval, the question, or the agent's latest message.
+- Answer from the expanded card: **Approve** or **Deny** an approval, or pick one of a question's choices. Questions that need typing, several answers, or more than three choices need **Open**.
+- **Dismiss** clears a finished or failed card. **Open** leaves the HUD and opens the thread in the app window.
 - **Hide** removes the cards so you see only your room. Pinch anywhere to bring them back.
 - **Exit** returns to the app window.
 

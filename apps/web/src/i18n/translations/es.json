@@ -23506,5 +23506,7 @@
   "5d004adcfd4a5319": "Ve solo los hilos que te necesitan, flotando sobre tu habitación",
   "53ae11ac35051433": ["+", ["count"], " más"],
   "a853a0080d1d63fd": "Salir",
-  "7648b89ad20cfb06": "No se pudo iniciar el HUD con passthrough"
+  "7648b89ad20cfb06": "No se pudo iniciar el HUD con passthrough",
+  "7b0aa21dde485b57": "Abrir",
+  "34c285c288bf55f2": "No se pudo enviar. Abre el hilo para responder."
 }

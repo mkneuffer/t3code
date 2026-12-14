@@ -23202,5 +23202,7 @@
   "5d004adcfd4a5319": "See only the threads that need you, floating over your room",
   "53ae11ac35051433": ["+", ["count"], " more"],
   "a853a0080d1d63fd": "Exit",
-  "7648b89ad20cfb06": "Could not start the passthrough HUD"
+  "7648b89ad20cfb06": "Could not start the passthrough HUD",
+  "7b0aa21dde485b57": "Open",
+  "34c285c288bf55f2": "Could not send. Open the thread to answer."
 }
