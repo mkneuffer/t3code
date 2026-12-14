@@ -22,4 +22,10 @@ On a headset that can show your room, such as Meta Quest, a **Passthrough HUD** 
 
 The HUD needs a secure (HTTPS) connection. Apple Vision Pro's browser cannot show passthrough to a web page, so the button does not appear there.
 
+## 3D models
+
+Open a `.glb` or `.gltf` file from a thread's **Files** panel to see the model. Drag to turn it and scroll to zoom. A `.gltf` file must hold its own data; one that points at separate `.bin` or image files will not load.
+
+On a headset that can show your room, **View in room** places the model in front of you. Pinch or pull the trigger to grab it, then move or turn your hand to move or turn the model. Grab with both hands and pull them apart to make it bigger. Point at **Exit** under the model and pinch to return to the app window.
+
 Dictation needs a secure (HTTPS) connection in a headset browser. T3 Connect, Tailscale HTTPS, and `app.t3.codes` provide one; a plain `http://` LAN address does not ([Voice input](./voice-input.md)).

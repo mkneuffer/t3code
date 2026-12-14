@@ -23345,5 +23345,9 @@
   "a853a0080d1d63fd": "Avsluta",
   "7648b89ad20cfb06": "Det gick inte att starta passthrough-HUD",
   "7b0aa21dde485b57": "Öppna",
-  "34c285c288bf55f2": "Det gick inte att skicka. Öppna tråden för att svara."
+  "34c285c288bf55f2": "Det gick inte att skicka. Öppna tråden för att svara.",
+  "2a18aa3dc111c97b": "Det gick inte att placera modellen i ditt rum",
+  "b550c3dff94906c2": ["3D-modell ", ["name"]],
+  "759b8feabb28f4b8": "3D-modellen kunde inte läsas in.",
+  "43ca29e013ad47c1": "Visa i rummet"
 }

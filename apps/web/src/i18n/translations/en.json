@@ -23204,5 +23204,9 @@
   "a853a0080d1d63fd": "Exit",
   "7648b89ad20cfb06": "Could not start the passthrough HUD",
   "7b0aa21dde485b57": "Open",
-  "34c285c288bf55f2": "Could not send. Open the thread to answer."
+  "34c285c288bf55f2": "Could not send. Open the thread to answer.",
+  "2a18aa3dc111c97b": "Could not place the model in your room",
+  "b550c3dff94906c2": ["3D model ", ["name"]],
+  "759b8feabb28f4b8": "The 3D model could not be loaded.",
+  "43ca29e013ad47c1": "View in room"
 }

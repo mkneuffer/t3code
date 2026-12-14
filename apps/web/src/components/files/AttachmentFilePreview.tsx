@@ -68,6 +68,7 @@ const OfficeFilePreview = lazy(() =>
   import("./OfficeFilePreview").then((module) => ({ default: module.OfficeFilePreview })),
 );
 
+const ModelViewer = lazy(() => import("./ModelViewer"));
 const FontFilePreview = lazy(() =>
   import("./FontFilePreview").then((module) => ({ default: module.FontFilePreview })),
 );
@@ -149,7 +150,8 @@ export function AttachmentFilePreview(props: {
   const isClientHost = useAtomValue(clientHostEnvironmentAtom(props.asset?.environmentId ?? null));
   const isLocalFile = !!props.file || isClientHost;
   const embedded = props.actionsTarget !== undefined;
-  const kind = filePreviewKind(props);
+  // glTF is the one model format browsers and headsets load without a converter.
+  const kind = /\.(?:glb|gltf)$/i.test(props.name) ? "model" : filePreviewKind(props);
   const officeKind = officePreviewKind(props);
   const delimiter = filePreviewDelimiter(props);
   const renderedMode = props.sourceOnly
@@ -433,6 +435,10 @@ export function AttachmentFilePreview(props: {
       isLocalFile={isLocalFile}
       onRetry={() => setRevision((value) => value + 1)}
     />
+  ) : kind === "model" ? (
+    <Suspense fallback={<FileSurfaceLoading />}>
+      <ModelViewer key={url} src={url} name={props.name} />
+    </Suspense>
   ) : kind === "font" ? (
     <Suspense fallback={<FileSurfaceLoading />}>
       <FontFilePreview src={url} name={props.name} />

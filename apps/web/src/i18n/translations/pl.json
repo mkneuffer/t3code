@@ -25191,5 +25191,9 @@
   "a853a0080d1d63fd": "Zakończ",
   "7648b89ad20cfb06": "Nie udało się uruchomić HUD z podglądem otoczenia",
   "7b0aa21dde485b57": "Otwórz",
-  "34c285c288bf55f2": "Nie udało się wysłać. Otwórz wątek, aby odpowiedzieć."
+  "34c285c288bf55f2": "Nie udało się wysłać. Otwórz wątek, aby odpowiedzieć.",
+  "2a18aa3dc111c97b": "Nie udało się umieścić modelu w Twoim pokoju",
+  "b550c3dff94906c2": ["Model 3D ", ["name"]],
+  "759b8feabb28f4b8": "Nie udało się wczytać modelu 3D.",
+  "43ca29e013ad47c1": "Zobacz w pokoju"
 }

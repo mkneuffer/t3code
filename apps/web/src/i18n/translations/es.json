@@ -23508,5 +23508,9 @@
   "a853a0080d1d63fd": "Salir",
   "7648b89ad20cfb06": "No se pudo iniciar el HUD con passthrough",
   "7b0aa21dde485b57": "Abrir",
-  "34c285c288bf55f2": "No se pudo enviar. Abre el hilo para responder."
+  "34c285c288bf55f2": "No se pudo enviar. Abre el hilo para responder.",
+  "2a18aa3dc111c97b": "No se pudo colocar el modelo en tu habitación",
+  "b550c3dff94906c2": ["Modelo 3D ", ["name"]],
+  "759b8feabb28f4b8": "No se pudo cargar el modelo 3D.",
+  "43ca29e013ad47c1": "Ver en la habitación"
 }

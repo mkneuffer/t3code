@@ -23616,5 +23616,9 @@
   "a853a0080d1d63fd": "Quitter",
   "7648b89ad20cfb06": "Impossible de démarrer le HUD passthrough",
   "7b0aa21dde485b57": "Ouvrir",
-  "34c285c288bf55f2": "Échec de l’envoi. Ouvrez le fil pour répondre."
+  "34c285c288bf55f2": "Échec de l’envoi. Ouvrez le fil pour répondre.",
+  "2a18aa3dc111c97b": "Impossible de placer le modèle dans votre pièce",
+  "b550c3dff94906c2": ["Modèle 3D ", ["name"]],
+  "759b8feabb28f4b8": "Impossible de charger le modèle 3D.",
+  "43ca29e013ad47c1": "Voir dans la pièce"
 }
