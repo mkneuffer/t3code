@@ -109,6 +109,106 @@ function facingQuad(center: Vec3, head: Vec3): Quad {
   return { center, right, up: cross(normal, right), normal };
 }
 
+function quadOrientation({ right, up, normal }: Quad): DOMPointInit {
+  const trace = right[0] + up[1] + normal[2];
+  if (trace > 0) {
+    const scale = Math.sqrt(trace + 1) * 2;
+    return {
+      x: (up[2] - normal[1]) / scale,
+      y: (normal[0] - right[2]) / scale,
+      z: (right[1] - up[0]) / scale,
+      w: scale / 4,
+    };
+  }
+  if (right[0] > up[1] && right[0] > normal[2]) {
+    const scale = Math.sqrt(1 + right[0] - up[1] - normal[2]) * 2;
+    return {
+      x: scale / 4,
+      y: (up[0] + right[1]) / scale,
+      z: (normal[0] + right[2]) / scale,
+      w: (up[2] - normal[1]) / scale,
+    };
+  }
+  if (up[1] > normal[2]) {
+    const scale = Math.sqrt(1 + up[1] - right[0] - normal[2]) * 2;
+    return {
+      x: (up[0] + right[1]) / scale,
+      y: scale / 4,
+      z: (normal[1] + up[2]) / scale,
+      w: (normal[0] - right[2]) / scale,
+    };
+  }
+  const scale = Math.sqrt(1 + normal[2] - right[0] - up[1]) * 2;
+  return {
+    x: (normal[0] + right[2]) / scale,
+    y: (normal[1] + up[2]) / scale,
+    z: scale / 4,
+    w: (right[1] - up[0]) / scale,
+  };
+}
+
+interface SharpPanel {
+  readonly binding: XRWebGLBinding;
+  readonly projection: XRProjectionLayer;
+  readonly quad: XRQuadLayer & { opacity: number };
+  readonly framebuffer: WebGLFramebuffer;
+}
+
+/**
+ * Hands the panel to the headset's compositor as a quad layer, which samples it once at
+ * display resolution. Drawn into the eye buffer instead, small text is resampled twice and
+ * goes soft. Returns null where the browser has no WebXR Layers, such as emulators.
+ */
+function createSharpPanel(
+  session: XRSession,
+  gl: WebGL2RenderingContext,
+  space: XRReferenceSpace,
+): SharpPanel | null {
+  if (session.enabledFeatures?.includes("layers") !== true) return null;
+  if (typeof XRWebGLBinding === "undefined") return null;
+  let quad: XRQuadLayer | null = null;
+  try {
+    const binding = new XRWebGLBinding(session, gl);
+    const init: XRQuadLayerInit = {
+      space,
+      // Quest draws a quad layer as a [-1, 1] quad scaled by these, so they are half sizes.
+      width: PANEL_WIDTH_M / 2,
+      height: PANEL_HEIGHT_M / 2,
+      viewPixelWidth: HUD_PANEL_WIDTH_PX,
+      viewPixelHeight: HUD_PANEL_HEIGHT_PX,
+      layout: "mono",
+      textureType: "texture",
+      colorFormat: gl.RGBA,
+      isStatic: false,
+    };
+    try {
+      // Without a mip chain, text shimmers as the panel moves; some runtimes refuse one.
+      quad = binding.createQuadLayer({
+        ...init,
+        mipLevels: Math.floor(Math.log2(Math.max(HUD_PANEL_WIDTH_PX, HUD_PANEL_HEIGHT_PX))) + 1,
+      });
+    } catch {
+      quad = binding.createQuadLayer(init);
+    }
+    if (!("opacity" in quad)) {
+      quad.destroy();
+      return null;
+    }
+    const sharpQuad = quad as XRQuadLayer & { opacity: number };
+    // Stays invisible until it has a pose and pixels, or a blank copy flashes.
+    sharpQuad.opacity = 0;
+    sharpQuad.blendTextureSourceAlpha = true;
+    if ("quality" in sharpQuad) sharpQuad.quality = "text-optimized";
+    const projection = binding.createProjectionLayer({ textureType: "texture", depthFormat: 0 });
+    // The quad comes last so it is composited over the projection layer.
+    void session.updateRenderState({ layers: [projection, sharpQuad] });
+    return { binding, projection, quad: sharpQuad, framebuffer: gl.createFramebuffer() };
+  } catch {
+    quad?.destroy();
+    return null;
+  }
+}
+
 function compileProgram(gl: WebGL2RenderingContext): WebGLProgram {
   const program = gl.createProgram();
   for (const [type, source] of [
@@ -146,7 +246,9 @@ export async function startHudSession(options: {
 }): Promise<HudSession> {
   const xr = navigator.xr;
   if (xr === undefined) throw new Error("WebXR is not available.");
-  const session = await xr.requestSession("immersive-ar", { optionalFeatures: ["hand-tracking"] });
+  const session = await xr.requestSession("immersive-ar", {
+    optionalFeatures: ["hand-tracking", "layers"],
+  });
 
   const panelCanvas = document.createElement("canvas");
   panelCanvas.width = HUD_PANEL_WIDTH_PX;
@@ -179,9 +281,15 @@ export async function startHudSession(options: {
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+  gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
 
-  await session.updateRenderState({ baseLayer: new XRWebGLLayer(session, gl) });
   const space = await session.requestReferenceSpace("local");
+  const sharp = createSharpPanel(session, gl, space);
+  if (sharp === null) {
+    await session.updateRenderState({ baseLayer: new XRWebGLLayer(session, gl) });
+  }
+  // The compositor may hand out a texture of another size than the panel canvas.
+  const scaledPanel = document.createElement("canvas");
 
   let regions: ReadonlyArray<HudHitRegion> = [];
   let textureDirty = false;
@@ -235,11 +343,10 @@ export async function startHudSession(options: {
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   };
 
-  const onFrame: XRFrameRequestCallback = (time, frame) => {
-    session.requestAnimationFrame(onFrame);
+  const drawFrame: XRFrameRequestCallback = (time, frame) => {
     const viewer = frame.getViewerPose(space);
     const layer = session.renderState.baseLayer;
-    if (!viewer || !layer) return;
+    if (!viewer || (sharp === null && !layer)) return;
 
     const headMatrix = viewer.transform.matrix;
     const head: Vec3 = [headMatrix[12]!, headMatrix[13]!, headMatrix[14]!];
@@ -254,10 +361,34 @@ export async function startHudSession(options: {
       head,
     );
 
-    gl.bindFramebuffer(gl.FRAMEBUFFER, layer.framebuffer);
-    gl.clearColor(0, 0, 0, 0);
-    gl.clear(gl.COLOR_BUFFER_BIT);
-    if (hidden) return;
+    if (sharp !== null) {
+      sharp.quad.transform = new XRRigidTransform(
+        { x: panel.center[0], y: panel.center[1], z: panel.center[2], w: 1 },
+        quadOrientation(panel),
+      );
+      // The compositor's texture is writable only inside the frame callback.
+      if (!hidden && (textureDirty || sharp.quad.needsRedraw)) {
+        const image = sharp.binding.getSubImage(sharp.quad, frame);
+        const { x, y, width, height } = image.viewport;
+        let source = panelCanvas;
+        if (width !== panelCanvas.width || height !== panelCanvas.height) {
+          scaledPanel.width = width;
+          scaledPanel.height = height;
+          scaledPanel.getContext("2d")?.drawImage(panelCanvas, 0, 0, width, height);
+          source = scaledPanel;
+        }
+        gl.bindTexture(gl.TEXTURE_2D, image.colorTexture);
+        gl.texSubImage2D(gl.TEXTURE_2D, 0, x, y, gl.RGBA, gl.UNSIGNED_BYTE, source);
+        if (sharp.quad.mipLevels > 1) gl.generateMipmap(gl.TEXTURE_2D);
+        textureDirty = false;
+      }
+      sharp.quad.opacity = hidden || textureDirty ? 0 : 1;
+    } else if (layer) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, layer.framebuffer);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      if (hidden) return;
+    }
 
     gl.useProgram(program);
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
@@ -267,7 +398,7 @@ export async function startHudSession(options: {
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.bindTexture(gl.TEXTURE_2D, texture);
-    if (textureDirty) {
+    if (sharp === null && textureDirty) {
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, panelCanvas);
       textureDirty = false;
     }
@@ -287,12 +418,42 @@ export async function startHudSession(options: {
       );
     }
     for (const view of viewer.views) {
-      const viewport = layer.getViewport(view);
+      let viewport: XRViewport | undefined;
+      if (sharp !== null) {
+        // Only the pointer dots are drawn here; the quad layer shows the panel itself.
+        const image = sharp.binding.getViewSubImage(sharp.projection, view);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, sharp.framebuffer);
+        gl.framebufferTexture2D(
+          gl.FRAMEBUFFER,
+          gl.COLOR_ATTACHMENT0,
+          gl.TEXTURE_2D,
+          image.colorTexture,
+          0,
+        );
+        viewport = image.viewport;
+        gl.enable(gl.SCISSOR_TEST);
+        gl.scissor(viewport.x, viewport.y, viewport.width, viewport.height);
+        gl.clearColor(0, 0, 0, 0);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+        gl.disable(gl.SCISSOR_TEST);
+        gl.bindTexture(gl.TEXTURE_2D, texture);
+      } else {
+        viewport = layer?.getViewport(view);
+      }
       if (!viewport) continue;
       gl.viewport(viewport.x, viewport.y, viewport.width, viewport.height);
       const viewProjection = multiply(view.projectionMatrix, view.transform.inverse.matrix);
-      drawQuad(viewProjection, panelModel, false);
-      for (const cursor of cursors) drawQuad(viewProjection, cursor, true);
+      if (sharp === null) drawQuad(viewProjection, panelModel, false);
+      if (!hidden) for (const cursor of cursors) drawQuad(viewProjection, cursor, true);
+    }
+  };
+  const onFrame: XRFrameRequestCallback = (time, frame) => {
+    session.requestAnimationFrame(onFrame);
+    try {
+      drawFrame(time, frame);
+    } catch {
+      // A HUD that cannot draw would leave the user in an empty session with no Exit button.
+      void session.end().catch(() => undefined);
     }
   };
   session.requestAnimationFrame(onFrame);
