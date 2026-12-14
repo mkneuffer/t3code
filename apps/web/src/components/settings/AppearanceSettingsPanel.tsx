@@ -3,11 +3,13 @@ import { useState } from "react";
 import { msg, useGT, useMessages, type Msg } from "gt-react";
 import {
   DEFAULT_ENVIRONMENT_IDENTIFICATION_MODE,
+  DEFAULT_HEADSET_LAYOUT_MODE,
   DEFAULT_UNIFIED_SETTINGS,
   type ChatWidth,
   type HtmlPreviewWidth,
   type EffortDisplay,
   type EnvironmentIdentificationMode,
+  type HeadsetLayoutMode,
   MAX_APPEARANCE_CONTRAST,
   MAX_GLASS_OPACITY,
   MAX_PANEL_ANIMATION_DURATION_MS,
@@ -39,6 +41,12 @@ import { PanelAnimationsPreview } from "./PanelAnimationsPreview";
 import { TypographySection } from "./TypographySettings";
 import { ThreadDetailsItemsRow } from "./ThreadDetailsItemsRow";
 import { SidebarRowLayoutRow } from "./SidebarRowLayoutRow";
+
+const HEADSET_LAYOUT_OPTIONS: ReadonlyArray<readonly [HeadsetLayoutMode, string | Msg]> = [
+  ["auto", msg("Automatic")],
+  ["on", msg({ context: "setting is turned on" })`On`],
+  ["off", msg({ context: "setting is turned off" })`Off`],
+];
 
 const ENVIRONMENT_IDENTIFICATION_LABELS: Record<EnvironmentIdentificationMode, string> = {
   artwork: msg("Artwork"),
@@ -400,6 +408,46 @@ export function AppearanceSettingsPanel() {
               }
               aria-label={gt`Render math`}
             />
+          }
+        />
+        <SettingsRow
+          {...searchableSetting("headset-layout")}
+          description={gt`Larger text and controls for reading in a headset window. Automatic turns it on in Meta Quest and Pico browsers.`}
+          resetAction={
+            settings.headsetLayout !== DEFAULT_HEADSET_LAYOUT_MODE ? (
+              <SettingResetButton
+                ariaLabel={gt`Reset headset layout to default`}
+                onClick={() => updateSettings({ headsetLayout: DEFAULT_HEADSET_LAYOUT_MODE })}
+              />
+            ) : null
+          }
+          control={
+            <Select
+              value={settings.headsetLayout}
+              onValueChange={(value) => {
+                const option = HEADSET_LAYOUT_OPTIONS.find(
+                  ([optionValue]) => optionValue === value,
+                );
+                if (option) updateSettings({ headsetLayout: option[0] });
+              }}
+            >
+              <SelectTrigger size="sm" className="w-full sm:w-40" aria-label={gt`Headset layout`}>
+                <SelectValue>
+                  {m(
+                    HEADSET_LAYOUT_OPTIONS.find(
+                      ([value]) => value === settings.headsetLayout,
+                    )?.[1] ?? "",
+                  )}
+                </SelectValue>
+              </SelectTrigger>
+              <SelectPopup align="end" alignItemWithTrigger={false}>
+                {HEADSET_LAYOUT_OPTIONS.map(([value, label]) => (
+                  <SelectItem hideIndicator key={value} value={value}>
+                    {m(label)}
+                  </SelectItem>
+                ))}
+              </SelectPopup>
+            </Select>
           }
         />
         <AdvancedSettings

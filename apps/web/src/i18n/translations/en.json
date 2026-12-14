@@ -23187,5 +23187,11 @@
   "1b8cfc667adcf52e": "Reset open threads at your last message to default",
   "e49e4b1059a2797c": "scroll position anchor jump bottom end last message reply start reading",
   "f2e105ed82b1ed6f": "Loading skipped items…",
-  "6b499328e2821246": "Load skipped items"
+  "6b499328e2821246": "Load skipped items",
+  "13fd2a2d7fceb2f4": "On",
+  "3c7f749f158e6ddd": "Off",
+  "884ef8306d7868ec": "Larger text and controls for reading in a headset window. Automatic turns it on in Meta Quest and Pico browsers.",
+  "556bf01088bea997": "Reset headset layout to default",
+  "e1e0f225100751a1": "Headset layout",
+  "0a73336de1cfcc89": "vr xr mixed reality quest vision pro glasses larger text scale"
 }

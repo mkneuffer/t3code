@@ -462,6 +462,12 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("dev nightly latest channel artwork pill label hide none")],
   },
   {
+    id: "headset-layout",
+    title: msg("Headset layout"),
+    to: "/settings/appearance",
+    searchTerms: [msg("vr xr mixed reality quest vision pro glasses larger text scale")],
+  },
+  {
     id: "interface-font",
     title: msg("Interface font"),
     to: "/settings/appearance",

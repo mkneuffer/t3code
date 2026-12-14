@@ -66,6 +66,7 @@ import { environmentProjects } from "./state/projects";
 import { primaryRelayTracingAllowedAtom, primaryServerConfigAtom } from "./state/server";
 import { environmentShell } from "./state/shell";
 import { installChatRouteCommands } from "./shortcuts/chatRouteCommands";
+import { headsetLayoutScale } from "./lib/headsetLayout";
 import { startWorkspaceFocus } from "./lib/workspaceFocus";
 import { m } from "./i18n/messages";
 import { startI18n } from "./i18n/runtime";
@@ -118,16 +119,18 @@ function startClientAppearance(): void {
       previous.fontSizeInterface !== settings.fontSizeInterface ||
       previous.fontSizePrompt !== settings.fontSizePrompt ||
       previous.fontSizeCode !== settings.fontSizeCode ||
+      previous.headsetLayout !== settings.headsetLayout ||
       previous.fontSmoothing !== settings.fontSmoothing ||
       previousSeparateFonts !== separateFonts
     ) {
+      const scale = headsetLayoutScale(settings.headsetLayout);
       applyAppearanceFontVariables(root, {
         sans: settings.fontFamilySans,
         code: settings.fontFamilyCode,
         composer: settings.fontFamilyComposer,
-        sizeInterface: settings.fontSizeInterface,
-        sizePrompt: settings.fontSizePrompt,
-        sizeCode: settings.fontSizeCode,
+        sizeInterface: settings.fontSizeInterface * scale,
+        sizePrompt: settings.fontSizePrompt * scale,
+        sizeCode: settings.fontSizeCode * scale,
         smoothing: settings.fontSmoothing,
         separate: separateFonts,
       });

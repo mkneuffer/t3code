@@ -23599,5 +23599,11 @@
   "1b8cfc667adcf52e": "Réinitialiser l’ouverture des fils à votre dernier message",
   "e49e4b1059a2797c": "défilement position ancre sauter bas fin dernier message réponse début lire",
   "f2e105ed82b1ed6f": "Chargement des éléments ignorés…",
-  "6b499328e2821246": "Charger les éléments ignorés"
+  "6b499328e2821246": "Charger les éléments ignorés",
+  "13fd2a2d7fceb2f4": "Activé",
+  "3c7f749f158e6ddd": "Désactivé",
+  "884ef8306d7868ec": "Texte et commandes plus grands pour lire dans une fenêtre de casque. Automatique l’active dans les navigateurs Meta Quest et Pico.",
+  "556bf01088bea997": "Réinitialiser la disposition pour casque",
+  "e1e0f225100751a1": "Disposition pour casque",
+  "0a73336de1cfcc89": "vr xr réalité mixte quest vision pro lunettes texte plus grand échelle"
 }
