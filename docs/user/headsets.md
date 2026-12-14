@@ -10,4 +10,14 @@ When T3 Code detects a Meta Quest, Pico, or Apple Vision Pro browser, it asks on
 
 The setting belongs to the device. Your font sizes in **Settings → Appearance → Typography** still apply, and the headset layout scales them up to the largest size those settings allow.
 
+## Passthrough HUD
+
+On a headset that can show your room, such as Meta Quest, a **Passthrough HUD** button appears at the bottom of the sidebar and in the command palette. It swaps the app window for a few small cards that float up and to the right of where you look. Only threads that need you appear: approvals, questions, failures, and finished work you have not opened.
+
+- Pinch or pull the trigger on a card to leave the HUD and open that thread.
+- **Hide** removes the cards so you see only your room. Pinch anywhere to bring them back.
+- **Exit** returns to the app window.
+
+The HUD needs a secure (HTTPS) connection. Apple Vision Pro's browser cannot show passthrough to a web page, so the button does not appear there.
+
 Dictation needs a secure (HTTPS) connection in a headset browser. T3 Connect, Tailscale HTTPS, and `app.t3.codes` provide one; a plain `http://` LAN address does not ([Voice input](./voice-input.md)).

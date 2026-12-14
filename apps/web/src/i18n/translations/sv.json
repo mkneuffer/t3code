@@ -23338,5 +23338,10 @@
   "a5c7590e3e7cd91b": "Headsetlayouten gör text och reglage större. Ändra det i Inställningar → Utseende.",
   "9145a516edab8a43": "Inte nu",
   "7d62d59fedaa37e7": "Fråga på ett headset",
-  "6f5d35769a1296c3": "Större text och reglage för läsning i ett headsetfönster. T3 Code erbjuder det när det upptäcker en webbläsare i Meta Quest, Pico eller Apple Vision Pro."
+  "6f5d35769a1296c3": "Större text och reglage för läsning i ett headsetfönster. T3 Code erbjuder det när det upptäcker en webbläsare i Meta Quest, Pico eller Apple Vision Pro.",
+  "778ccf394285f34f": "Passthrough-HUD",
+  "5d004adcfd4a5319": "Se bara de trådar som behöver dig, svävande i ditt rum",
+  "53ae11ac35051433": ["+", ["count"], " till"],
+  "a853a0080d1d63fd": "Avsluta",
+  "7648b89ad20cfb06": "Det gick inte att starta passthrough-HUD"
 }

@@ -25184,5 +25184,10 @@
   "a5c7590e3e7cd91b": "Układ dla gogli powiększa tekst i elementy sterujące. Zmienisz go w Ustawienia → Wygląd.",
   "9145a516edab8a43": "Nie teraz",
   "7d62d59fedaa37e7": "Pytaj w goglach",
-  "6f5d35769a1296c3": "Większy tekst i elementy sterujące do czytania w oknie gogli. T3 Code proponuje go po wykryciu przeglądarki Meta Quest, Pico lub Apple Vision Pro."
+  "6f5d35769a1296c3": "Większy tekst i elementy sterujące do czytania w oknie gogli. T3 Code proponuje go po wykryciu przeglądarki Meta Quest, Pico lub Apple Vision Pro.",
+  "778ccf394285f34f": "HUD z podglądem otoczenia",
+  "5d004adcfd4a5319": "Zobacz tylko wątki, które Cię potrzebują, unoszące się w Twoim pokoju",
+  "53ae11ac35051433": ["+", ["count"], " więcej"],
+  "a853a0080d1d63fd": "Zakończ",
+  "7648b89ad20cfb06": "Nie udało się uruchomić HUD z podglądem otoczenia"
 }

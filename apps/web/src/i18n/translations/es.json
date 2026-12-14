@@ -23501,5 +23501,10 @@
   "a5c7590e3e7cd91b": "El diseño para visor agranda el texto y los controles. Cámbialo en Ajustes → Apariencia.",
   "9145a516edab8a43": "Ahora no",
   "7d62d59fedaa37e7": "Preguntar en un visor",
-  "6f5d35769a1296c3": "Texto y controles más grandes para leer en una ventana de visor. T3 Code lo ofrece cuando detecta un navegador de Meta Quest, Pico o Apple Vision Pro."
+  "6f5d35769a1296c3": "Texto y controles más grandes para leer en una ventana de visor. T3 Code lo ofrece cuando detecta un navegador de Meta Quest, Pico o Apple Vision Pro.",
+  "778ccf394285f34f": "HUD con passthrough",
+  "5d004adcfd4a5319": "Ve solo los hilos que te necesitan, flotando sobre tu habitación",
+  "53ae11ac35051433": ["+", ["count"], " más"],
+  "a853a0080d1d63fd": "Salir",
+  "7648b89ad20cfb06": "No se pudo iniciar el HUD con passthrough"
 }

@@ -23197,5 +23197,10 @@
   "a5c7590e3e7cd91b": "Headset layout makes text and controls larger. Change it in Settings → Appearance.",
   "9145a516edab8a43": "Not now",
   "7d62d59fedaa37e7": "Ask on a headset",
-  "6f5d35769a1296c3": "Larger text and controls for reading in a headset window. T3 Code offers it when it detects a Meta Quest, Pico, or Apple Vision Pro browser."
+  "6f5d35769a1296c3": "Larger text and controls for reading in a headset window. T3 Code offers it when it detects a Meta Quest, Pico, or Apple Vision Pro browser.",
+  "778ccf394285f34f": "Passthrough HUD",
+  "5d004adcfd4a5319": "See only the threads that need you, floating over your room",
+  "53ae11ac35051433": ["+", ["count"], " more"],
+  "a853a0080d1d63fd": "Exit",
+  "7648b89ad20cfb06": "Could not start the passthrough HUD"
 }

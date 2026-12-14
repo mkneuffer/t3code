@@ -23572,5 +23572,10 @@
   "a5c7590e3e7cd91b": "Das Headset-Layout vergrößert Text und Bedienelemente. Ändere es unter Einstellungen → Darstellung.",
   "9145a516edab8a43": "Nicht jetzt",
   "7d62d59fedaa37e7": "Auf einem Headset fragen",
-  "6f5d35769a1296c3": "Größerer Text und größere Bedienelemente zum Lesen in einem Headset-Fenster. T3 Code bietet es an, wenn es einen Browser von Meta Quest, Pico oder Apple Vision Pro erkennt."
+  "6f5d35769a1296c3": "Größerer Text und größere Bedienelemente zum Lesen in einem Headset-Fenster. T3 Code bietet es an, wenn es einen Browser von Meta Quest, Pico oder Apple Vision Pro erkennt.",
+  "778ccf394285f34f": "Passthrough-HUD",
+  "5d004adcfd4a5319": "Sieh nur die Threads, die dich brauchen, schwebend in deinem Raum",
+  "53ae11ac35051433": ["+", ["count"], " weitere"],
+  "a853a0080d1d63fd": "Beenden",
+  "7648b89ad20cfb06": "Das Passthrough-HUD konnte nicht gestartet werden"
 }

@@ -23510,5 +23510,10 @@
   "a5c7590e3e7cd91b": "O layout para headset aumenta o texto e os controles. Altere em Configurações → Aparência.",
   "9145a516edab8a43": "Agora não",
   "7d62d59fedaa37e7": "Perguntar em um headset",
-  "6f5d35769a1296c3": "Texto e controles maiores para ler em uma janela de headset. O T3 Code oferece quando detecta um navegador do Meta Quest, Pico ou Apple Vision Pro."
+  "6f5d35769a1296c3": "Texto e controles maiores para ler em uma janela de headset. O T3 Code oferece quando detecta um navegador do Meta Quest, Pico ou Apple Vision Pro.",
+  "778ccf394285f34f": "HUD com passthrough",
+  "5d004adcfd4a5319": "Veja apenas as threads que precisam de você, flutuando sobre o seu ambiente",
+  "53ae11ac35051433": ["+", ["count"], " mais"],
+  "a853a0080d1d63fd": "Sair",
+  "7648b89ad20cfb06": "Não foi possível iniciar o HUD com passthrough"
 }

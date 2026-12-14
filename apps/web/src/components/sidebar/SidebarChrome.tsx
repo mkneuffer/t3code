@@ -1,4 +1,10 @@
-import { ArrowLeftIcon, ArrowRightIcon, ChartNoAxesColumnIcon, SettingsIcon } from "lucide-react";
+import {
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  ChartNoAxesColumnIcon,
+  PictureInPicture2Icon,
+  SettingsIcon,
+} from "lucide-react";
 import type { ReactNode } from "react";
 import { T, useGT } from "gt-react";
 import { memo } from "react";
@@ -13,7 +19,9 @@ import {
   useCanNavigateHistory,
   type HistoryDirection,
 } from "../../navigationHistory";
+import { startPassthroughHud, usePassthroughHudSupported } from "../../hud/passthroughHud";
 import { hasMcpFailuresAtom } from "../../state/presentation";
+import { buildThreadRouteParams } from "../../threadRoutes";
 import { primaryServerKeybindingsAtom } from "../../state/server";
 import { cn } from "../../lib/utils";
 import { useIssuesSupported, usePullRequestsSupported } from "../../state/environments";
@@ -239,6 +247,7 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
   const pullRequestsSupported = usePullRequestsSupported();
   const issuesSupported = useIssuesSupported();
   const [hiddenEntries] = useHiddenNavigationEntries();
+  const passthroughHudSupported = usePassthroughHudSupported();
   const closeMobileSidebar = () => {
     if (isMobile) {
       setOpenMobile(false);
@@ -270,6 +279,12 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
   const handleBackClick = () => {
     closeMobileSidebar();
     void navigateToMainApp();
+  };
+
+  const handlePassthroughHudClick = () => {
+    void startPassthroughHud((ref) => {
+      void navigate({ to: "/$environmentId/$threadId", params: buildThreadRouteParams(ref) });
+    });
   };
 
   return (
@@ -320,6 +335,13 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
               icon={<ChartNoAxesColumnIcon />}
               label={gt`Usage`}
               onClick={handleUsageClick}
+            />
+          ) : null}
+          {passthroughHudSupported ? (
+            <SidebarUtilityItem
+              icon={<PictureInPicture2Icon />}
+              label={gt`Passthrough HUD`}
+              onClick={handlePassthroughHudClick}
             />
           ) : null}
         </>

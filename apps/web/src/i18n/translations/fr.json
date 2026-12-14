@@ -23609,5 +23609,10 @@
   "a5c7590e3e7cd91b": "La disposition pour casque agrandit le texte et les commandes. Modifiez-la dans Réglages → Apparence.",
   "9145a516edab8a43": "Pas maintenant",
   "7d62d59fedaa37e7": "Demander sur un casque",
-  "6f5d35769a1296c3": "Texte et commandes plus grands pour lire dans une fenêtre de casque. T3 Code la propose lorsqu’il détecte un navigateur Meta Quest, Pico ou Apple Vision Pro."
+  "6f5d35769a1296c3": "Texte et commandes plus grands pour lire dans une fenêtre de casque. T3 Code la propose lorsqu’il détecte un navigateur Meta Quest, Pico ou Apple Vision Pro.",
+  "778ccf394285f34f": "HUD passthrough",
+  "5d004adcfd4a5319": "Affichez uniquement les fils qui ont besoin de vous, flottant dans votre pièce",
+  "53ae11ac35051433": ["+", ["count"], " de plus"],
+  "a853a0080d1d63fd": "Quitter",
+  "7648b89ad20cfb06": "Impossible de démarrer le HUD passthrough"
 }
