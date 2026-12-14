@@ -16,6 +16,7 @@ On a headset that can show your room, such as Meta Quest, a **Passthrough HUD** 
 
 - Pinch or pull the trigger on a card to expand it in place. It shows the approval, the question, or the agent's latest message.
 - Answer from the expanded card: **Approve** or **Deny** an approval, or pick one of a question's choices. Questions that need typing, several answers, or more than three choices need **Open**.
+- **Speak** records a reply without leaving the HUD. Pinch **Done** when you finish, check the text, then **Send**, or **Redo** to record again. On a finished or failed thread it sends a new message; on a question it sends your words as the answer. The button appears once you have chosen where to transcribe in **Settings > Voice** and allowed the microphone in the app window.
 - **Dismiss** clears a finished or failed card. **Open** leaves the HUD and opens the thread in the app window.
 - **Hide** removes the cards so you see only your room. Pinch anywhere to bring them back.
 - **Exit** returns to the app window.

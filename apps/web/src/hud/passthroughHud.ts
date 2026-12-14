@@ -2,6 +2,7 @@
 import { THREAD_STATUS_TEXT } from "@t3tools/client-runtime/state/thread-activity-announcement";
 import {
   buildPendingUserInputAnswers,
+  setPendingUserInputCustomAnswer,
   togglePendingUserInputOptionSelection,
 } from "@t3tools/client-runtime/state/pending-user-input";
 import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
@@ -11,7 +12,9 @@ import { useSyncExternalStore } from "react";
 
 import { toastManager } from "../components/ui/toast";
 import { m } from "../i18n/messages";
+import { newMessageId } from "../lib/utils";
 import { appAtomRegistry } from "../rpc/atomRegistry";
+import { readThreadShell } from "../state/entities";
 import { readEnvironmentScope } from "../state/session";
 import { liveShellEnvironmentIdsAtom } from "../state/shell";
 import {
@@ -22,6 +25,7 @@ import {
 import { buildHudModel, type HudCard, type HudCardTone } from "./hudCards";
 import { paintHudDetail, paintHudPanel, type HudButton, type HudDetail } from "./hudPanel";
 import { startHudSession } from "./hudSession";
+import { readHudVoice, setHudVoiceTarget, subscribeHudVoice, writeHudVoiceDraft } from "./hudVoice";
 
 let supported = false;
 let supportChecked = false;
@@ -69,7 +73,46 @@ function buildHudDetail(card: HudCard, error: string | null): HudDetail {
   const open: HudButton = { label: m(msg("Open")), action: { kind: "open", ref } };
   const canRespond = readEnvironmentScope(ref.environmentId, AuthOrchestrationOperateScope);
   const pending = appAtomRegistry.get(environmentThreadDetails.pendingRequestsAtom(ref));
-  const base = { tone: card.tone, title: card.title, error, choices: [] };
+  const voice = readHudVoice();
+  const speech = voice.speech;
+  const base = {
+    tone: card.tone,
+    title: card.title,
+    error: error ?? (speech?.phase === "error" ? speech.error : null),
+    choices: [],
+  };
+  const cancel: HudButton = {
+    label: m(msg("Cancel")),
+    action: { kind: "voice", step: "cancel" },
+  };
+  if (speech !== null && speech.phase !== "idle" && speech.phase !== "error") {
+    const recording = speech.phase === "recording";
+    return {
+      ...base,
+      body: recording ? speech.preview || m(msg("Listening…")) : m(msg("Transcribing…")),
+      actions: recording
+        ? [
+            cancel,
+            { label: m(msg("Done")), action: { kind: "voice", step: "stop" }, primary: true },
+          ]
+        : [cancel],
+    };
+  }
+  if (voice.draft.trim().length > 0) {
+    return {
+      ...base,
+      body: voice.draft.trim(),
+      actions: [
+        cancel,
+        { label: m(msg("Redo")), action: { kind: "voice", step: "redo" } },
+        { label: m(msg("Send")), action: { kind: "voice", step: "send" }, primary: true },
+      ],
+    };
+  }
+  const speak: ReadonlyArray<HudButton> =
+    canRespond && speech?.available
+      ? [{ label: m(msg("Speak")), action: { kind: "voice", step: "start" } }]
+      : [];
 
   const approval = pending?.approvals[0];
   if (approval !== undefined) {
@@ -111,7 +154,12 @@ function buildHudDetail(card: HudCard, error: string | null): HudDetail {
             action: { kind: "answer", value: option.value ?? option.label },
           }))
         : [],
-      actions: [back, open],
+      actions:
+        userInput.responseCapability !== "not_resumable" &&
+        userInput.questions.length === 1 &&
+        question.allowCustomAnswer !== false
+          ? [back, open, ...speak]
+          : [back, open],
     };
   }
 
@@ -128,7 +176,7 @@ function buildHudDetail(card: HudCard, error: string | null): HudDetail {
     body: text?.trim() || m(msg("Loading…")),
     actions:
       card.tone === "done" || card.tone === "failed"
-        ? [back, { label: m(msg("Dismiss")), action: { kind: "dismiss" } }, open]
+        ? [back, { label: m(msg("Dismiss")), action: { kind: "dismiss" } }, open, ...speak]
         : [back, open],
   };
 }
@@ -169,6 +217,7 @@ export async function startPassthroughHud(openThread: (ref: ScopedThreadRef) => 
       detailUnsubscribes = [];
       expanded = null;
       error = null;
+      setHudVoiceTarget(null);
       repaint();
     };
     /** Sends an answer, then returns to the list; a failure stays on the card. */
@@ -211,6 +260,8 @@ export async function startPassthroughHud(openThread: (ref: ScopedThreadRef) => 
                   candidate.ref.environmentId === action.ref.environmentId,
               ) ?? null;
             if (expanded === null) return;
+            const projectId = readThreadShell(action.ref)?.projectId;
+            if (projectId !== undefined) setHudVoiceTarget({ ref: action.ref, projectId });
             // Subscribing loads the thread's detail, which the list does without.
             detailUnsubscribes = [
               appAtomRegistry.subscribe(
@@ -286,16 +337,79 @@ export async function startPassthroughHud(openThread: (ref: ScopedThreadRef) => 
             );
             return;
           }
+          case "voice": {
+            const { speech, draft } = readHudVoice();
+            error = null;
+            if (action.step === "start" || action.step === "redo") {
+              writeHudVoiceDraft("");
+              speech?.start();
+              return;
+            }
+            if (action.step === "stop") {
+              speech?.stop();
+              return;
+            }
+            if (action.step === "cancel") {
+              speech?.cancel();
+              writeHudVoiceDraft("");
+              return;
+            }
+            const text = draft.trim();
+            const thread = card ? readThreadShell(card.ref) : null;
+            if (card === null || thread === null || text.length === 0) return;
+            const userInput = appAtomRegistry.get(
+              environmentThreadDetails.pendingRequestsAtom(card.ref),
+            )?.userInputs[0];
+            const question = userInput?.questions[0];
+            if (userInput !== undefined && question !== undefined) {
+              const answers = buildPendingUserInputAnswers(userInput.questions, {
+                [question.id]: setPendingUserInputCustomAnswer(question, undefined, text),
+              });
+              if (answers === null) return;
+              void respond(() =>
+                runAtomCommand(
+                  appAtomRegistry,
+                  threadEnvironment.respondToUserInput,
+                  {
+                    environmentId: card.ref.environmentId,
+                    input: { threadId: card.ref.threadId, requestId: userInput.requestId, answers },
+                  },
+                  { reportFailure: false },
+                ),
+              );
+              return;
+            }
+            void respond(() =>
+              runAtomCommand(
+                appAtomRegistry,
+                threadEnvironment.startTurn,
+                {
+                  environmentId: card.ref.environmentId,
+                  input: {
+                    threadId: card.ref.threadId,
+                    message: { messageId: newMessageId(), role: "user", text, attachments: [] },
+                    ...(thread.modelSelection ? { modelSelection: thread.modelSelection } : {}),
+                    runtimeMode: thread.runtimeMode,
+                    interactionMode: thread.interactionMode,
+                  },
+                },
+                { reportFailure: false },
+              ),
+            );
+            return;
+          }
         }
       },
       onEnd: () => {
         for (const unsubscribe of [...unsubscribes, ...detailUnsubscribes]) unsubscribe();
+        setHudVoiceTarget(null);
         running = false;
       },
     });
     unsubscribes = [
       appAtomRegistry.subscribe(environmentThreadShells.quietThreadShellsAtom, repaint),
       appAtomRegistry.subscribe(liveShellEnvironmentIdsAtom, repaint),
+      subscribeHudVoice(repaint),
     ];
     repaint();
   } catch {

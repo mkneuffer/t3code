@@ -23349,5 +23349,9 @@
   "2a18aa3dc111c97b": "Det gick inte att placera modellen i ditt rum",
   "b550c3dff94906c2": ["3D-modell ", ["name"]],
   "759b8feabb28f4b8": "3D-modellen kunde inte läsas in.",
-  "43ca29e013ad47c1": "Visa i rummet"
+  "43ca29e013ad47c1": "Visa i rummet",
+  "00305f5d8de99b40": "Lyssnar…",
+  "beb5e887d05e6b3a": "Gör om",
+  "3c1b66a2c683daa3": "Skicka",
+  "6dba81751a0a8df2": "Tala"
 }

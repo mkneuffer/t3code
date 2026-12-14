@@ -23208,5 +23208,9 @@
   "2a18aa3dc111c97b": "Could not place the model in your room",
   "b550c3dff94906c2": ["3D model ", ["name"]],
   "759b8feabb28f4b8": "The 3D model could not be loaded.",
-  "43ca29e013ad47c1": "View in room"
+  "43ca29e013ad47c1": "View in room",
+  "00305f5d8de99b40": "Listening…",
+  "beb5e887d05e6b3a": "Redo",
+  "3c1b66a2c683daa3": "Send",
+  "6dba81751a0a8df2": "Speak"
 }

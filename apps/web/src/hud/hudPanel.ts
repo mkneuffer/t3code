@@ -9,6 +9,7 @@ export type HudAction =
   | { readonly kind: "dismiss" }
   | { readonly kind: "approval"; readonly decision: ProviderApprovalDecision }
   | { readonly kind: "answer"; readonly value: string }
+  | { readonly kind: "voice"; readonly step: "start" | "stop" | "cancel" | "redo" | "send" }
   | { readonly kind: "hide" }
   | { readonly kind: "exit" };
 
