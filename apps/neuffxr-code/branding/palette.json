@@ -1,0 +1,18 @@
+{
+  "brand": {
+    "ink": "#0F1B1E",
+    "pine": "#17363A",
+    "mint": "#36D6B5",
+    "cream": "#F4EFE6",
+    "coral": "#FF7A59",
+    "tealDark": "#0B7A68"
+  },
+  "card": {
+    "plate": "#10181B",
+    "plateAlpha": 0.9,
+    "approval": "#FFB020",
+    "question": "#C792FF",
+    "failure": "#FF6B6B",
+    "done": "#86E062"
+  }
+}

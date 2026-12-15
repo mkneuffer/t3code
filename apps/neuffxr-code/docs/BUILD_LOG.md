@@ -1,0 +1,46 @@
+# NeuffXR Code build log
+
+For the Agentic Workflow category. Updated at the end of each phase. Times are UTC.
+
+## Phase 0: research, plan, branding drafts (2026-12-15)
+
+**AI tools and models.** Claude Code (Anthropic), cloud session, working in a Claude project
+thread. Models: Claude Opus 5.5, then Claude Fable 5.2, as reported by the session. No other AI
+tool was used. No sub-agents were used.
+
+**What Matthew directed.** Two prompts, kept verbatim in the project thread:
+1. The full brief: goal, branch and layout, the phase 0 reading list, nine features in priority
+   order, licensing and branding rules, contest deliverables, verification, phases.
+2. The follow-up naming the app NeuffXR Code, the package id, the folder, the tagline, and asking
+   for original branding shown as PNGs before it is applied.
+
+**What the agent did.**
+- Created branch `pico-native` from `origin/main`.
+- Read the repo documents and code listed in PLAN.md section 1 and derived the protocol subset.
+- Read the WebXR prototype on `claude/project-thread-4c9ue1` for the card, voice and model rules.
+- Wrote `docs/PLAN.md`.
+- Designed the mark, wordmark, palette and adaptive icon with a Python script (fontTools for the
+  wordmark outlines) and rendered previews with headless Chromium (Playwright). No image-generation
+  model was used. Font: Sora SemiBold (SIL OFL 1.1), from the `@fontsource/sora` npm package.
+
+**PICO CLI commands run** (cloud container, Linux):
+
+| Command | Result |
+| --- | --- |
+| `npm i @picoxr/pico-cli` | Installed 1.0.0 |
+| `pico-cli --version`, `--help`, `knowledge --help`, `setup --help`, `doctor --help`, `interact --help`, `project create --help` | OK |
+| `pico-cli telemetry disable` | Telemetry disabled |
+| `pico-cli doctor --format json` | Failed checks: PICO_HOME, Android SDK, knowledge not selected |
+| `pico-cli setup --agent-tool claude-code --region row --yes` | Agent plugins installed. PICO_HOME, knowledge data and Unity CLI not ready (hosts blocked by the container's network policy) |
+| `pico-cli doctor --fix` | Could not repair PICO_HOME or Unity CLI |
+| `pico-cli knowledge pull` | Failed: `lf-devtools.picoxr.com` and `setting-global-api.picovr.com` not reachable |
+| `pico-cli project create --sdk-type spatial --template planar …` (scratch directory) | Failed: template manifest not reachable. Reported SDK 6.3.4 |
+
+**Not done / not verified.** No app code exists. No build, no emulator run. PICO APIs in the plan
+come from the CLI plugins' reference files only and are not yet compiled.
+
+## Rebrand step (2026-12-15)
+
+The working folder name `apps/pico-spatial/` was never created; the project starts directly as
+`apps/neuffxr-code/` with the name NeuffXR Code. Branding drafts are in `branding/` and
+`docs/screens/branding/`, waiting for approval before they are applied to the app.
