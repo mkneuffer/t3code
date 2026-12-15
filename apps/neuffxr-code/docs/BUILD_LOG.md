@@ -67,3 +67,6 @@ silver gradient. The four icon concepts are unchanged.
 
 Matthew then chose the orbit direction and asked that it read more clearly as a coding app. The
 agent drew four orbit variants with code cues. Waiting for his pick.
+
+Matthew picked variant 3 (code lines on the panels). The agent made the final mark, lockup, 512 px
+icon and Android adaptive icon layers from it, with slightly bolder code lines.

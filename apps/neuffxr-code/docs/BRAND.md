@@ -5,12 +5,15 @@
 - The look comes from Matthew's own NeuffXR logo: black, white, and the silver gradient on the x.
   It uses no T3 name, logo, wordmark, icon or asset and is separate from T3 Tools, Inc.
 
-## App icon (not chosen yet)
+## Mark and app icon
 
-The x is not the icon. Direction: orbit (panels around a point), with a cue that it is for
-coding. Four variants are in `branding/icon-orbit-1.svg` to `-4.svg`: 1 prompt at the centre,
-2 code brackets at the centre, 3 code lines on the panels, 4 a prompt panel with panels orbiting it.
-The adaptive icon layers are made after one is picked.
+Three panels with code lines orbiting a point: your agents' windows around you. Chosen by Matthew
+on 2026-12-15 (orbit, variant 3). The x from the logo is not used as the icon. Files:
+`branding/mark.svg`, `mark-on-light.svg`, `mark-mono.svg`, `lockup.svg`, `app-icon.svg`,
+`app-icon-512.png`, and `branding/android/` (adaptive foreground, background, monochrome).
+
+- Clear space: one panel-height on every side. Minimum size: 24 px.
+- Do not recolor, rotate, outline or add effects.
 
 ## Wordmark
 
