@@ -7,9 +7,10 @@
 
 ## App icon (not chosen yet)
 
-The x is not the icon. Four concepts in the logo's black, white and silver are in
-`branding/icon-concept-a.svg` to `-d.svg`: A orbit (panels around a point), B floating windows,
-C a panel in a room corner, D a prompt panel. The adaptive icon layers are made after one is picked.
+The x is not the icon. Direction: orbit (panels around a point), with a cue that it is for
+coding. Four variants are in `branding/icon-orbit-1.svg` to `-4.svg`: 1 prompt at the centre,
+2 code brackets at the centre, 3 code lines on the panels, 4 a prompt panel with panels orbiting it.
+The adaptive icon layers are made after one is picked.
 
 ## Wordmark
 
