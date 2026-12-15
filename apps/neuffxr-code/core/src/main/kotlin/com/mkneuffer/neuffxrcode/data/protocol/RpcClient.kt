@@ -1,0 +1,109 @@
+package com.mkneuffer.neuffxrcode.data.protocol
+
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonElement
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicLong
+
+/** A text socket. The live app backs it with a WebSocket, demo mode with an in-memory server. */
+interface RpcTransport {
+    val incoming: Flow<String>
+    suspend fun send(text: String)
+}
+
+class RpcException(val causes: List<RpcCause>) : Exception(describe(causes)) {
+    private companion object {
+        fun describe(causes: List<RpcCause>): String = causes.firstOrNull()?.let {
+            when (it) {
+                is RpcCause.Fail -> "Request failed: ${it.error}"
+                is RpcCause.Die -> "Server error: ${it.defect}"
+                RpcCause.Interrupt -> "Request was interrupted"
+            }
+        } ?: "Request failed"
+    }
+}
+
+class RpcConnectionLost : Exception("The connection to the server closed")
+
+/** Runs requests and streams over one transport. Start it once; it ends with [scope]. */
+class RpcClient(private val transport: RpcTransport, scope: CoroutineScope) {
+    private val nextId = AtomicLong(1)
+    private val pending = ConcurrentHashMap<String, Channel<ServerFrame>>()
+
+    init {
+        scope.launch {
+            try {
+                transport.incoming.collect { text ->
+                    when (val frame = RpcFrameCodec.decodeServer(text)) {
+                        is ServerFrame.Chunk -> pending[frame.requestId]?.send(frame)
+                        is ServerFrame.Exit -> pending[frame.requestId]?.send(frame)
+                        else -> Unit
+                    }
+                }
+            } finally {
+                pending.values.forEach { it.close(RpcConnectionLost()) }
+                pending.clear()
+            }
+        }
+    }
+
+    /** A streaming request. Each chunk is acknowledged, and leaving the flow interrupts it. */
+    fun stream(tag: String, payload: JsonElement): Flow<JsonElement> = flow {
+        val id = nextId.getAndIncrement().toString()
+        val frames = Channel<ServerFrame>(Channel.UNLIMITED)
+        pending[id] = frames
+        var finished = false
+        try {
+            transport.send(RpcFrameCodec.encode(ClientFrame.Request(id, tag, payload)))
+            for (frame in frames) {
+                when (frame) {
+                    is ServerFrame.Chunk -> {
+                        frame.values.forEach { emit(it) }
+                        transport.send(RpcFrameCodec.encode(ClientFrame.Ack(id)))
+                    }
+                    is ServerFrame.Exit -> {
+                        finished = true
+                        when (val exit = frame.exit) {
+                            is RpcExit.Success -> return@flow
+                            is RpcExit.Failure -> throw RpcException(exit.causes)
+                        }
+                    }
+                    else -> Unit
+                }
+            }
+        } finally {
+            if (pending.remove(id) != null && !finished) {
+                withContext(NonCancellable) {
+                    runCatching { transport.send(RpcFrameCodec.encode(ClientFrame.Interrupt(id))) }
+                }
+            }
+        }
+    }
+
+    /** A single request and its answer. */
+    suspend fun call(tag: String, payload: JsonElement): JsonElement {
+        val id = nextId.getAndIncrement().toString()
+        val frames = Channel<ServerFrame>(Channel.UNLIMITED)
+        pending[id] = frames
+        try {
+            transport.send(RpcFrameCodec.encode(ClientFrame.Request(id, tag, payload)))
+            for (frame in frames) {
+                if (frame is ServerFrame.Exit) {
+                    return when (val exit = frame.exit) {
+                        is RpcExit.Success -> exit.value
+                        is RpcExit.Failure -> throw RpcException(exit.causes)
+                    }
+                }
+            }
+            throw RpcConnectionLost()
+        } finally {
+            pending.remove(id)
+        }
+    }
+}

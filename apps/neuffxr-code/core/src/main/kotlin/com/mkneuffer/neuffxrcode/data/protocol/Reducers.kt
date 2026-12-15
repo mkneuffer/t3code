@@ -1,0 +1,107 @@
+package com.mkneuffer.neuffxrcode.data.protocol
+
+import com.mkneuffer.neuffxrcode.domain.model.Message
+import com.mkneuffer.neuffxrcode.domain.model.RuntimeRequest
+import com.mkneuffer.neuffxrcode.domain.model.ThreadDetail
+import com.mkneuffer.neuffxrcode.domain.model.ThreadShell
+import com.mkneuffer.neuffxrcode.domain.model.TurnItem
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.decodeFromJsonElement
+
+/**
+ * Folds `orchestration.subscribeShell` items into the thread list. Rows stay as JSON so a
+ * `thread.patched` item can be merged field by field, and are decoded only when read.
+ */
+class ShellReducer {
+    private val rows = LinkedHashMap<String, JsonObject>()
+
+    /** Returns true when the list changed. */
+    fun apply(item: JsonElement): Boolean {
+        val obj = item as? JsonObject ?: return false
+        when (obj.text("kind")) {
+            "snapshot" -> {
+                rows.clear()
+                val threads = (obj["snapshot"] as? JsonObject)?.get("threads") as? JsonArray
+                threads.orEmpty().forEach { put(it) }
+            }
+            "thread.updated" -> put(obj["thread"])
+            "thread.patched" -> {
+                val id = obj.text("threadId") ?: return false
+                val current = rows[id] ?: return false
+                val patch = obj["patch"] as? JsonObject ?: return false
+                rows[id] = JsonObject(current + patch)
+            }
+            "thread.removed" -> return rows.remove(obj.text("threadId")) != null
+            else -> return false
+        }
+        return true
+    }
+
+    fun threads(): List<ThreadShell> = rows.values.mapNotNull {
+        runCatching { RpcFrameCodec.json.decodeFromJsonElement<ThreadShell>(it) }.getOrNull()
+    }.filter { it.deletedAt == null }
+
+    private fun put(thread: JsonElement?) {
+        val obj = thread as? JsonObject ?: return
+        rows[obj.text("id") ?: return] = obj
+    }
+}
+
+/** Folds `orchestration.subscribeThread` items into one thread's detail. */
+class ThreadReducer(private val threadId: String) {
+    private val requests = LinkedHashMap<String, RuntimeRequest>()
+    private val messages = LinkedHashMap<String, Message>()
+    private val turnItems = LinkedHashMap<String, TurnItem>()
+
+    /** Returns true when the detail changed. */
+    fun apply(item: JsonElement): Boolean {
+        val obj = item as? JsonObject ?: return false
+        when (obj.text("kind")) {
+            "snapshot" -> {
+                val projection = obj["projection"] as? JsonObject ?: return false
+                requests.clear(); messages.clear(); turnItems.clear()
+                (projection["runtimeRequests"] as? JsonArray).orEmpty().forEach(::putRequest)
+                (projection["messages"] as? JsonArray).orEmpty().forEach(::putMessage)
+                (projection["turnItems"] as? JsonArray).orEmpty().forEach(::putTurnItem)
+            }
+            "event" -> {
+                val event = obj["event"] as? JsonObject ?: return false
+                when (event.text("type")) {
+                    "runtime-request.updated" -> putRequest(event["payload"])
+                    "message.updated" -> putMessage(event["payload"])
+                    "turn-item.updated" -> putTurnItem(event["payload"])
+                    else -> return false
+                }
+            }
+            else -> return false
+        }
+        return true
+    }
+
+    fun detail(): ThreadDetail = ThreadDetail(
+        threadId = threadId,
+        runtimeRequests = requests.values.toList(),
+        messages = messages.values.toList(),
+        turnItems = turnItems.values.toList(),
+    )
+
+    private fun putRequest(element: JsonElement?) {
+        val value = decode<RuntimeRequest>(element) ?: return
+        requests[value.id] = value
+    }
+
+    private fun putMessage(element: JsonElement?) {
+        val value = decode<Message>(element) ?: return
+        messages[value.id] = value
+    }
+
+    private fun putTurnItem(element: JsonElement?) {
+        val value = TurnItem(element as? JsonObject ?: return)
+        if (value.id.isNotEmpty()) turnItems[value.id] = value
+    }
+
+    private inline fun <reified T> decode(element: JsonElement?): T? =
+        element?.let { runCatching { RpcFrameCodec.json.decodeFromJsonElement<T>(it) }.getOrNull() }
+}

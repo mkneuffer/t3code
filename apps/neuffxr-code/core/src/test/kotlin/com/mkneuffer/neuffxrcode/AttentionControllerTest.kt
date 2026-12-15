@@ -1,0 +1,95 @@
+package com.mkneuffer.neuffxrcode
+
+import com.mkneuffer.neuffxrcode.data.demo.DemoScenario
+import com.mkneuffer.neuffxrcode.data.demo.DemoServer
+import com.mkneuffer.neuffxrcode.data.protocol.RpcClient
+import com.mkneuffer.neuffxrcode.data.repository.AgentServer
+import com.mkneuffer.neuffxrcode.data.repository.RpcAgentServer
+import com.mkneuffer.neuffxrcode.domain.usecase.AttentionController
+import com.mkneuffer.neuffxrcode.domain.usecase.CardDetail
+import com.mkneuffer.neuffxrcode.domain.usecase.CardTone
+import com.mkneuffer.neuffxrcode.domain.usecase.VoiceDrafts
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import java.time.Instant
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class AttentionControllerTest {
+    private fun TestScope.server(): RpcAgentServer {
+        val clock = { Instant.parse("2027-01-10T12:00:00Z").plusMillis(testScheduler.currentTime) }
+        return RpcAgentServer(RpcClient(DemoServer(backgroundScope, clock, stepMillis = 1_000), backgroundScope), clock)
+    }
+
+    private fun TestScope.controller(server: AgentServer = server()): AttentionController {
+        val clock = { Instant.parse("2027-01-10T12:00:00Z").plusMillis(testScheduler.currentTime) }
+        return AttentionController(server, backgroundScope, clock).also { runCurrent() }
+    }
+
+    @Test
+    fun expandingACardLoadsItsDetailAndBackClosesIt() = runTest {
+        val controller = controller()
+        assertEquals(4, controller.state.value.model.cards.size)
+        assertNull(controller.state.value.expanded)
+
+        controller.expand(DemoScenario.APPROVAL)
+        runCurrent()
+        assertEquals(DemoScenario.APPROVAL_PROMPT, controller.state.value.expanded?.detail?.body)
+
+        controller.back()
+        runCurrent()
+        assertNull(controller.state.value.expanded)
+    }
+
+    @Test
+    fun approveSendsTheDecisionAndClosesTheCard() = runTest {
+        val controller = controller()
+        controller.expand(DemoScenario.APPROVAL)
+        runCurrent()
+        controller.approve()
+        runCurrent()
+        assertNull(controller.state.value.expanded)
+        assertEquals(listOf(CardTone.Question, CardTone.Failed, CardTone.Done), controller.state.value.model.cards.map { it.tone })
+        advanceTimeBy(2_500)
+        assertEquals(CardTone.Done, controller.state.value.model.cards.first { it.threadId == DemoScenario.APPROVAL }.tone)
+    }
+
+    @Test
+    fun choosingAnAnswerAndDismissingAResultBothClearTheirCards() = runTest {
+        val controller = controller()
+        controller.expand(DemoScenario.QUESTION)
+        runCurrent()
+        assertIs<CardDetail.Ask>(controller.state.value.expanded?.detail)
+        controller.choose(0)
+        runCurrent()
+        assertNull(controller.state.value.expanded)
+
+        controller.expand(DemoScenario.DONE)
+        runCurrent()
+        assertEquals(CardDetail.Result(DemoScenario.DONE_TEXT, failed = false), controller.state.value.expanded?.detail)
+        controller.dismiss()
+        runCurrent()
+        assertEquals(listOf(DemoScenario.APPROVAL, DemoScenario.FAILED), controller.state.value.model.cards.map { it.threadId })
+    }
+
+    @Test
+    fun aFailedSendKeepsTheCardOpenWithAnError() = runTest {
+        val real = server()
+        val broken = object : AgentServer by real {
+            override suspend fun respondToApproval(threadId: String, requestId: String, approve: Boolean) = error("offline")
+        }
+        val controller = controller(broken)
+        controller.expand(DemoScenario.APPROVAL)
+        runCurrent()
+        controller.deny()
+        runCurrent()
+        assertEquals(VoiceDrafts.SEND_FAILED, controller.state.value.expanded?.error)
+        assertEquals(false, controller.state.value.expanded?.busy)
+    }
+}

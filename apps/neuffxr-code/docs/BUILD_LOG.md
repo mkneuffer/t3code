@@ -70,3 +70,28 @@ agent drew four orbit variants with code cues. Waiting for his pick.
 
 Matthew picked variant 3 (code lines on the panels). The agent made the final mark, lockup, 512 px
 icon and Android adaptive icon layers from it, with slightly bolder code lines.
+
+## Phase 1, part 1: core module (2026-12-15)
+
+Model: Claude Fable 5.2 in a Claude Code cloud session. No sub-agents. Matthew's prompt for this step was "cool now build it".
+
+Agent-built, in `core/` (plain Kotlin, no Android or PICO dependency):
+
+- `data/protocol`: frame codec for the server's JSON RPC frames, a client that runs requests and streams over a text transport (acknowledges each chunk, interrupts a stream when its reader leaves), the pairing-link parser, and reducers for the thread list and one thread.
+- `data/repository`: the `AgentServer` interface the UI talks to, and its RPC implementation (approve, deny, answer, mark seen, send a message).
+- `domain/usecase`: which threads make a card and in what order, what an expanded card shows, the voice-reply state machine, and a UI-free controller for the attention queue.
+- `data/demo`: the scripted demo server and its fictional "garden-planner" project with Agent A and Agent B: one approval, one three-choice question, one failure, one finished build with a diff and command output, one thread that streams text.
+
+How it was directed: the rules were re-implemented from reading the server project's TypeScript (thread status, unseen completion, snooze wake, pending requests) and the WebXR prototype's card logic. No TypeScript was copied.
+
+Commands run in the cloud session:
+
+| Command | Result |
+| --- | --- |
+| `gradle :core:compileKotlin` | Failed twice: `dl.google.com` is blocked by the session's network policy, then Maven Central answered 429. Passed after scoping the Google repository to Android groups and waiting. |
+| `gradle :core:test` | First run: 23 tests, 2 failed. Both were wrong test expectations (a fifth card is counted as "+1 more", and a stream that is left early is interrupted without an acknowledgement). |
+| `gradle :core:test --tests '*DemoServerTest'` | 10 passed. |
+| `gradle :core:test --tests '*AttentionControllerTest'` | First run 1 of 4 failed (test expected the wrong card order); 4 passed after the fix. |
+| `gradle wrapper --gradle-version 8.14.3` | Wrote `gradlew`. |
+
+Not done in this step: nothing was built for Android or run on the PICO emulator. `dl.google.com` (Android Gradle plugin, AndroidX) and the PICO download hosts are blocked in the cloud session, so the app module has to be built on Matthew's PC.
