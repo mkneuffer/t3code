@@ -1,0 +1,60 @@
+package com.mkneuffer.neuffxrcode.ui.hud
+
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.mkneuffer.neuffxrcode.ui.attention.AttentionViewModel
+import com.pico.spatial.core.ecs.AnchorComponent
+import com.pico.spatial.core.ecs.AnchorEntity
+import com.pico.spatial.core.ecs.anchor.AnchorTarget
+import com.pico.spatial.core.math.Vector3
+import com.pico.spatial.ui.design.PicoTheme
+import com.pico.spatial.ui.foundation.content.SpatialView
+import com.pico.spatial.ui.platform.containers.LocalSpatialNavigator
+import kotlinx.coroutines.launch
+
+const val HUD_STAGE = "hud"
+
+private const val HUD_PANEL = "hud-panel"
+
+/** Up and to the right of where the user looks, about arm's length and a half away. Metres. */
+private val HUD_OFFSET = Vector3(0.30f, 0.14f, -1.0f)
+
+/**
+ * The HUD: one small panel that stays with the head, over passthrough. Nothing else is drawn,
+ * so an empty queue leaves the room clear.
+ */
+@Composable
+fun HudScreen() {
+    val viewModel: AttentionViewModel = viewModel(factory = AttentionViewModel.Factory)
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val navigator = LocalSpatialNavigator.current
+    val scope = rememberCoroutineScope()
+
+    SpatialView(
+        modifier = Modifier.fillMaxSize(),
+        attachments = {
+            AttachmentPanel(HUD_PANEL) {
+                PicoTheme {
+                    HudPanel(
+                        state = state,
+                        onEvent = viewModel::onEvent,
+                        onExit = { scope.launch { navigator.closeStage() } },
+                    )
+                }
+            }
+        },
+    ) { content, attachments ->
+        val head = AnchorEntity(AnchorTarget.createCameraTarget())
+        head.components.get<AnchorComponent>()?.apply {
+            trackingMode = AnchorComponent.TrackingMode.CONTINUOUS
+            positionOffset = HUD_OFFSET
+        }
+        attachments.entity(HUD_PANEL)?.let { head.addChild(it) }
+        content.addEntity(head)
+    }
+}

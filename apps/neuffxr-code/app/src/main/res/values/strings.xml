@@ -23,4 +23,11 @@
     <string name="detail_loading">Loading…</string>
     <string name="detail_open_thread">This one needs the full thread to answer.</string>
     <string name="send_failed">Could not send. Try again.</string>
+    <string name="hud_start">Start HUD</string>
+    <string name="hud_hide">Hide</string>
+    <string name="hud_exit">Exit</string>
+    <plurals name="hud_show">
+        <item quantity="one">%d needs you</item>
+        <item quantity="other">%d need you</item>
+    </plurals>
 </resources>
