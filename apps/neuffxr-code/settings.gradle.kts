@@ -31,9 +31,4 @@ dependencyResolutionManagement {
 rootProject.name = "neuffxr-code"
 
 include(":core")
-
-// The app module needs the Android SDK and the PICO Spatial SDK. Set NEUFFXR_CORE_ONLY=1
-// to build and test only the core module where those are not available.
-if (System.getenv("NEUFFXR_CORE_ONLY") == null) {
-    include(":app")
-}
+include(":app")
