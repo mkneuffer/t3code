@@ -30,8 +30,8 @@
             <!-- 1 = dynamic world scale, so text keeps its angular size at a distance -->
             <meta-data android:name="pico.spatial.windowcontainer.worldscaletype" android:value="1" />
             <meta-data android:name="pico.spatial.windowcontainer.captionbar" android:value="0" />
-            <!-- 1 = the system's regular glass material behind the window -->
-            <meta-data android:name="pico.spatial.windowcontainer.materialbackground" android:value="1" />
+            <!-- 0 = no system glass; the app draws its own dark background -->
+            <meta-data android:name="pico.spatial.windowcontainer.materialbackground" android:value="0" />
         </activity>
         <meta-data android:name="icon.3d.list" android:resource="@array/icon_3d_list" />
         <meta-data android:name="icon.sdf.list" android:resource="@array/icon_sdf_list" />

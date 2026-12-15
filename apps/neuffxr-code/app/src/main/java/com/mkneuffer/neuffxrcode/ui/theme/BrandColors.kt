@@ -3,10 +3,14 @@ package com.mkneuffer.neuffxrcode.ui.theme
 import androidx.compose.ui.graphics.Color
 import com.mkneuffer.neuffxrcode.domain.usecase.CardTone
 
-/** The palette from docs/BRAND.md. Card tones sit on the dark plate, never on bare glass. */
+/** The palette from docs/BRAND.md. Everything is a shade of black; only card tones carry colour. */
 object BrandColors {
-    val Plate = Color(0xE6131416)
-    val PlateRaised = Color(0xFF1E1F23)
+    /** The window itself. Slightly see-through so the room is still felt behind it. */
+    val Window = Color(0xF20B0C0E)
+    /** Cards and panels, one step up from the window. */
+    val Plate = Color(0xFF1E1F23)
+    /** Pills and other small raised parts. */
+    val PlateRaised = Color(0xFF2A2C31)
     val White = Color(0xFFF5F5F7)
     val Steel = Color(0xFF9A9EA8)
     val Approval = Color(0xFFFFB84D)

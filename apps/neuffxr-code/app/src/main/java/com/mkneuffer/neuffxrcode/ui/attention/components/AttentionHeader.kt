@@ -40,7 +40,7 @@ fun AttentionHeader(state: AttentionUiState) {
                 style = PicoTheme.typography.labelMedium,
                 color = BrandColors.White,
                 modifier = Modifier
-                    .background(BrandColors.Plate, RoundedCornerShape(50))
+                    .background(BrandColors.PlateRaised, RoundedCornerShape(50))
                     .padding(horizontal = 16.dp, vertical = 8.dp),
             )
         }

@@ -45,3 +45,16 @@ question 6.8:1, failed 5.1:1, done 9.1:1, steel 5.2:1. Tone is never shown by co
 also has a word label.
 
 Not yet checked: appearance against PICO's real glass materials in the emulator.
+
+## In the app (2026-12-15)
+
+Matthew, on seeing the first emulator build: the system's light glass behind black cards does not fit; everything should be shades of black. The window now turns the system glass off and draws its own background.
+
+| Role | Value |
+| --- | --- |
+| Window background | `#0B0C0E` at 95% |
+| Cards and panels | Graphite `#1E1F23` |
+| Pills, small raised parts | `#2A2C31` |
+| Text | White `#F5F5F7`, secondary Steel `#9A9EA8` |
+
+Colour appears only as the card tones.
