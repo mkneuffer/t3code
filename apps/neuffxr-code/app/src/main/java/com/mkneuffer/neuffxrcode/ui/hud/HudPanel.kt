@@ -22,8 +22,7 @@ import androidx.compose.ui.unit.dp
 import com.mkneuffer.neuffxrcode.R
 import com.mkneuffer.neuffxrcode.ui.attention.AttentionUiState
 import com.mkneuffer.neuffxrcode.ui.attention.Event
-import com.mkneuffer.neuffxrcode.ui.attention.components.CardDetailPanel
-import com.mkneuffer.neuffxrcode.ui.attention.components.CardList
+import com.mkneuffer.neuffxrcode.ui.attention.components.AttentionBody
 import com.mkneuffer.neuffxrcode.ui.theme.BrandColors
 import com.pico.spatial.ui.design.Button
 import com.pico.spatial.ui.design.PicoTheme
@@ -65,11 +64,6 @@ fun HudPanel(state: AttentionUiState, onEvent: (Event) -> Unit, onExit: () -> Un
             Button(onClick = { hidden = true }) { Text(stringResource(R.string.hud_hide)) }
             Button(onClick = onExit) { Text(stringResource(R.string.hud_exit)) }
         }
-        val expanded = state.attention.expanded
-        if (expanded != null) {
-            CardDetailPanel(expanded, onEvent)
-        } else {
-            CardList(state.attention, onEvent)
-        }
+        AttentionBody(state.attention, onEvent)
     }
 }

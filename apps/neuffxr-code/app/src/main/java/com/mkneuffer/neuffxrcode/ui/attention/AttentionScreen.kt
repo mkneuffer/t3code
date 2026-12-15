@@ -15,8 +15,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.mkneuffer.neuffxrcode.ui.attention.components.AttentionHeader
-import com.mkneuffer.neuffxrcode.ui.attention.components.CardDetailPanel
-import com.mkneuffer.neuffxrcode.ui.attention.components.CardList
+import com.mkneuffer.neuffxrcode.ui.attention.components.AttentionBody
 import com.mkneuffer.neuffxrcode.ui.hud.HUD_STAGE
 import com.mkneuffer.neuffxrcode.ui.theme.BrandColors
 import com.pico.spatial.ui.platform.containers.LocalSpatialNavigator
@@ -47,11 +46,6 @@ fun AttentionContent(state: AttentionUiState, onEvent: (Event) -> Unit, onStartH
         verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
         AttentionHeader(state, onStartHud)
-        val expanded = state.attention.expanded
-        if (expanded != null) {
-            CardDetailPanel(expanded, onEvent)
-        } else {
-            CardList(state.attention, onEvent)
-        }
+        AttentionBody(state.attention, onEvent)
     }
 }

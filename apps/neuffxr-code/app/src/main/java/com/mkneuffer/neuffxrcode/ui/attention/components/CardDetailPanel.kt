@@ -1,5 +1,7 @@
 package com.mkneuffer.neuffxrcode.ui.attention.components
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -29,6 +31,8 @@ fun CardDetailPanel(expanded: ExpandedCard, onEvent: (Event) -> Unit) {
             .fillMaxWidth()
             .clip(RoundedCornerShape(24.dp))
             .background(BrandColors.Plate)
+            // The body arrives a moment after the card opens; ease to its height instead of jumping.
+            .animateContentSize(tween(160))
             .padding(28.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
