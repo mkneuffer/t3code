@@ -88,5 +88,6 @@ fun toneLabel(tone: CardTone): String = stringResource(
         CardTone.Question -> R.string.tone_question
         CardTone.Failed -> R.string.tone_failed
         CardTone.Done -> R.string.tone_done
+        CardTone.Working -> R.string.tone_working
     },
 )

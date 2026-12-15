@@ -25,6 +25,9 @@ sealed interface CardDetail {
 
     data class Result(override val body: String, val failed: Boolean) : CardDetail
 
+    /** A busy thread looked at from the status list. Nothing to answer. */
+    data class Progress(override val body: String) : CardDetail
+
     /** The thread's detail has not arrived yet. */
     data object Loading : CardDetail {
         override val body: String = ""
@@ -38,6 +41,13 @@ object CardDetails {
     const val MAX_CHOICES = 3
 
     fun build(card: AttentionCard, thread: ThreadShell, detail: ThreadDetail?): CardDetail {
+        if (card.tone == CardTone.Working) {
+            // The newest words from the agent, growing while it streams.
+            val text = detail?.messages?.lastOrNull { it.role == "assistant" && it.text.isNotBlank() }?.text
+                ?: thread.latestVisibleMessage?.takeIf { it.role == "assistant" }?.text
+                ?: ""
+            return CardDetail.Progress(text.trim())
+        }
         if (card.tone == CardTone.Done || card.tone == CardTone.Failed) {
             val text = detail?.messages?.lastOrNull { it.role == "assistant" && it.text.isNotBlank() }?.text
                 ?: thread.latestVisibleMessage?.takeIf { it.role == "assistant" }?.text

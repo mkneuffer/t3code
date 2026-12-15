@@ -14,8 +14,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
-class AttentionViewModel(connection: ServerConnection) : ViewModel() {
-    private val controller = AttentionController(connection.server, viewModelScope)
+class AttentionViewModel(connection: ServerConnection, autoExpand: Boolean = false) : ViewModel() {
+    private val controller = AttentionController(connection.server, viewModelScope, autoExpand = autoExpand)
 
     val state: StateFlow<AttentionUiState> = controller.state
         .map { AttentionUiState(it, connection.isDemo) }
@@ -34,6 +34,13 @@ class AttentionViewModel(connection: ServerConnection) : ViewModel() {
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 AttentionViewModel((this[APPLICATION_KEY] as SpatialApplication).connection)
+            }
+        }
+
+        /** For the HUD: a thread that starts asking for the user opens by itself. */
+        val HudFactory: ViewModelProvider.Factory = viewModelFactory {
+            initializer {
+                AttentionViewModel((this[APPLICATION_KEY] as SpatialApplication).connection, autoExpand = true)
             }
         }
     }

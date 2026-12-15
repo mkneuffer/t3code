@@ -43,12 +43,21 @@ class AttentionController(
     private val server: AgentServer,
     private val scope: CoroutineScope,
     private val now: () -> Instant = Instant::now,
+    /**
+     * HUD behaviour: a thread that starts asking for the user opens by itself. Closing it with
+     * [back] keeps it closed until it asks for something new.
+     */
+    private val autoExpand: Boolean = false,
 ) {
     private data class Action(val busy: Boolean = false, val error: String? = null)
 
     private val threads = MutableStateFlow<List<ThreadShell>?>(null)
     private val expandedId = MutableStateFlow<String?>(null)
     private val action = MutableStateFlow(Action())
+
+    /** Calls for attention that were already shown or put away, so they do not open again. */
+    private val offered = HashSet<String>()
+    private var firstList = true
 
     private val detail = expandedId.flatMapLatest { id ->
         if (id == null) flowOf(null)
@@ -58,7 +67,7 @@ class AttentionController(
     val state: StateFlow<AttentionState> = combine(threads, expandedId, detail, action) { list, id, detail, action ->
         val shells = list.orEmpty()
         val thread = shells.firstOrNull { it.id == id }
-        val tone = thread?.let(AttentionRules::tone)
+        val tone = thread?.let(AttentionRules::status)
         AttentionState(
             loaded = list != null,
             model = AttentionRules.build(shells, now()),
@@ -76,10 +85,30 @@ class AttentionController(
                 threads.value = list
                 // A card answered somewhere else closes here too, and its detail stream with it.
                 val open = expandedId.value
-                if (open != null && list.firstOrNull { it.id == open }?.let(AttentionRules::tone) == null) back()
+                if (open != null && list.firstOrNull { it.id == open }?.let(AttentionRules::status) == null) back()
+                if (autoExpand) offerNext(list)
+                firstList = false
             }
         }
     }
+
+    private fun offerNext(list: List<ThreadShell>) {
+        val asking = AttentionRules.build(list, now()).cards
+        val keys = asking.associateWith { card -> offerKey(card, list.first { it.id == card.threadId }) }
+        offered.retainAll(keys.values.toSet())
+        // Results that were already waiting when the HUD opened are status, not news.
+        if (firstList) {
+            keys.filterKeys { it.tone == CardTone.Done || it.tone == CardTone.Failed }.values.forEach(offered::add)
+        }
+        if (expandedId.value != null || action.value.busy) return
+        val next = asking.firstOrNull { keys.getValue(it) !in offered } ?: return
+        offered += keys.getValue(next)
+        expand(next.threadId)
+    }
+
+    // A new request or a new run on the same thread is a new call for attention.
+    private fun offerKey(card: AttentionCard, thread: ThreadShell): String =
+        listOf(card.threadId, card.tone.name, thread.pendingRuntimeRequest?.id ?: thread.latestRunId.orEmpty()).joinToString("|")
 
     fun expand(threadId: String) {
         action.value = Action()
@@ -123,7 +152,13 @@ class AttentionController(
         scope.launch {
             try {
                 val sent = block(open)
-                if (sent) back() else action.update { it.copy(busy = false) }
+                if (sent) {
+                    back()
+                    // The answer is in; bring up whatever else is asking.
+                    if (autoExpand) threads.value?.let(::offerNext)
+                } else {
+                    action.update { it.copy(busy = false) }
+                }
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {

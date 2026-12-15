@@ -3,7 +3,8 @@ package com.mkneuffer.neuffxrcode.domain.usecase
 import com.mkneuffer.neuffxrcode.domain.model.ThreadShell
 import java.time.Instant
 
-enum class CardTone { Approval, Question, Failed, Done }
+/** [Working] is a status, not a call for attention: it never makes a card in the queue. */
+enum class CardTone { Approval, Question, Failed, Done, Working }
 
 data class AttentionCard(val threadId: String, val title: String, val agent: String?, val tone: CardTone)
 
@@ -12,6 +13,8 @@ data class AttentionModel(
     /** Cards that did not fit. */
     val moreCount: Int = 0,
     val workingCount: Int = 0,
+    /** Threads that are busy and need nothing, for a passive status list. */
+    val working: List<AttentionCard> = emptyList(),
 )
 
 /** Which threads ask for the user, in what order. The same list the server's own clients show. */
@@ -23,7 +26,7 @@ object AttentionRules {
 
     fun build(threads: List<ThreadShell>, now: Instant): AttentionModel {
         val cards = mutableListOf<AttentionCard>()
-        var working = 0
+        val working = mutableListOf<AttentionCard>()
         for (thread in threads) {
             if (thread.archivedAt != null || thread.deletedAt != null || !thread.lineage.isListed) continue
             if (isSnoozed(thread, now)) continue
@@ -31,11 +34,11 @@ object AttentionRules {
             if (tone != null) {
                 cards += AttentionCard(thread.id, thread.title, thread.providerInstanceId, tone)
             } else if (isWorking(thread)) {
-                working += 1
+                working += AttentionCard(thread.id, thread.title, thread.providerInstanceId, CardTone.Working)
             }
         }
         cards.sortBy { it.tone.ordinal }
-        return AttentionModel(cards.take(MAX_CARDS), maxOf(0, cards.size - MAX_CARDS), working)
+        return AttentionModel(cards.take(MAX_CARDS), maxOf(0, cards.size - MAX_CARDS), working.size, working)
     }
 
     fun tone(thread: ThreadShell): CardTone? {
@@ -55,6 +58,9 @@ object AttentionRules {
         }
         return if (hasUnseenCompletion(thread)) CardTone.Done else null
     }
+
+    /** The thread's status for a passive list: its call for attention, else Working, else nothing. */
+    fun status(thread: ThreadShell): CardTone? = tone(thread) ?: CardTone.Working.takeIf { isWorking(thread) }
 
     fun isWorking(thread: ThreadShell): Boolean {
         val status = runStatus(thread)

@@ -27,9 +27,9 @@ class AttentionControllerTest {
         return RpcAgentServer(RpcClient(DemoServer(backgroundScope, clock, stepMillis = 1_000), backgroundScope), clock)
     }
 
-    private fun TestScope.controller(server: AgentServer = server()): AttentionController {
+    private fun TestScope.controller(server: AgentServer = server(), autoExpand: Boolean = false): AttentionController {
         val clock = { Instant.parse("2027-01-10T12:00:00Z").plusMillis(testScheduler.currentTime) }
-        return AttentionController(server, backgroundScope, clock).also { runCurrent() }
+        return AttentionController(server, backgroundScope, clock, autoExpand).also { runCurrent() }
     }
 
     @Test
@@ -91,5 +91,40 @@ class AttentionControllerTest {
         runCurrent()
         assertEquals(VoiceDrafts.SEND_FAILED, controller.state.value.expanded?.error)
         assertEquals(false, controller.state.value.expanded?.busy)
+    }
+
+    @Test
+    fun onTheHudAThreadThatAsksOpensByItselfAndStaysClosedOncePutAway() = runTest {
+        val controller = controller(autoExpand = true)
+        // The approval is asking, so it is open without a tap. Old results are only status.
+        assertEquals(DemoScenario.APPROVAL, controller.state.value.expanded?.card?.threadId)
+
+        controller.approve()
+        runCurrent()
+        // Answering it brings up the next thread that is asking.
+        assertEquals(DemoScenario.QUESTION, controller.state.value.expanded?.card?.threadId)
+
+        controller.back()
+        advanceTimeBy(2_500)
+        // Put away by hand: it does not come back, and the approved thread's result is news.
+        assertEquals(DemoScenario.APPROVAL, controller.state.value.expanded?.card?.threadId)
+        assertEquals(CardDetail.Result(DemoScenario.APPROVED_REPLY, failed = false), controller.state.value.expanded?.detail)
+
+        controller.dismiss()
+        advanceTimeBy(60_000)
+        // The streaming thread finished meanwhile, which is news too; the question stays put away.
+        assertEquals(DemoScenario.RUNNING, controller.state.value.expanded?.card?.threadId)
+    }
+
+    @Test
+    fun aBusyThreadCanBeOpenedToReadItsProgress() = runTest {
+        val controller = controller()
+        assertEquals(listOf(DemoScenario.RUNNING), controller.state.value.model.working.map { it.threadId })
+        controller.expand(DemoScenario.RUNNING)
+        advanceTimeBy(1_500)
+        assertEquals(CardDetail.Progress(DemoScenario.STREAM[0].trim()), controller.state.value.expanded?.detail)
+        advanceTimeBy(60_000)
+        // It finished while open: the same card now shows the result.
+        assertEquals(CardTone.Done, controller.state.value.expanded?.card?.tone)
     }
 }

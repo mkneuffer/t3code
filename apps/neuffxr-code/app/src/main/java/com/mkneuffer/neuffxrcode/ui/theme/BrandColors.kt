@@ -23,5 +23,6 @@ object BrandColors {
         CardTone.Question -> Question
         CardTone.Failed -> Failed
         CardTone.Done -> Done
+        CardTone.Working -> Steel
     }
 }

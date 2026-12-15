@@ -30,7 +30,7 @@ private val HUD_OFFSET = Vector3(0.30f, 0.14f, -1.0f)
  */
 @Composable
 fun HudScreen() {
-    val viewModel: AttentionViewModel = viewModel(factory = AttentionViewModel.Factory)
+    val viewModel: AttentionViewModel = viewModel(factory = AttentionViewModel.HudFactory)
     val state by viewModel.state.collectAsStateWithLifecycle()
     val navigator = LocalSpatialNavigator.current
     val scope = rememberCoroutineScope()
@@ -43,7 +43,7 @@ fun HudScreen() {
                     HudPanel(
                         state = state,
                         onEvent = viewModel::onEvent,
-                        onExit = { scope.launch { navigator.closeStage() } },
+                        onOpenApp = { scope.launch { navigator.closeStage() } },
                     )
                 }
             }

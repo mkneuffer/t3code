@@ -16,6 +16,9 @@
     <string name="tone_question">Question</string>
     <string name="tone_failed">Failed</string>
     <string name="tone_done">Done</string>
+    <string name="tone_working">Working</string>
+    <string name="hud_open_app">Open app</string>
+    <string name="hud_all_clear">All quiet</string>
     <string name="action_back">Back</string>
     <string name="action_approve">Approve</string>
     <string name="action_deny">Deny</string>
