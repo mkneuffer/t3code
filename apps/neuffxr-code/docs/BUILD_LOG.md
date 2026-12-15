@@ -44,3 +44,13 @@ come from the CLI plugins' reference files only and are not yet compiled.
 The working folder name `apps/pico-spatial/` was never created; the project starts directly as
 `apps/neuffxr-code/` with the name NeuffXR Code. Branding drafts are in `branding/` and
 `docs/screens/branding/`, waiting for approval before they are applied to the app.
+
+## Branding, second draft (2026-12-15)
+
+Matthew rejected the first draft (three panels orbiting a point, mint and coral palette, Sora
+wordmark) and supplied his NeuffXR logo: lowercase bold "neuffxr", white on near-black, with a
+silver gradient on the x. The agent sampled the logo's colors and rebuilt the mark (gradient x plus
+a cursor bar), the wordmark (Inter Bold and Regular, SIL OFL 1.1, as paths), a monochrome palette
+with four card tones, and two icon options, using the same script-and-headless-Chromium method. No
+image-generation model was used. The agent also noted that the official T3 Code icon is a silver
+letterform on black and offered a light-tile icon as the distinct option. Waiting for approval.

@@ -1,18 +1,22 @@
 {
   "brand": {
-    "ink": "#0F1B1E",
-    "pine": "#17363A",
-    "mint": "#36D6B5",
-    "cream": "#F4EFE6",
-    "coral": "#FF7A59",
-    "tealDark": "#0B7A68"
+    "black": "#131416",
+    "graphite": "#1E1F23",
+    "white": "#F5F5F7",
+    "silver": "#C4C8D2",
+    "steel": "#9A9EA8",
+    "xGradient": [
+      "#F6F6F8",
+      "#B8BDC8",
+      "#E4E6EB"
+    ]
   },
   "card": {
-    "plate": "#10181B",
+    "plate": "#131416",
     "plateAlpha": 0.9,
-    "approval": "#FFB020",
-    "question": "#C792FF",
+    "approval": "#FFB84D",
+    "question": "#C9A2FF",
     "failure": "#FF6B6B",
-    "done": "#86E062"
+    "done": "#6EE7A0"
   }
 }
