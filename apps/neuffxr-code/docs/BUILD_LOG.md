@@ -95,3 +95,7 @@ Commands run in the cloud session:
 | `gradle wrapper --gradle-version 8.14.3` | Wrote `gradlew`. |
 
 Not done in this step: nothing was built for Android or run on the PICO emulator. `dl.google.com` (Android Gradle plugin, AndroidX) and the PICO download hosts are blocked in the cloud session, so the app module has to be built on Matthew's PC.
+
+## Direction change (2026-12-15)
+
+Matthew, by voice after the first build: "for the Pico version, it needs to be more like our WebXR version, where it's more like oriented towards like a HUD, where you can like just talk to it and not be like a full screen sort of thing." PLAN.md section 0 records the change: the HUD in passthrough becomes the main experience, voice the main input, and the planar window the doorway. Directed by Matthew; the plan text and API lookup were done by the agent.

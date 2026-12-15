@@ -11,6 +11,41 @@ do. Unofficial. Not affiliated with, endorsed by or maintained by T3 Tools, Inc.
   Use of Frontier Models and Best Use of Agentic Workflow. Closes 2027-02-01 12:00 PT. Working build
   by mid-January.
 
+## 0. Direction change, 2026-12-15: HUD first
+
+Matthew, after the first build: the PICO app should work like the WebXR passthrough HUD. It is something you glance at and talk to while you do other things, not a full window you sit in front of. Where this section and the sections below disagree, this section wins.
+
+What changes:
+
+- **The HUD is the app.** The main experience is a mixed-reality Stage (passthrough) with a small stack of cards held at the edge of view. An empty queue means nothing is drawn and the room is clear. The cards follow the head with a lazy catch-up, as in the WebXR HUD, and can be hidden with one action.
+- **Voice is the main input.** Every card that takes a reply offers Speak, and the spoken draft shows on the card with Send, Redo and Cancel. Approve, Deny, the up-to-three choices and Dismiss stay as pinch targets.
+- **The planar window becomes the doorway, not the destination.** It is what the launcher opens: start the HUD, switch demo and live mode, About. The attention list built in phase 1 stays there as the fallback for when the Stage is not open.
+- **Thread windows are secondary.** "Open" on a card still opens that thread in its own window with diff and terminal companions, but they are no longer the centre of phase 2.
+
+PICO APIs for the HUD (from the PICO CLI reference files; to be confirmed by building, as before):
+
+| Need | API |
+| --- | --- |
+| Passthrough space | `openStage` / `closeStage`, Stage style mixed |
+| Cards that stay with the head | `AnchorEntity(AnchorTarget.createCameraTarget())` from `com.pico.spatial.core.ecs`, holding the card panel |
+| Compose cards in 3D | `SpatialView` with an attachment panel on that entity |
+| Pinch on a card | spatial tap gesture on the panel; gaze targets it |
+| Voice | Android `SpeechRecognizer` if PICO OS 6 provides an on-device service; checked in the emulator before anything is built on it |
+
+Open points to settle by testing, not by guessing:
+
+1. Whether a camera-anchored panel is comfortable when rigidly locked. If it is not, the panel is placed in the world and moved toward the head's pose when it drifts out of view, which is what the WebXR HUD does.
+2. Whether the emulator's hand simulation can pinch a head-anchored panel.
+3. Whether speech recognition exists on PICO OS 6. If it does not, Matthew decides the fallback.
+
+Revised phases:
+
+1. Done in code: core, demo server, attention list window. Emulator run and screenshots pending.
+2. **HUD:** Stage with head-following cards, expand in place, Approve / Deny / choices / Dismiss by pinch, Hide and Exit. Screenshots, then stop.
+3. **Voice** on the HUD cards, then "Open" into thread windows with diff and terminal.
+4. Placement with anchors for opened windows, view in room for the model.
+5. Live pairing, polish, README, signed APK, BUILD_LOG, SUBMISSION.
+
 ## 1. What was read, and what could not be
 
 | Source | Result |
