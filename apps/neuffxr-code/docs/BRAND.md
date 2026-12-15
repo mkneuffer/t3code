@@ -13,11 +13,10 @@ C a panel in a room corner, D a prompt panel. The adaptive icon layers are made 
 
 ## Wordmark
 
-Artwork: lowercase "neuffxr" in Inter Bold, then "code" in Inter Regular, converted to paths. The x
-carries the silver gradient with a chromatic aberration fringe (red `#FF3B5C` to the upper left,
-cyan `#2FE6FF` to the lower right). Files: `branding/wordmark.svg` (subtle), `wordmark-strong.svg`,
-`wordmark-on-light.svg`. Inter is licensed under the SIL Open Font License 1.1 (see NOTICE).
-Running text always spells the name "NeuffXR Code".
+Artwork: lowercase "neuffxr" in Inter Bold with the silver gradient on the x, then "code" in Inter
+Regular, converted to paths (`branding/wordmark.svg`, `wordmark-on-light.svg`). No other effects on
+the x. Inter is licensed under the SIL Open Font License 1.1 (see NOTICE). Running text always
+spells the name "NeuffXR Code".
 
 ## Colors
 
@@ -35,7 +34,7 @@ Running text always spells the name "NeuffXR Code".
 | Card: done | `#6EE7A0` |
 | Card plate | `#131416` at 90% |
 
-The brand is monochrome. The only color is the four card tones and the fringe on the x. Cards draw their own
+The brand is monochrome. The four card tones are the only color in the app. Cards draw their own
 dark plate, so text never sits directly on passthrough or on a system-tinted material. Measured
 contrast on the plate with pure white behind it (the worst case): white text 12.9:1, approval 8.2:1,
 question 6.8:1, failed 5.1:1, done 9.1:1, steel 5.2:1. Tone is never shown by color alone: each card

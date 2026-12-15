@@ -61,3 +61,6 @@ Matthew asked for chromatic aberration on the x and said the x should not be the
 added a red and cyan fringe to the x in the wordmark (subtle and stronger versions), removed the x
 mark and its icon files, and drew four icon concepts without the x, by script as before. Waiting
 for his pick.
+
+Later the same day Matthew asked to remove the chromatic aberration; the x went back to the plain
+silver gradient. The four icon concepts are unchanged.
