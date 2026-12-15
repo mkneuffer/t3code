@@ -54,3 +54,10 @@ a cursor bar), the wordmark (Inter Bold and Regular, SIL OFL 1.1, as paths), a m
 with four card tones, and two icon options, using the same script-and-headless-Chromium method. No
 image-generation model was used. The agent also noted that the official T3 Code icon is a silver
 letterform on black and offered a light-tile icon as the distinct option. Waiting for approval.
+
+## Branding, third draft (2026-12-15)
+
+Matthew asked for chromatic aberration on the x and said the x should not be the icon. The agent
+added a red and cyan fringe to the x in the wordmark (subtle and stronger versions), removed the x
+mark and its icon files, and drew four icon concepts without the x, by script as before. Waiting
+for his pick.

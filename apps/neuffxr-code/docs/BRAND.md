@@ -1,28 +1,23 @@
-# NeuffXR Code brand (draft 2, waiting for approval)
+# NeuffXR Code brand (draft 3, waiting for approval)
 
 - **Name:** NeuffXR Code (capital N, X, R and C) in all text. Studio: NeuffXR.
 - **Tagline:** Your coding agents, around your room.
 - The look comes from Matthew's own NeuffXR logo: black, white, and the silver gradient on the x.
   It uses no T3 name, logo, wordmark, icon or asset and is separate from T3 Tools, Inc.
 
-## Mark
+## App icon (not chosen yet)
 
-The gradient x from the NeuffXR logo, followed by a cursor bar. Files: `branding/mark.svg`,
-`mark-on-light.svg`, `mark-mono.svg`, `app-icon.svg` (option A, on black), `app-icon-light.svg`
-(option B, on a white-to-silver tile), 512 px PNG exports, and `branding/android/` (adaptive
-foreground, background and monochrome layers, currently option A).
-
-- Clear space: the height of the cursor bar on every side. Minimum size: 20 px.
-- Do not recolor, rotate, outline or add effects.
-
-Open point: the official T3 Code app icon is also a silver-gradient letterform on a black tile.
-Option A shares that general look; option B does not.
+The x is not the icon. Four concepts in the logo's black, white and silver are in
+`branding/icon-concept-a.svg` to `-d.svg`: A orbit (panels around a point), B floating windows,
+C a panel in a room corner, D a prompt panel. The adaptive icon layers are made after one is picked.
 
 ## Wordmark
 
-Artwork: lowercase "neuffxr" in Inter Bold with the gradient x, then "code" in Inter Regular,
-converted to paths (`branding/wordmark.svg`, `wordmark-on-light.svg`). Inter is licensed under the
-SIL Open Font License 1.1 (see NOTICE). Running text always spells the name "NeuffXR Code".
+Artwork: lowercase "neuffxr" in Inter Bold, then "code" in Inter Regular, converted to paths. The x
+carries the silver gradient with a chromatic aberration fringe (red `#FF3B5C` to the upper left,
+cyan `#2FE6FF` to the lower right). Files: `branding/wordmark.svg` (subtle), `wordmark-strong.svg`,
+`wordmark-on-light.svg`. Inter is licensed under the SIL Open Font License 1.1 (see NOTICE).
+Running text always spells the name "NeuffXR Code".
 
 ## Colors
 
@@ -40,7 +35,7 @@ SIL Open Font License 1.1 (see NOTICE). Running text always spells the name "Neu
 | Card: done | `#6EE7A0` |
 | Card plate | `#131416` at 90% |
 
-The brand is monochrome; the four card tones are the only color in the app. Cards draw their own
+The brand is monochrome. The only color is the four card tones and the fringe on the x. Cards draw their own
 dark plate, so text never sits directly on passthrough or on a system-tinted material. Measured
 contrast on the plate with pure white behind it (the worst case): white text 12.9:1, approval 8.2:1,
 question 6.8:1, failed 5.1:1, done 9.1:1, steel 5.2:1. Tone is never shown by color alone: each card
