@@ -6,6 +6,7 @@ import com.mkneuffer.neuffxrcode.ui.hud.HudScreen
 import com.pico.spatial.ui.design.PicoTheme
 import com.pico.spatial.ui.foundation.dsl.DefaultWindowContainer
 import com.pico.spatial.ui.foundation.dsl.SpatialAppScope
+import com.pico.spatial.ui.foundation.dsl.Stage
 
 fun mainApp(scope: SpatialAppScope) =
     with(scope) {

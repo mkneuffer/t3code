@@ -9,6 +9,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.mkneuffer.neuffxrcode.ui.attention.AttentionViewModel
 import com.pico.spatial.core.ecs.AnchorComponent
+import com.pico.spatial.core.ecs.AttachmentPanelComponent
 import com.pico.spatial.core.ecs.AnchorEntity
 import com.pico.spatial.core.ecs.anchor.AnchorTarget
 import com.pico.spatial.core.math.Vector3
@@ -21,8 +22,8 @@ const val HUD_STAGE = "hud"
 
 private const val HUD_PANEL = "hud-panel"
 
-/** Up and to the right of where the user looks, about arm's length and a half away. Metres. */
-private val HUD_OFFSET = Vector3(0.30f, 0.14f, -1.0f)
+/** Where the panel's top-right corner sits, metres from the eyes: up and right, clear of the centre of view. */
+private val HUD_OFFSET = Vector3(0.56f, 0.36f, -1.0f)
 
 /**
  * The HUD: one small panel that stays with the head, over passthrough. Nothing else is drawn,
@@ -38,7 +39,7 @@ fun HudScreen() {
     SpatialView(
         modifier = Modifier.fillMaxSize(),
         attachments = {
-            AttachmentPanel(HUD_PANEL) {
+            AttachmentPanel(HUD_PANEL, alignment = AttachmentPanelComponent.Alignment.TOP_RIGHT) {
                 PicoTheme {
                     HudPanel(
                         state = state,
