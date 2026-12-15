@@ -1,4 +1,2 @@
-plugins {
-    alias(libs.plugins.kotlin.jvm) apply false
-    alias(libs.plugins.kotlin.serialization) apply false
-}
+// Each module applies its own plugins, so the plain-Kotlin core module can be built and
+// tested on a machine that has no Android SDK (see settings.gradle.kts).

@@ -1,0 +1,40 @@
+package com.mkneuffer.neuffxrcode.ui.attention
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.mkneuffer.neuffxrcode.domain.usecase.AttentionController
+import com.mkneuffer.neuffxrcode.platform.ServerConnection
+import com.mkneuffer.neuffxrcode.platform.SpatialApplication
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+
+class AttentionViewModel(connection: ServerConnection) : ViewModel() {
+    private val controller = AttentionController(connection.server, viewModelScope)
+
+    val state: StateFlow<AttentionUiState> = controller.state
+        .map { AttentionUiState(it, connection.isDemo) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, AttentionUiState(isDemo = connection.isDemo))
+
+    fun onEvent(event: Event) = when (event) {
+        is Event.Expand -> controller.expand(event.threadId)
+        Event.Back -> controller.back()
+        Event.Approve -> controller.approve()
+        Event.Deny -> controller.deny()
+        is Event.Choose -> controller.choose(event.index)
+        Event.Dismiss -> controller.dismiss()
+    }
+
+    companion object {
+        val Factory: ViewModelProvider.Factory = viewModelFactory {
+            initializer {
+                AttentionViewModel((this[APPLICATION_KEY] as SpatialApplication).connection)
+            }
+        }
+    }
+}

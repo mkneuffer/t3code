@@ -27,7 +27,7 @@ data class ExpandedCard(
     val error: String? = null,
 )
 
-data class AttentionUiState(
+data class AttentionState(
     /** False until the first thread list arrives. */
     val loaded: Boolean = false,
     val model: AttentionModel = AttentionModel(),
@@ -55,11 +55,11 @@ class AttentionController(
         else server.thread(id).map<ThreadDetail, ThreadDetail?> { it }.onStart { emit(null) }.catch { emit(null) }
     }
 
-    val state: StateFlow<AttentionUiState> = combine(threads, expandedId, detail, action) { list, id, detail, action ->
+    val state: StateFlow<AttentionState> = combine(threads, expandedId, detail, action) { list, id, detail, action ->
         val shells = list.orEmpty()
         val thread = shells.firstOrNull { it.id == id }
         val tone = thread?.let(AttentionRules::tone)
-        AttentionUiState(
+        AttentionState(
             loaded = list != null,
             model = AttentionRules.build(shells, now()),
             expanded = if (thread == null || tone == null) null else {
@@ -68,7 +68,7 @@ class AttentionController(
                 ExpandedCard(card, CardDetails.build(card, thread, matching), action.busy, action.error)
             },
         )
-    }.stateIn(scope, SharingStarted.Eagerly, AttentionUiState())
+    }.stateIn(scope, SharingStarted.Eagerly, AttentionState())
 
     init {
         scope.launch {

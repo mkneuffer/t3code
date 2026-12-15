@@ -1,0 +1,26 @@
+<resources>
+    <string name="app_name">NeuffXR Code</string>
+    <string name="tagline">Your coding agents, around your room.</string>
+    <string name="demo_mode">Demo mode</string>
+    <string name="loading">Connecting…</string>
+    <string name="all_clear">Nothing needs you right now.</string>
+    <plurals name="agents_working">
+        <item quantity="one">%d agent working</item>
+        <item quantity="other">%d agents working</item>
+    </plurals>
+    <plurals name="more_cards">
+        <item quantity="one">+%d more</item>
+        <item quantity="other">+%d more</item>
+    </plurals>
+    <string name="tone_approval">Needs approval</string>
+    <string name="tone_question">Question</string>
+    <string name="tone_failed">Failed</string>
+    <string name="tone_done">Done</string>
+    <string name="action_back">Back</string>
+    <string name="action_approve">Approve</string>
+    <string name="action_deny">Deny</string>
+    <string name="action_dismiss">Dismiss</string>
+    <string name="detail_loading">Loading…</string>
+    <string name="detail_open_thread">This one needs the full thread to answer.</string>
+    <string name="send_failed">Could not send. Try again.</string>
+</resources>
