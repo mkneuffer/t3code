@@ -11,39 +11,51 @@ do. Unofficial. Not affiliated with, endorsed by or maintained by T3 Tools, Inc.
   Use of Frontier Models and Best Use of Agentic Workflow. Closes 2027-02-01 12:00 PT. Working build
   by mid-January.
 
-## 0. Direction change, 2026-12-15: HUD first
+## 0. Direction, 2026-12-15: two modes, one app
 
-Matthew, after the first build: the PICO app should work like the WebXR passthrough HUD. It is something you glance at and talk to while you do other things, not a full window you sit in front of. Where this section and the sections below disagree, this section wins.
+Matthew, after the first builds, in two steps. First: the PICO app should work like the WebXR passthrough HUD, something you glance at and talk to, not a full window you sit in front of. Then, refining it: the windows and the HUD must not blur together. They are two separate modes that hand off cleanly. Where this section and the sections below disagree, this section wins.
 
-What changes:
+### Workspace mode: when you are using the app
 
-- **The HUD is the app.** The main experience is a mixed-reality Stage (passthrough) with a small stack of cards held at the edge of view. An empty queue means nothing is drawn and the room is clear. The cards follow the head with a lazy catch-up, as in the WebXR HUD, and can be hidden with one action.
-- **Voice is the main input.** Every card that takes a reply offers Speak, and the spoken draft shows on the card with Send, Redo and Cancel. Approve, Deny, the up-to-three choices and Dismiss stay as pinch targets.
-- **The planar window becomes the doorway, not the destination.** It is what the launcher opens: start the HUD, switch demo and live mode, About. The attention list built in phase 1 stays there as the fallback for when the Stage is not open.
-- **Thread windows are secondary.** "Open" on a card still opens that thread in its own window with diff and terminal companions, but they are no longer the centre of phase 2.
+- A main window with tabs: **Needs you** (the attention queue), **Threads** (every thread and its status), **About** (demo or live, the unofficial notice, licenses).
+- Opening a thread gives it its own window, with companion windows for its diff and terminal output.
+- This is the mode the launcher opens.
 
-PICO APIs for the HUD (from the PICO CLI reference files; to be confirmed by building, as before):
+### HUD mode: when you are working in the real world
+
+- Passthrough is the point. The app draws only a small status element at the edge of view that follows the head: how many agents are working and which threads need you. When nothing needs you it is nearly nothing.
+- A card can still be opened in place for the quick actions (Approve, Deny, up to three choices, Dismiss, Speak), because leaving passthrough for a one-tap answer defeats the mode.
+- Voice is the main input here.
+- No Workspace windows are visible in HUD mode.
+
+### The handoff
+
+- **Start HUD** in the main window closes the Workspace windows and opens the HUD.
+- **Open app** on the HUD closes the HUD and brings the main window back, on the thread in question when it came from a card.
+- **Hide** on the HUD collapses it to one small pill.
+- The two modes never show the same content side by side.
+
+### Look and motion (Matthew, same day)
+
+- Everything is a shade of black; PICO's light glass material is not used. Colour appears only as the card tones.
+- Every open, close and resize is one short eased transition. Nothing swaps abruptly and nothing animates continuously.
+
+### PICO APIs (signatures read from the SDK 6.3.4 jars on 2026-12-15; none need an experimental opt-in)
 
 | Need | API |
 | --- | --- |
-| Passthrough space | `openStage` / `closeStage`, Stage style mixed |
-| Cards that stay with the head | `AnchorEntity(AnchorTarget.createCameraTarget())` from `com.pico.spatial.core.ecs`, holding the card panel |
-| Compose cards in 3D | `SpatialView` with an attachment panel on that entity |
-| Pinch on a card | spatial tap gesture on the panel; gaze targets it |
-| Voice | Android `SpeechRecognizer` if PICO OS 6 provides an on-device service; checked in the emulator before anything is built on it |
+| Passthrough space | `LocalSpatialNavigator.current.openStage(id, StageStyle.Mixed)` / `closeStage()`; declared with `Stage(name) { }` |
+| Status element that stays with the head | `AnchorEntity(AnchorTarget.createCameraTarget())`, its `AnchorComponent` with `trackingMode` and `positionOffset` |
+| Compose content on that entity | `SpatialView(attachments = { AttachmentPanel(id) { } }) { content, attachments -> }` |
+| Workspace windows | `DefaultWindowContainer`, `WindowContainer(id)`, `openWindowContainer` / `closeWindowContainer` |
+| Voice | The PICO emulator has no speech recognizer (checked 2026-12-15). Matthew chose to bundle an open-licensed offline model in the app. |
 
-Open points to settle by testing, not by guessing:
+### Phases from here
 
-1. Whether a camera-anchored panel is comfortable when rigidly locked. If it is not, the panel is placed in the world and moved toward the head's pose when it drifts out of view, which is what the WebXR HUD does.
-2. Whether the emulator's hand simulation can pinch a head-anchored panel.
-3. Whether speech recognition exists on PICO OS 6. If it does not, Matthew decides the fallback.
-
-Revised phases:
-
-1. Done in code: core, demo server, attention list window. Emulator run and screenshots pending.
-2. **HUD:** Stage with head-following cards, expand in place, Approve / Deny / choices / Dismiss by pinch, Hide and Exit. Screenshots, then stop.
-3. **Voice** on the HUD cards, then "Open" into thread windows with diff and terminal.
-4. Placement with anchors for opened windows, view in room for the model.
+1. Done: core, demo server, attention queue window, running in the emulator.
+2. HUD mode and the handoff; main window tabs. Screenshots, then stop.
+3. Voice with the bundled model, on HUD cards first.
+4. Thread windows with diff and terminal; placement with anchors; view in room.
 5. Live pairing, polish, README, signed APK, BUILD_LOG, SUBMISSION.
 
 ## 1. What was read, and what could not be

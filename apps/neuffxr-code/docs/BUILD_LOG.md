@@ -99,3 +99,7 @@ Not done in this step: nothing was built for Android or run on the PICO emulator
 ## Direction change (2026-12-15)
 
 Matthew, by voice after the first build: "for the Pico version, it needs to be more like our WebXR version, where it's more like oriented towards like a HUD, where you can like just talk to it and not be like a full screen sort of thing." PLAN.md section 0 records the change: the HUD in passthrough becomes the main experience, voice the main input, and the planar window the doorway. Directed by Matthew; the plan text and API lookup were done by the agent.
+
+## Refinement: two modes (2026-12-15)
+
+Matthew, by voice: the panels and the HUD felt mixed together; it has to be "one fluid experience" where the menu with tabs and windows is one thing for when he is using the app, and the HUD is a separate thing where passthrough is the focus and he tracks status while working in the real world. He also asked for an all-dark look and for smooth card opening. PLAN.md section 0 was rewritten as Workspace mode, HUD mode and the handoff between them. Directed by Matthew; written by the agent.
