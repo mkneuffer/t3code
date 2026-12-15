@@ -24,7 +24,7 @@ import com.pico.spatial.ui.design.Text
 fun AttentionHeader(state: AttentionUiState) {
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(stringResource(R.string.app_name), style = PicoTheme.typography.titleLarge)
+            Text(stringResource(R.string.app_name), style = PicoTheme.typography.titleLarge, color = BrandColors.White)
             val working = state.attention.model.workingCount
             Text(
                 text = if (working > 0) pluralStringResource(R.plurals.agents_working, working, working)

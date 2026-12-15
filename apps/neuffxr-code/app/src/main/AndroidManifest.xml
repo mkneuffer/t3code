@@ -22,7 +22,7 @@
             <meta-data android:name="pico.spatial.windowcontainer.id" android:value="attention" />
             <!-- 1 = planar window -->
             <meta-data android:name="pico.spatial.windowcontainer.style" android:value="1" />
-            <meta-data android:name="pico.spatial.windowcontainer.defaultsize" android:value="720x760" />
+            <meta-data android:name="pico.spatial.windowcontainer.defaultsize" android:value="720x640" />
             <meta-data android:name="pico.spatial.windowcontainer.defaultsize.unit" android:value="dp" />
             <!-- 1 = resizable down to the content's minimum size -->
             <meta-data android:name="pico.spatial.windowcontainer.resizetype" android:value="1" />
