@@ -96,7 +96,8 @@ fun ThreadScreen(threadId: String?, part: ThreadPart) {
         title, current, onClose = close,
         startAtEnd = part == ThreadPart.Conversation,
         // Typing a new message stays in reach below the conversation; answers sit at its end.
-        footer = if (part == ThreadPart.Conversation && loaded && current?.approval == null && current?.ask == null) {
+        // A request that cannot be answered in place is answered here too, as a plain message.
+        footer = if (part == ThreadPart.Conversation && loaded && current?.approval?.canRespond != true && current?.ask?.canAnswer != true) {
             { ReplyBox(composer, viewModel::onReply, viewModel::sendReply) }
         } else null,
     ) {
@@ -226,7 +227,10 @@ private fun AskBox(ask: PendingAsk, composer: ComposerState, actions: ThreadView
     ) {
         ToneChip(CardTone.Question)
         if (!ask.canAnswer) {
-            Text(stringResource(R.string.thread_cannot_answer), style = PicoTheme.typography.bodyMedium, color = BrandColors.Steel)
+            ask.questions.forEach { question ->
+                Text(question.question.ifBlank { question.header }, style = PicoTheme.typography.bodyLargeMultiline, color = BrandColors.White)
+            }
+            Text(stringResource(R.string.thread_answer_below), style = PicoTheme.typography.bodyMedium, color = BrandColors.Steel)
             return@Column
         }
         ask.questions.forEach { question ->

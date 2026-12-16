@@ -92,7 +92,8 @@
     <string name="thread_answer_hint">Type an answer</string>
     <string name="thread_pick_many">Pick any that apply.</string>
     <string name="thread_send_answer">Send answer</string>
-    <string name="thread_cannot_answer">This request can no longer be answered. Send a new message to carry on.</string>
+    <string name="thread_cannot_answer">This request can no longer be answered here. Send a message below to carry on.</string>
+    <string name="thread_answer_below">Type your answer below and press Send. The agent gets it as your reply.</string>
     <string name="thread_changes_title">Changes · %1$s</string>
     <string name="thread_output_title">Output · %1$s</string>
     <string name="thread_exit_code">exit %1$d</string>

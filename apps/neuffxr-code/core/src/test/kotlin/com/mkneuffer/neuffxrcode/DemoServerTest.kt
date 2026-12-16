@@ -12,13 +12,21 @@ import com.mkneuffer.neuffxrcode.data.protocol.RpcClient
 import com.mkneuffer.neuffxrcode.data.protocol.RpcException
 import com.mkneuffer.neuffxrcode.data.protocol.RpcTransport
 import com.mkneuffer.neuffxrcode.data.repository.RpcAgentServer
+import com.mkneuffer.neuffxrcode.domain.model.ResponseCapability
+import com.mkneuffer.neuffxrcode.domain.model.RuntimeRequest
 import com.mkneuffer.neuffxrcode.domain.model.ThreadDetail
+import com.mkneuffer.neuffxrcode.domain.model.TurnItem
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
 import com.mkneuffer.neuffxrcode.domain.model.ThreadShell
 import com.mkneuffer.neuffxrcode.domain.usecase.AttentionModel
 import com.mkneuffer.neuffxrcode.domain.usecase.AttentionRules
 import com.mkneuffer.neuffxrcode.domain.usecase.ModelPose
 import com.mkneuffer.neuffxrcode.domain.usecase.ModelPoses
 import com.mkneuffer.neuffxrcode.domain.usecase.ThreadViews
+import com.mkneuffer.neuffxrcode.domain.usecase.asMessage
+import com.mkneuffer.neuffxrcode.domain.usecase.AttentionCard
+import com.mkneuffer.neuffxrcode.data.repository.Answer
 import com.mkneuffer.neuffxrcode.domain.usecase.CardDetail
 import com.mkneuffer.neuffxrcode.domain.usecase.CardDetails
 import com.mkneuffer.neuffxrcode.domain.usecase.CardTone
@@ -198,6 +206,26 @@ class DemoServerTest {
         assertEquals(ModelPoses.MAX_SCALE, pose.scale)
         assertEquals(0f, pose.x)
         assertEquals(ModelPoses.MIN_SCALE, ModelPoses.move(pose, scaleBy = 0.001f).scale)
+    }
+
+    @Test
+    fun aQuestionThatTakesAMessageIsAnsweredByOne() {
+        val questions = """[{"id":"q1","header":"Scope","question":"Which parts?","options":[{"label":"A","description":"a"}],"multiSelect":true},
+            {"id":"q2","header":"Name","question":"What name?","options":[]}]"""
+        fun detail(capability: String) = ThreadDetail(
+            threadId = "t",
+            runtimeRequests = listOf(RuntimeRequest("r", "user_input", "pending", ResponseCapability(capability))),
+            turnItems = listOf(TurnItem(Json.parseToJsonElement("""{"id":"i","type":"user_input_request","requestId":"r","questions":$questions}""").jsonObject)),
+        )
+        val shell = ThreadShell(id = "t", title = "T")
+        val card = AttentionCard("t", "T", null, CardTone.Question)
+        // Two questions do not fit a card, but a request that takes a message still takes spoken words.
+        val ask = assertIs<CardDetail.Ask>(CardDetails.build(card, shell, detail("message")))
+        assertTrue(ask.byMessage && ask.canSpeak)
+        assertTrue(ThreadViews.build(shell, detail("message")).ask!!.byMessage)
+        assertTrue(!ThreadViews.build(shell, detail("not_resumable")).ask!!.canAnswer)
+        val answers = mapOf("q1" to Answer.Chosen(listOf("A", "B")), "q2" to Answer.Text("Bed"))
+        assertEquals("Scope: A, B\nName: Bed", answers.asMessage(ThreadViews.build(shell, detail("live")).ask!!.questions))
     }
 
     @Test

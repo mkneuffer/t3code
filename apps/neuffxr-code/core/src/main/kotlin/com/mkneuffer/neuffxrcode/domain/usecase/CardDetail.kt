@@ -21,6 +21,8 @@ sealed interface CardDetail {
         /** Empty when the question cannot be answered on the card. */
         val choices: List<Choice>,
         val canSpeak: Boolean,
+        /** Answered by a plain message to the thread, not a reply to the request. */
+        val byMessage: Boolean = false,
     ) : CardDetail
 
     data class Result(override val body: String, val failed: Boolean) : CardDetail
@@ -35,6 +37,14 @@ sealed interface CardDetail {
 }
 
 data class Choice(val label: String, val answer: String)
+
+/**
+ * The agent takes the answer as an ordinary message: the request says so, or it can no longer be
+ * answered directly and a new message carries the work on.
+ */
+internal fun answersByMessage(request: com.mkneuffer.neuffxrcode.domain.model.RuntimeRequest, item: com.mkneuffer.neuffxrcode.domain.model.TurnItem?): Boolean =
+    request.responseCapability?.type == "message" || request.responseCapability?.type == "not_resumable" ||
+        item?.string("responseMode") == "message"
 
 object CardDetails {
     /** More choices than this do not fit a card at a readable size; the thread window takes over. */
@@ -70,6 +80,7 @@ object CardDetails {
             runCatching { RpcFrameCodec.json.decodeFromJsonElement<Question>(it) }.getOrNull()
         }
         val question = questions.singleOrNull()
+        val byMessage = answersByMessage(request, item)
         val resumable = request.responseCapability?.type != "not_resumable"
         val answerable = resumable && question != null && question.multiSelect != true
         val choices = if (answerable && question!!.options.size in 1..MAX_CHOICES) {
@@ -80,7 +91,9 @@ object CardDetails {
             requestId = request.id,
             questionId = question?.id,
             choices = choices,
-            canSpeak = answerable && question!!.allowCustomAnswer != false,
+            // A request that takes a message also takes spoken words, whatever its questions look like.
+            canSpeak = byMessage || (answerable && question!!.allowCustomAnswer != false),
+            byMessage = byMessage,
         )
     }
 }

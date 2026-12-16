@@ -11,6 +11,7 @@ import com.mkneuffer.neuffxrcode.domain.model.Question
 import com.mkneuffer.neuffxrcode.domain.model.ThreadDetail
 import com.mkneuffer.neuffxrcode.domain.model.ThreadShell
 import com.mkneuffer.neuffxrcode.domain.usecase.AnswerDraft
+import com.mkneuffer.neuffxrcode.domain.usecase.asMessage
 import com.mkneuffer.neuffxrcode.domain.usecase.ThreadView
 import com.mkneuffer.neuffxrcode.domain.usecase.TourEvent
 import com.mkneuffer.neuffxrcode.domain.usecase.ThreadViews
@@ -80,7 +81,12 @@ class ThreadViewModel(private val connection: ServerConnection, private val thre
     fun sendAnswers() {
         val ask = state.value?.ask ?: return
         val answers = _composer.value.draftFor(ask.requestId).answers(ask.questions) ?: return
-        send { answerQuestions(threadId, ask.requestId, answers) }
+        if (ask.byMessage) {
+            val thread = shell ?: return
+            send { sendMessage(thread, answers.asMessage(ask.questions)) }
+        } else {
+            send { answerQuestions(threadId, ask.requestId, answers) }
+        }
     }
 
     fun onReply(text: String) = _composer.update { it.copy(reply = text, failed = false) }

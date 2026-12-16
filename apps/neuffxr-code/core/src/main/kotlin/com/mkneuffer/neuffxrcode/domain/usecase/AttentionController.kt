@@ -175,9 +175,11 @@ class AttentionController(
         voice.value = VoiceDrafts.reduce(ready, VoiceEvent.Send)
         scope.launch {
             try {
-                when (val detail = open.detail) {
-                    is CardDetail.Ask -> server.answerQuestion(thread.id, detail.requestId, detail.questionId!!, ready.text)
-                    else -> server.sendMessage(thread, ready.text)
+                val detail = open.detail
+                if (detail is CardDetail.Ask && !detail.byMessage) {
+                    server.answerQuestion(thread.id, detail.requestId, detail.questionId!!, ready.text)
+                } else {
+                    server.sendMessage(thread, ready.text)
                 }
                 voice.update { VoiceDrafts.reduce(it, VoiceEvent.Sent) }
                 back()
@@ -197,7 +199,12 @@ class AttentionController(
     fun choose(index: Int) = act { open ->
         val ask = open.detail as? CardDetail.Ask ?: return@act false
         val choice = ask.choices.getOrNull(index) ?: return@act false
-        server.answerQuestion(open.card.threadId, ask.requestId, ask.questionId ?: return@act false, choice.answer)
+        if (ask.byMessage) {
+            val thread = threads.value?.firstOrNull { it.id == open.card.threadId } ?: return@act false
+            server.sendMessage(thread, choice.answer)
+        } else {
+            server.answerQuestion(open.card.threadId, ask.requestId, ask.questionId ?: return@act false, choice.answer)
+        }
         true
     }
 

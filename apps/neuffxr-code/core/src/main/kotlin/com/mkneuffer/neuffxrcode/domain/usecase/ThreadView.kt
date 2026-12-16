@@ -35,7 +35,24 @@ data class ThreadView(
 data class PendingApproval(val requestId: String, val body: String, val canRespond: Boolean)
 
 /** Every question of one request. They are answered together. */
-data class PendingAsk(val requestId: String, val questions: List<Question>, val canAnswer: Boolean)
+data class PendingAsk(
+    val requestId: String,
+    val questions: List<Question>,
+    /** False when the questions cannot be shown as a form; a typed message answers them instead. */
+    val canAnswer: Boolean,
+    /** The form's answers go to the agent as a plain message. */
+    val byMessage: Boolean = false,
+)
+
+/** Answers written out as one message, for a request that takes its answer that way. */
+fun Map<String, Answer>.asMessage(questions: List<Question>): String {
+    fun Answer.text() = when (this) {
+        is Answer.Text -> text
+        is Answer.Chosen -> values.joinToString(", ")
+    }
+    if (size == 1) return values.single().text()
+    return questions.mapNotNull { q -> this[q.id]?.let { "${q.header.ifBlank { q.question }}: ${it.text()}" } }.joinToString("\n")
+}
 
 /** What the user has ticked and typed so far, by question id. */
 data class AnswerDraft(val chosen: Map<String, List<String>> = emptyMap(), val typed: Map<String, String> = emptyMap()) {
@@ -113,7 +130,9 @@ object ThreadViews {
         val questions = (item?.json?.get("questions") as? JsonArray).orEmpty().mapNotNull {
             runCatching { RpcFrameCodec.json.decodeFromJsonElement<Question>(it) }.getOrNull()
         }
-        return PendingAsk(request.id, questions, canAnswer = questions.isNotEmpty() && request.responseCapability?.type != "not_resumable")
+        val byMessage = answersByMessage(request, item)
+        val notResumable = request.responseCapability?.type == "not_resumable"
+        return PendingAsk(request.id, questions, canAnswer = questions.isNotEmpty() && !notResumable, byMessage = byMessage)
     }
 
     private fun com.mkneuffer.neuffxrcode.domain.model.TurnItem.int(key: String): Int =
