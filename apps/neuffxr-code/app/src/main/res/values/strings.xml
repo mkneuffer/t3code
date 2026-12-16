@@ -67,4 +67,8 @@
         <item quantity="one">%d changed file</item>
         <item quantity="other">%d changed files</item>
     </plurals>
+    <string name="model_view_in_room">View in room</string>
+    <string name="model_file_note">3D model. Open it from the thread with View in room.</string>
+    <string name="model_loading">Loading model…</string>
+    <string name="model_failed">This model could not be loaded.</string>
 </resources>

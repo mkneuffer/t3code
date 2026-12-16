@@ -83,6 +83,8 @@ fun ThreadScreen(threadId: String?, part: ThreadPart) {
                 current,
                 onChanges = { navigator.openChanges(threadId) },
                 onOutput = { navigator.openOutput(threadId) },
+                modelUri = viewModel::modelUri,
+                onViewModel = { name, uri -> navigator.openModel(threadId, name, uri) },
             )
             part == ThreadPart.Changes ->
                 if (current.changes.isEmpty()) Note(stringResource(R.string.thread_no_changes)) else current.changes.forEach { Change(it) }
@@ -116,7 +118,13 @@ private fun ThreadFrame(title: String, view: ThreadView?, onClose: () -> Unit, c
 }
 
 @Composable
-private fun Conversation(view: ThreadView, onChanges: () -> Unit, onOutput: () -> Unit) {
+private fun Conversation(
+    view: ThreadView,
+    onChanges: () -> Unit,
+    onOutput: () -> Unit,
+    modelUri: (String) -> String?,
+    onViewModel: (name: String, uri: String) -> Unit,
+) {
     if (view.messages.isEmpty()) Note(stringResource(R.string.thread_no_messages))
     view.messages.forEach { message ->
         val mine = message.role == "user"
@@ -132,8 +140,13 @@ private fun Conversation(view: ThreadView, onChanges: () -> Unit, onOutput: () -
             Text(message.text.trim(), style = PicoTheme.typography.bodyLargeMultiline, color = if (mine) BrandColors.White else BrandColors.Body)
         }
     }
+    // The first model this app can load gets the card's main action.
+    val model = view.models.firstNotNullOfOrNull { file -> modelUri(file.fileName)?.let { file.fileName to it } }
     if (view.changes.isNotEmpty() || view.commands.isNotEmpty()) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (model != null) {
+                AppButton(stringResource(R.string.model_view_in_room), { onViewModel(model.first, model.second) }, kind = ButtonKind.Primary)
+            }
             if (view.changes.isNotEmpty()) {
                 val count = view.changes.size
                 AppButton(pluralStringResource(R.plurals.thread_changes, count, count), onChanges)
@@ -160,6 +173,10 @@ private fun Change(change: FileChange) {
             )
             Text("+${change.additions}", style = PicoTheme.typography.labelMedium, color = BrandColors.Done)
             Text("-${change.deletions}", style = PicoTheme.typography.labelMedium, color = BrandColors.Failed)
+        }
+        if (change.isModel && change.diff.isBlank()) {
+            Text(stringResource(R.string.model_file_note), style = PicoTheme.typography.bodyMedium, color = BrandColors.Steel)
+            return@Column
         }
         Column(Modifier.horizontalScroll(rememberScrollState())) {
             change.diff.trimEnd().lines().forEach { line ->

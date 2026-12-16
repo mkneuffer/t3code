@@ -18,9 +18,14 @@ data class ThreadView(
     val messages: List<Message>,
     val changes: List<FileChange>,
     val commands: List<CommandRun>,
-)
+) {
+    /** Changed files that are 3D models the app can show in the room. */
+    val models: List<FileChange> get() = changes.filter { it.isModel }
+}
 
-data class FileChange(val id: String, val fileName: String, val additions: Int, val deletions: Int, val diff: String)
+data class FileChange(val id: String, val fileName: String, val additions: Int, val deletions: Int, val diff: String) {
+    val isModel: Boolean get() = fileName.endsWith(".glb", ignoreCase = true) || fileName.endsWith(".gltf", ignoreCase = true)
+}
 
 data class CommandRun(val id: String, val input: String, val output: String, val exitCode: Int?)
 

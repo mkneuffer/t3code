@@ -36,7 +36,7 @@ object DemoScenario {
         "I could not finish. 2 of 48 tests still fail in the export tests: the column order of the " +
             "exported file changes between runs. I stopped before changing the export format."
 
-    const val DONE_TEXT = "The release bundle is built. 3 files changed and all 48 tests pass."
+    const val DONE_TEXT = "The release bundle is built and all 48 tests pass. I also added a 3D preview of the new raised bed."
 
     const val REPLY_TEXT = "Got it. I will pick that up now and report back when it is done."
 
@@ -56,6 +56,8 @@ object DemoScenario {
         "All 51 tests pass. Search is about 40 times faster on the sample data.",
     )
 
+    const val MODEL_FILE = "preview/garden-bed.glb"
+
     data class FileChange(val name: String, val additions: Int, val deletions: Int, val diff: String)
 
     val DONE_CHANGES = listOf(
@@ -71,6 +73,8 @@ object DemoScenario {
             "CHANGELOG.md", 4, 0,
             "@@ -1,3 +1,7 @@\n # Changelog\n \n+## 1.4.0\n+- Planting calendar knows all four seasons\n+- Smaller release bundle\n+\n ## 1.3.0\n",
         ),
+        // A binary file: no text diff. The thread window offers to view it in the room.
+        FileChange(MODEL_FILE, 0, 0, ""),
     )
 
     const val DONE_COMMAND = "./build release"

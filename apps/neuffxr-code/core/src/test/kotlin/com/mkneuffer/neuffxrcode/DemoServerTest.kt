@@ -10,6 +10,8 @@ import com.mkneuffer.neuffxrcode.domain.model.ThreadDetail
 import com.mkneuffer.neuffxrcode.domain.model.ThreadShell
 import com.mkneuffer.neuffxrcode.domain.usecase.AttentionModel
 import com.mkneuffer.neuffxrcode.domain.usecase.AttentionRules
+import com.mkneuffer.neuffxrcode.domain.usecase.ModelPose
+import com.mkneuffer.neuffxrcode.domain.usecase.ModelPoses
 import com.mkneuffer.neuffxrcode.domain.usecase.ThreadViews
 import com.mkneuffer.neuffxrcode.domain.usecase.CardDetail
 import com.mkneuffer.neuffxrcode.domain.usecase.CardDetails
@@ -173,6 +175,19 @@ class DemoServerTest {
         assertEquals(DemoScenario.DONE_CHANGES.first().diff, view.changes.first().diff)
         assertEquals(listOf(DemoScenario.DONE_COMMAND), view.commands.map { it.input })
         assertEquals(0, view.commands.single().exitCode)
+        assertEquals(listOf(DemoScenario.MODEL_FILE), view.models.map { it.fileName })
+    }
+
+    @Test
+    fun aModelOpensAtAHandySizeAndCannotBeScaledOrCarriedAway() {
+        assertEquals(0.15f, ModelPoses.fitScale(longestSide = 2f))
+        assertEquals(1f, ModelPoses.fitScale(longestSide = 0f))
+        var pose = ModelPoses.move(ModelPose(), dx = 0.1f, scaleBy = 2f, yawByDegrees = 30f)
+        assertEquals(ModelPose(x = 0.1f, scale = 2f, yawDegrees = 30f), pose)
+        pose = ModelPoses.move(pose, dx = 5f, scaleBy = 10f)
+        assertEquals(ModelPoses.REACH_METRES, pose.x)
+        assertEquals(ModelPoses.MAX_SCALE, pose.scale)
+        assertEquals(ModelPoses.MIN_SCALE, ModelPoses.move(pose, scaleBy = 0.001f).scale)
     }
 
     @Test

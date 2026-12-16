@@ -20,7 +20,10 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 
 /** One thread for one window. It listens to the thread only while a window is showing it. */
-class ThreadViewModel(connection: ServerConnection, threadId: String) : ViewModel() {
+class ThreadViewModel(private val connection: ServerConnection, threadId: String) : ViewModel() {
+    /** Where a changed model file can be loaded from, or null when it cannot be shown. */
+    fun modelUri(fileName: String): String? = connection.modelUri(fileName)
+
     private val detail = connection.server.thread(threadId)
         .map<ThreadDetail, ThreadDetail?> { it }
         .onStart { emit(null) }

@@ -1,5 +1,8 @@
 package com.mkneuffer.neuffxrcode
 
+import com.mkneuffer.neuffxrcode.ui.thread.MODEL_URI_ARG
+import com.mkneuffer.neuffxrcode.ui.thread.MODEL_WINDOW
+import com.mkneuffer.neuffxrcode.ui.thread.ModelScreen
 import androidx.compose.ui.unit.dp
 import com.mkneuffer.neuffxrcode.ui.attention.AttentionScreen
 import com.mkneuffer.neuffxrcode.ui.attention.WORKSPACE_WINDOW
@@ -33,6 +36,15 @@ fun mainApp(scope: SpatialAppScope) =
         // The second one lands beside the first, not on it.
         threadWindow(CHANGES_WINDOW, ThreadPart.Changes, COMPANION_SIZE, beside = listOf(OUTPUT_WINDOW), below = THREAD_WINDOW)
         threadWindow(OUTPUT_WINDOW, ThreadPart.Output, COMPANION_SIZE, beside = listOf(CHANGES_WINDOW), below = THREAD_WINDOW)
+        // A model from a thread, as a volume in the room beside its thread.
+        WindowContainer(
+            MODEL_WINDOW,
+            form = Form.Volumetric,
+            defaultSize = WindowContainerSize(width = 600.dp, height = 600.dp, depth = 600.dp),
+            placement = { containers.lastOrNull { it.id == THREAD_WINDOW }?.let { Placement.right(it) } ?: Placement.none() },
+        ) {
+            PicoTheme { ModelScreen(bundle?.getString(MODEL_URI_ARG)) }
+        }
         // The HUD: status at the edge of view, in passthrough.
         Stage(HUD_STAGE) {
             PicoTheme {
