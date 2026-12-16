@@ -60,7 +60,7 @@ In the emulator, the hand-tracking simulation (eye and hand taps) operates every
 
 ## Live mode (optional)
 
-Live mode connects the app to your own server. It is the recommended way to use the app, and the first-launch welcome offers it first. It is not needed to judge the app.
+Live mode connects the app to T3 Code running on your computer (get it from t3.codes, then add a project and an agent). It is the recommended way to use the app, and the first-launch welcome offers it first. It is not needed to judge the app.
 
 1. On the computer that runs your agents, create a one-time pairing link. In the server's desktop app that is Settings, Sharing & access, **Create link**; with its CLI, `t3 pair`. The link ends in `#token=` and 12 characters: those are the code. For a headset on your Wi-Fi, switch on **Network access** on the same page first: the server restarts once, and the line under **Network access** then reads *Reachable at* and the address to enter (like `192.168.1.20:3773`). A code works once and expires after a few minutes.
 2. In the app, choose **Connect my computer** on the welcome, or open the **Server** tab. Enter the address and the code and press **Connect**. The address is remembered, so pairing again needs only a new code.

@@ -51,7 +51,7 @@ import com.mkneuffer.neuffxrcode.ui.theme.riseIn
 import com.pico.spatial.ui.design.PicoTheme
 import com.pico.spatial.ui.design.Text
 
-private const val STEPS = 4
+private const val STEPS = 5
 
 // One pass of a step's animation. Slow on purpose: it is read, not watched.
 private const val LOOP_MS = 7000
@@ -98,24 +98,29 @@ internal fun ConnectGuide(onDone: () -> Unit, onSkip: () -> Unit, onBack: () -> 
                 ) {
                     val beat = rememberBeat()
                     when (shown) {
-                        0 -> OpenSettings(beat)
-                        1 -> NetworkAccess(beat)
-                        2 -> CreateLink(beat)
+                        0 -> StartOnComputer(beat)
+                        1 -> OpenSettings(beat)
+                        2 -> NetworkAccess(beat)
+                        3 -> CreateLink(beat)
                         else -> EnterOnHeadset(beat)
                     }
                 }
                 Text(
                     text = stringResource(
                         when (shown) {
-                            0 -> R.string.welcome_step_open
-                            1 -> R.string.welcome_step_network
-                            2 -> R.string.welcome_step_link
+                            0 -> R.string.guide_start_body
+                            1 -> R.string.welcome_step_open
+                            2 -> R.string.welcome_step_network
+                            3 -> R.string.welcome_step_link
                             else -> R.string.welcome_step_connect
                         },
                     ),
                     style = PicoTheme.typography.bodyMedium,
                     color = BrandColors.Body,
                 )
+                if (shown == 0) {
+                    Text(stringResource(R.string.about_unofficial), style = PicoTheme.typography.labelMedium, color = BrandColors.Steel)
+                }
             }
         }
 
@@ -159,6 +164,45 @@ private fun rememberBeat(): Int {
     )
     val beat by remember { derivedStateOf { time.value.toInt().coerceIn(0, BEATS - 1) } }
     return beat
+}
+
+/**
+ * Step 0: what this connects to. A plain computer with a window named in text, a thread
+ * appearing in it, and the headset joining. No logo or artwork from the server's project.
+ */
+@Composable
+private fun StartOnComputer(beat: Int) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(
+            modifier = Modifier.weight(1f).background(BrandColors.Ink, RoundedCornerShape(14.dp)).padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                repeat(3) { Box(Modifier.size(7.dp).background(BrandColors.PlateRaised, CircleShape)) }
+                Spacer(Modifier.size(6.dp))
+                Label(stringResource(R.string.guide_mock_t3), bright = beat >= 1)
+            }
+            Spot(on = beat == 2, fill = true) {
+                Row(
+                    modifier = Modifier.alpha(fade(beat >= 2)).fillMaxWidth().background(BrandColors.Plate, RoundedCornerShape(10.dp)).padding(horizontal = 12.dp, vertical = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Box(Modifier.size(width = 3.dp, height = 16.dp).background(BrandColors.White, PillShape))
+                    Label(stringResource(R.string.guide_mock_thread), bright = true)
+                }
+            }
+        }
+        Text("—", style = PicoTheme.typography.titleMedium, color = BrandColors.Steel, modifier = Modifier.alpha(fade(beat >= 3)))
+        Spot(on = beat >= 3) {
+            Text(
+                stringResource(R.string.guide_mock_headset),
+                style = PicoTheme.typography.labelMedium,
+                color = BrandColors.White,
+                modifier = Modifier.alpha(fade(beat >= 3)).background(BrandColors.PlateRaised, PillShape).padding(horizontal = 14.dp, vertical = 8.dp),
+            )
+        }
+    }
 }
 
 /** Step 1: the settings page to find. */

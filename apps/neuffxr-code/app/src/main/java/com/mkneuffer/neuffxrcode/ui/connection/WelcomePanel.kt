@@ -210,10 +210,11 @@ private fun Connect(state: ConnectionUiState, actions: PairActions, onGuide: () 
             modifier = Modifier.riseIn(0),
         )
         Column(Modifier.riseIn(1), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Step(1, R.string.welcome_step_open)
-            Step(2, R.string.welcome_step_network)
-            Step(3, R.string.welcome_step_link)
-            Step(4, R.string.welcome_step_connect)
+            Step(1, R.string.welcome_step_start)
+            Step(2, R.string.welcome_step_open)
+            Step(3, R.string.welcome_step_network)
+            Step(4, R.string.welcome_step_link)
+            Step(5, R.string.welcome_step_connect)
         }
         Column(Modifier.riseIn(2), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             PairFields(state, actions)
