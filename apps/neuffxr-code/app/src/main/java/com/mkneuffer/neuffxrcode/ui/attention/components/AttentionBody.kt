@@ -8,12 +8,16 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.unit.dp
 import com.mkneuffer.neuffxrcode.domain.usecase.AttentionState
 import com.mkneuffer.neuffxrcode.domain.usecase.ExpandedCard
 import com.mkneuffer.neuffxrcode.ui.attention.Event
 
 private const val OPEN_MS = 220
 private const val FADE_OUT_MS = 90
+
+// Keeps a long reply from pushing the card's buttons out of the window.
+private val BODY_MAX = 160.dp
 
 /**
  * The card list, or the one open card. Opening and closing is a single short cross-fade with
@@ -39,6 +43,6 @@ fun AttentionBody(
         label = "attention-body",
     ) { openId ->
         val open = if (openId == null) null else state.expanded ?: lastOpen[0]
-        if (open != null) CardDetailPanel(open, onEvent, onOpenThread = onOpenThread) else list()
+        if (open != null) CardDetailPanel(open, onEvent, bodyMaxHeight = BODY_MAX, onOpenThread = onOpenThread) else list()
     }
 }

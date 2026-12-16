@@ -85,6 +85,9 @@ class ProtocolTest {
         val reducer = ShellReducer()
         reducer.apply(Json.parseToJsonElement("""{"kind":"snapshot","snapshot":{"threads":[{"id":"t1","title":"One","status":"running","fromTheFuture":{"x":1}}]}}"""))
         assertEquals("running", reducer.threads().single().status)
+        // The server follows the first snapshot with a project-metadata one that has no threads.
+        reducer.apply(Json.parseToJsonElement("""{"kind":"snapshot","snapshot":{"threads":[]},"resolvedRepositoryIdentityRoots":[]}"""))
+        assertEquals(1, reducer.threads().size)
         reducer.apply(Json.parseToJsonElement("""{"kind":"thread.patched","sequence":2,"threadId":"t1","patch":{"status":"completed"}}"""))
         assertEquals("completed", reducer.threads().single().status)
         assertEquals("One", reducer.threads().single().title)

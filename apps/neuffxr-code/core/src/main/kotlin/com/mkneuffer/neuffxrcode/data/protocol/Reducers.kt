@@ -22,6 +22,8 @@ class ShellReducer {
         val obj = item as? JsonObject ?: return false
         when (obj.text("kind")) {
             "snapshot" -> {
+                // A snapshot naming resolved roots only refreshes project metadata; its thread list is empty.
+                if (obj.containsKey("resolvedRepositoryIdentityRoots")) return false
                 rows.clear()
                 val threads = (obj["snapshot"] as? JsonObject)?.get("threads") as? JsonArray
                 threads.orEmpty().forEach { put(it) }
