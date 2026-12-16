@@ -27,6 +27,8 @@ data class ConnectionUiState(
     val address: String = "",
     /** The pairing code the server shows. Not needed when the address is a whole link. */
     val code: String = "",
+    /** A whole pairing link as typed or pasted; it fills [address] and [code] when it reads as one. */
+    val link: String = "",
     val pairing: Boolean = false,
     val problem: PairProblem? = null,
     /** Null when this build has no reply relay, so there is nothing to switch. */
@@ -37,15 +39,22 @@ class ConnectionViewModel(private val connection: ServerConnection) : ViewModel(
     private data class Form(
         val address: String = "",
         val code: String = "",
+        val link: String = "",
         val pairing: Boolean = false,
         val problem: PairProblem? = null,
-    )
+    ) {
+        /** A link stays only while it still says what the fields say, so the two never disagree. */
+        fun keepingLink(): Form {
+            val target = PairingTarget.parse(link) ?: return this
+            return if (target.baseUrl == address && target.token == code) this else copy(link = "")
+        }
+    }
 
     // The address of the last server comes back, so pairing again needs only a new code.
     private val form = MutableStateFlow(Form(address = connection.lastAddress))
 
     val state: StateFlow<ConnectionUiState> = combine(connection.state, form, connection.liveReplies) { server, form, live ->
-        ConnectionUiState(server, form.address, form.code, form.pairing, form.problem, live.takeIf { connection.liveRepliesAvailable })
+        ConnectionUiState(server, form.address, form.code, form.link, form.pairing, form.problem, live.takeIf { connection.liveRepliesAvailable })
     }.stateIn(viewModelScope, SharingStarted.Eagerly, ConnectionUiState(connection.state.value))
 
     init {
@@ -59,15 +68,24 @@ class ConnectionViewModel(private val connection: ServerConnection) : ViewModel(
         }
     }
 
-    fun onAddressChange(text: String) = form.update { it.copy(address = text, problem = null) }
+    fun onAddressChange(text: String) = form.update { it.copy(address = text, problem = null).keepingLink() }
 
-    fun onCodeChange(text: String) = form.update { it.copy(code = text.uppercase(), problem = null) }
+    fun onCodeChange(text: String) = form.update { it.copy(code = text.uppercase(), problem = null).keepingLink() }
+
+    /** The link field: kept as typed, and once it reads as a pairing link it fills address and code. */
+    fun onLinkChange(text: String) {
+        val target = PairingTarget.parse(text)
+        form.update {
+            if (target != null) it.copy(link = text, address = target.baseUrl, code = target.token, problem = null)
+            else it.copy(link = text, problem = null)
+        }
+    }
 
     /** Pasted text: a pairing link fills both fields; anything else is taken as the address. */
     fun paste(text: String) {
         val target = PairingTarget.parse(text)
         form.update {
-            if (target != null) it.copy(address = target.baseUrl, code = target.token, problem = null)
+            if (target != null) it.copy(link = text.trim(), address = target.baseUrl, code = target.token, problem = null)
             else it.copy(address = text.trim(), problem = null)
         }
     }

@@ -149,11 +149,12 @@ internal fun ConnectGuide(state: ConnectionUiState, actions: PairActions, onSkip
                 when (shown) {
                     0 -> Text(stringResource(R.string.about_unofficial), style = PicoTheme.typography.labelMedium, color = BrandColors.Steel)
                     2 -> AddressField(state, actions, Modifier.fillMaxWidth())
-                    3 -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Bottom) {
-                        CodeField(state, actions, Modifier.weight(1f), onGo = null)
-                        PasteLink(state, actions)
+                    3 -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        CodeField(state, actions, Modifier.weight(2f), onGo = null)
+                        LinkField(state, actions, Modifier.weight(3f))
                     }
-                    STEPS - 1 -> PairFields(state, actions)
+                    // What was typed on the earlier steps is already here; blank if those were skipped.
+                    STEPS - 1 -> PairFields(state, actions, withLink = true)
                 }
             }
         }

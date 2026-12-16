@@ -43,7 +43,7 @@ import com.pico.spatial.ui.design.Text
 fun ConnectionPanel() {
     val viewModel: ConnectionViewModel = viewModel(factory = ConnectionViewModel.Factory)
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val actions = remember(viewModel) { PairActions(viewModel::onAddressChange, viewModel::onCodeChange, viewModel::paste, viewModel::connect) }
+    val actions = remember(viewModel) { PairActions(viewModel::onAddressChange, viewModel::onCodeChange, viewModel::paste, viewModel::connect, viewModel::onLinkChange) }
     ConnectionContent(state, actions, viewModel::useDemo, viewModel::setLiveReplies, viewModel::restartTour)
 }
 
@@ -95,11 +95,12 @@ private fun PairForm(state: ConnectionUiState, actions: PairActions) {
 
 /** Address and code, with Paste and Connect; shared by the Server tab and the first-launch welcome. */
 @Composable
-internal fun PairFields(state: ConnectionUiState, actions: PairActions) {
+internal fun PairFields(state: ConnectionUiState, actions: PairActions, withLink: Boolean = false) {
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         AddressField(state, actions, Modifier.weight(3f))
         CodeField(state, actions, Modifier.weight(2f))
     }
+    if (withLink) LinkField(state, actions, Modifier.fillMaxWidth())
     state.problem?.let {
         Text(problemText(it), style = PicoTheme.typography.bodyMedium, color = BrandColors.Failed)
     }
@@ -110,8 +111,22 @@ internal fun PairFields(state: ConnectionUiState, actions: PairActions) {
             kind = ButtonKind.Primary,
             enabled = !state.pairing && state.address.isNotBlank(),
         )
-        PasteLink(state, actions)
+        if (!withLink) PasteLink(state, actions)
     }
+}
+
+/** The whole pairing link, typed or pasted with the headset's keyboard; it fills address and code. */
+@Composable
+internal fun LinkField(state: ConnectionUiState, actions: PairActions, modifier: Modifier = Modifier) {
+    Field(
+        label = stringResource(R.string.server_link),
+        hint = stringResource(R.string.server_link_hint),
+        value = state.link,
+        onChange = actions.onLink,
+        enabled = !state.pairing,
+        options = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done, autoCorrectEnabled = false),
+        modifier = modifier,
+    )
 }
 
 @Composable
@@ -164,6 +179,7 @@ class PairActions(
     val onCode: (String) -> Unit,
     val onPaste: (String) -> Unit,
     val onConnect: () -> Unit,
+    val onLink: (String) -> Unit,
 )
 
 @Composable

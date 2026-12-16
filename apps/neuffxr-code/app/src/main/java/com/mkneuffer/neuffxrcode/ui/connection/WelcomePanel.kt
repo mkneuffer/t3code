@@ -51,7 +51,7 @@ enum class WelcomeStep { Intro, Choose, Guide, Connect }
 fun WelcomePanel() {
     val viewModel: ConnectionViewModel = viewModel(factory = ConnectionViewModel.Factory)
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val actions = remember(viewModel) { PairActions(viewModel::onAddressChange, viewModel::onCodeChange, viewModel::paste, viewModel::connect) }
+    val actions = remember(viewModel) { PairActions(viewModel::onAddressChange, viewModel::onCodeChange, viewModel::paste, viewModel::connect, viewModel::onLinkChange) }
     WelcomeContent(state, actions, viewModel::tryDemo)
 }
 

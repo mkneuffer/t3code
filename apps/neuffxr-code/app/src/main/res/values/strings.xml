@@ -124,10 +124,12 @@
     <string name="server_demo_title">You are in demo mode</string>
     <string name="server_demo_body">Everything here is a fictional example project inside the app. To use your own agents: on your computer open Settings, then Sharing &amp; access. Switch on Network access (the app restarts once) and type the address it shows after Reachable at. Then press Create link and type the 12 characters after token= as the code. Keep this headset on the same Wi-Fi.</string>
     <string name="server_address">Address</string>
-    <string name="server_address_hint">192.168.1.20:3773</string>
+    <string name="server_address_hint">For example 192.168.1.20:3773</string>
     <string name="server_code">Code</string>
     <string name="server_code_hint">Last 12 characters of the link</string>
     <string name="server_paste">Paste a link instead</string>
+    <string name="server_link">Or the whole link</string>
+    <string name="server_link_hint">Paste or type the pairing link</string>
     <string name="server_connect">Connect</string>
     <string name="server_connecting">Connecting…</string>
     <string name="server_live">Connected</string>
@@ -153,8 +155,8 @@
     <string name="welcome_step_start">Open T3 Code on your computer. No T3 Code yet? Get it from t3.codes, add a project and an agent, then come back.</string>
     <string name="welcome_step_open">In T3 Code, go to Settings, then Sharing &amp; access.</string>
     <string name="welcome_step_network">Switch on Network access and confirm. The app restarts once. Under the switch it now says Reachable at http://192.168.1.20:3773/. Type 192.168.1.20:3773 in Address.</string>
-    <string name="welcome_step_link">Press Create link, then Create link again in the box that opens. Type the 12 characters after token= in Code. A code works once, for a few minutes.</string>
-    <string name="welcome_step_connect">Press Connect. Keep this headset on the same Wi-Fi as your computer.</string>
+    <string name="welcome_step_link">Press Create link, then Create link again in the box that opens. Type the 12 characters after token= in Code, or put the whole link in the link box. A code works once, for a few minutes.</string>
+    <string name="welcome_step_connect">Check what you entered on the earlier steps, fill in anything missing, then press Connect. Keep this headset on the same Wi-Fi as your computer.</string>
     <string name="guide_step">Step %1$d of %2$d</string>
     <string name="guide_skip">Skip to address and code</string>
     <string name="guide_next">Next</string>
