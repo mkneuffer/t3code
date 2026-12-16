@@ -42,12 +42,13 @@ object Motion {
 
     /** One thing replaced by another in place: the new one grows in slightly as it fades up. */
     fun swap(): ContentTransform =
-        (fadeIn(tween(IN_MS, delayMillis = OUT_MS, easing = Ease)) +
-            scaleIn(tween(IN_MS, delayMillis = OUT_MS, easing = Ease), initialScale = 0.96f)) togetherWith
+        (fadeIn(tween(IN_MS, delayMillis = OUT_MS / 2, easing = Ease)) +
+            scaleIn(tween(IN_MS, delayMillis = OUT_MS / 2, easing = Ease), initialScale = 0.96f)) togetherWith
             (fadeOut(tween(OUT_MS)) + scaleOut(tween(OUT_MS), targetScale = 1.02f))
 
+    // The new screen starts fading up halfway through the old one leaving, so the window never dips dark.
     private fun slide(direction: Int): ContentTransform =
-        (fadeIn(tween(IN_MS, delayMillis = OUT_MS, easing = Ease)) +
+        (fadeIn(tween(IN_MS, delayMillis = OUT_MS / 2, easing = Ease)) +
             slideInHorizontally(tween(IN_MS + OUT_MS, easing = Ease)) { direction * it / 10 }) togetherWith
             (fadeOut(tween(OUT_MS)) + slideOutHorizontally(tween(OUT_MS)) { -direction * it / 20 })
 }
