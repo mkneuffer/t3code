@@ -62,7 +62,7 @@ In the emulator, the hand-tracking simulation (eye and hand taps) operates every
 
 Live mode connects the app to your own server. It is the recommended way to use the app, and the first-launch welcome offers it first. It is not needed to judge the app.
 
-1. On the computer that runs your agents, create a one-time pairing code. With the server's own CLI that is `t3 auth pairing create`; its desktop app has the same under Settings, Sharing & access. Note the server's address and the 12-character code.
+1. On the computer that runs your agents, create a one-time pairing link. In the server's desktop app that is Settings, Sharing & access, **Create link**; with its CLI, `t3 pair`. The link ends in `#token=` and 12 characters: those are the code. For a headset on your Wi-Fi, turn on **Network access** on the same page and use the address it then shows.
 2. In the app, choose **Connect my computer** on the welcome, or open the **Server** tab. Enter the address and the code and press **Connect**. The address is remembered, so pairing again needs only a new code.
 3. If you would rather not type, **Paste a link instead** takes a whole pairing link (`t3 pair`), and adb can hand one over, which only fills the fields:
 

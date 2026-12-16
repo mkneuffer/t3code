@@ -73,11 +73,11 @@
     <string name="model_failed">This model could not be loaded.</string>
     <string name="tab_server">Server</string>
     <string name="server_demo_title">You are in demo mode</string>
-    <string name="server_demo_body">Everything here is a fictional example project inside the app. To use your own agents, enter the address and pairing code your server shows.</string>
+    <string name="server_demo_body">Everything here is a fictional example project inside the app. To use your own agents, create a link in your server\'s settings, then enter its address and the 12 characters at the end of the link.</string>
     <string name="server_address">Address</string>
     <string name="server_address_hint">192.168.1.100:3773</string>
     <string name="server_code">Code</string>
-    <string name="server_code_hint">Pairing code</string>
+    <string name="server_code_hint">12 characters</string>
     <string name="server_paste">Paste a link instead</string>
     <string name="server_connect">Connect</string>
     <string name="server_connecting">Connecting…</string>
@@ -101,8 +101,8 @@
     <string name="welcome_connect_title">Connect your computer</string>
     <string name="welcome_connect_body">The full experience: your own projects and agents, live in your room. It pairs with a short code, the same way the phone app does.</string>
     <string name="welcome_connect_button">Connect my computer</string>
-    <string name="welcome_step_link">On your computer, open your coding server\'s settings, Sharing and access, and create a pairing code.</string>
-    <string name="welcome_step_paste">Enter the address and the 12-character code it shows.</string>
+    <string name="welcome_step_link">On your computer, open your coding server\'s settings, Sharing &amp; access, and press Create link.</string>
+    <string name="welcome_step_paste">Enter the address it shows, and the 12 characters at the end of the link as the code.</string>
     <string name="welcome_step_connect">Connect. This headset stays paired until you say otherwise.</string>
     <string name="welcome_demo_title">Try the demo</string>
     <string name="welcome_demo_body">No setup. A fictional project with two agents to approve, answer and talk to.</string>
