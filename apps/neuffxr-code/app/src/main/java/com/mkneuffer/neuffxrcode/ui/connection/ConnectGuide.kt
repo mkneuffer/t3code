@@ -175,15 +175,17 @@ private fun OpenSettings(beat: Int) {
     }
 }
 
-/** Step 2: the switch goes on, and the address under Version becomes the one to type. */
+/** Step 2: the switch goes on, and the line under it shows the address to type. */
 @Composable
 private fun NetworkAccess(beat: Int) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Spot(on = beat >= 2, fill = true) {
-            MockRow(stringResource(R.string.guide_mock_version), if (beat >= 2) SAMPLE_ADDRESS else SAMPLE_LOCAL, bright = beat >= 2)
-        }
-        Spot(on = beat == 1, fill = true) {
-            MockRow(stringResource(R.string.guide_mock_network), null) { Switch(on = beat >= 1) }
+        MockRow(stringResource(R.string.guide_mock_version), SAMPLE_LOCAL)
+        Spot(on = beat >= 1, fill = true) {
+            MockRow(
+                stringResource(R.string.guide_mock_network),
+                if (beat >= 2) stringResource(R.string.guide_mock_reachable, SAMPLE_ADDRESS) else stringResource(R.string.guide_mock_local_only),
+                bright = beat >= 2,
+            ) { Switch(on = beat >= 1) }
         }
     }
 }
