@@ -39,6 +39,8 @@ fun CardDetailPanel(
     onEvent: (Event) -> Unit,
     bodyMaxHeight: Dp = Dp.Unspecified,
     framed: Boolean = true,
+    /** Opens the thread's own window. Null where there are no windows, as on the HUD. */
+    onOpenThread: ((String) -> Unit)? = null,
 ) {
     Column(
         modifier = Modifier
@@ -96,6 +98,9 @@ fun CardDetailPanel(
         // Ways out on the left, the answer the card is waiting for on the right.
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             AppButton(stringResource(R.string.action_back), { onEvent(Event.Back) }, kind = ButtonKind.Quiet)
+            if (onOpenThread != null) {
+                AppButton(stringResource(R.string.action_open_thread), { onOpenThread(expanded.card.threadId) }, kind = ButtonKind.Quiet)
+            }
             Spacer(Modifier.weight(1f))
             if (expanded.canSpeak) {
                 AppButton(stringResource(R.string.voice_speak), rememberSpeak(onEvent), enabled = enabled)

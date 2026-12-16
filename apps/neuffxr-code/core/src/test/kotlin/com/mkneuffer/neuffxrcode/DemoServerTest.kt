@@ -10,6 +10,7 @@ import com.mkneuffer.neuffxrcode.domain.model.ThreadDetail
 import com.mkneuffer.neuffxrcode.domain.model.ThreadShell
 import com.mkneuffer.neuffxrcode.domain.usecase.AttentionModel
 import com.mkneuffer.neuffxrcode.domain.usecase.AttentionRules
+import com.mkneuffer.neuffxrcode.domain.usecase.ThreadViews
 import com.mkneuffer.neuffxrcode.domain.usecase.CardDetail
 import com.mkneuffer.neuffxrcode.domain.usecase.CardDetails
 import com.mkneuffer.neuffxrcode.domain.usecase.CardTone
@@ -157,6 +158,21 @@ class DemoServerTest {
         // Four cards are already up, so the fifth is counted, not shown.
         assertEquals(1, demo.attention().moreCount)
         assertEquals(0, demo.attention().workingCount)
+    }
+
+    @Test
+    fun aThreadWindowShowsTheConversationTheDiffAndTheCommandOutput() = runTest {
+        val demo = Demo(this, start)
+        val detail: StateFlow<ThreadDetail?> = demo.server.thread(DemoScenario.DONE).stateIn(backgroundScope, SharingStarted.Eagerly, null)
+        runCurrent()
+        val view = ThreadViews.build(demo.shell(DemoScenario.DONE), detail.value)
+        assertEquals(true, view.loaded)
+        assertEquals(CardTone.Done, view.tone)
+        assertEquals(DemoScenario.DONE_TEXT, view.messages.last().text)
+        assertEquals(DemoScenario.DONE_CHANGES.map { it.name }, view.changes.map { it.fileName })
+        assertEquals(DemoScenario.DONE_CHANGES.first().diff, view.changes.first().diff)
+        assertEquals(listOf(DemoScenario.DONE_COMMAND), view.commands.map { it.input })
+        assertEquals(0, view.commands.single().exitCode)
     }
 
     @Test

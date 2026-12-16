@@ -4,6 +4,7 @@ import com.mkneuffer.neuffxrcode.data.demo.DemoServer
 import com.mkneuffer.neuffxrcode.data.protocol.RpcClient
 import com.mkneuffer.neuffxrcode.data.repository.AgentServer
 import com.mkneuffer.neuffxrcode.data.repository.RpcAgentServer
+import com.mkneuffer.neuffxrcode.data.repository.SharedAgentServer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -15,7 +16,7 @@ class ServerConnection(val server: AgentServer, val isDemo: Boolean) {
         fun demo(): ServerConnection {
             val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
             val client = RpcClient(DemoServer(scope), scope)
-            return ServerConnection(RpcAgentServer(client), isDemo = true)
+            return ServerConnection(SharedAgentServer(RpcAgentServer(client), scope), isDemo = true)
         }
     }
 }

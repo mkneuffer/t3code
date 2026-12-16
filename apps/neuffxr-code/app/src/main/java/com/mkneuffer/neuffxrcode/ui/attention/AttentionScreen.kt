@@ -28,6 +28,8 @@ import com.mkneuffer.neuffxrcode.ui.attention.components.WorkspaceTab
 import com.mkneuffer.neuffxrcode.ui.attention.components.WorkspaceTabs
 import com.mkneuffer.neuffxrcode.ui.hud.HUD_STAGE
 import com.mkneuffer.neuffxrcode.ui.theme.shell
+import com.mkneuffer.neuffxrcode.ui.thread.closeThreadWindows
+import com.mkneuffer.neuffxrcode.ui.thread.openThread
 import com.pico.spatial.ui.platform.containers.LocalSpatialNavigator
 import com.pico.spatial.ui.platform.containers.StageStyle
 import kotlinx.coroutines.launch
@@ -44,12 +46,22 @@ fun AttentionScreen() {
     AttentionContent(
         state = state,
         onEvent = viewModel::onEvent,
-        onStartHud = { scope.launch { navigator.openStage(HUD_STAGE, StageStyle.Mixed) } },
+        onStartHud = {
+            // The HUD takes over with nothing else in view: thread windows close, the Workspace steps away.
+            navigator.closeThreadWindows()
+            scope.launch { navigator.openStage(HUD_STAGE, StageStyle.Mixed) }
+        },
+        onOpenThread = { navigator.openThread(it) },
     )
 }
 
 @Composable
-fun AttentionContent(state: AttentionUiState, onEvent: (Event) -> Unit, onStartHud: () -> Unit) {
+fun AttentionContent(
+    state: AttentionUiState,
+    onEvent: (Event) -> Unit,
+    onStartHud: () -> Unit,
+    onOpenThread: (String) -> Unit,
+) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -68,11 +80,11 @@ fun AttentionContent(state: AttentionUiState, onEvent: (Event) -> Unit, onStartH
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when (tab) {
                 // Only the list scrolls, so an opened card always starts at the top.
-                WorkspaceTab.NeedsYou -> AttentionBody(state.attention, onEvent) {
+                WorkspaceTab.NeedsYou -> AttentionBody(state.attention, onEvent, onOpenThread) {
                     Column(Modifier.verticalScroll(rememberScrollState())) { CardList(state.attention, onEvent) }
                 }
-                WorkspaceTab.Threads -> AttentionBody(state.attention, onEvent) {
-                    Column(Modifier.verticalScroll(rememberScrollState())) { ThreadList(state.attention, onEvent) }
+                WorkspaceTab.Threads -> AttentionBody(state.attention, onEvent, onOpenThread) {
+                    Column(Modifier.verticalScroll(rememberScrollState())) { ThreadList(state.attention, onEvent, onOpenThread) }
                 }
                 WorkspaceTab.About -> AboutPanel()
             }

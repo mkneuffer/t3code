@@ -45,9 +45,9 @@ fun CardList(state: AttentionState, onEvent: (Event) -> Unit) {
     }
 }
 
-/** Every thread, whatever its state. Only a thread with something to show opens. */
+/** Every thread, whatever its state. One with something to show opens in place; a quiet one opens its window. */
 @Composable
-fun ThreadList(state: AttentionState, onEvent: (Event) -> Unit) {
+fun ThreadList(state: AttentionState, onEvent: (Event) -> Unit, onOpenThread: (String) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         when {
             !state.loaded -> Notice(stringResource(R.string.loading))
@@ -55,7 +55,7 @@ fun ThreadList(state: AttentionState, onEvent: (Event) -> Unit) {
             else -> state.model.threads.forEach { row ->
                 val tone = row.tone
                 if (tone == null) {
-                    QuietRow(row.title, row.agent)
+                    QuietRow(row.title, row.agent, onClick = { onOpenThread(row.threadId) })
                 } else {
                     CardRow(
                         AttentionCard(row.threadId, row.title, row.agent, tone),
@@ -68,8 +68,8 @@ fun ThreadList(state: AttentionState, onEvent: (Event) -> Unit) {
 }
 
 @Composable
-private fun QuietRow(title: String, agent: String?) {
-    ThreadRowShell(tone = null, title = title, agent = agent, modifier = Modifier)
+private fun QuietRow(title: String, agent: String?, onClick: () -> Unit) {
+    ThreadRowShell(null, title, agent, Modifier.spatialHoverEffect().clickable(onClick = onClick))
 }
 
 @Composable

@@ -1,0 +1,28 @@
+package com.mkneuffer.neuffxrcode.ui.thread
+
+import android.os.Bundle
+import com.pico.spatial.ui.platform.containers.SpatialNavigator
+
+/** A thread's own window, and its two companions. Each is opened once per thread, by tag. */
+const val THREAD_WINDOW = "thread"
+const val CHANGES_WINDOW = "thread-changes"
+const val OUTPUT_WINDOW = "thread-output"
+
+const val THREAD_ARG = "thread"
+
+private fun SpatialNavigator.openFor(window: String, threadId: String) =
+    openWindowContainer(window, tag = threadId, bundle = Bundle().apply { putString(THREAD_ARG, threadId) })
+
+/** Opens the thread's window, or brings it forward if it is already open. */
+fun SpatialNavigator.openThread(threadId: String) = openFor(THREAD_WINDOW, threadId)
+
+fun SpatialNavigator.openChanges(threadId: String) = openFor(CHANGES_WINDOW, threadId)
+
+fun SpatialNavigator.openOutput(threadId: String) = openFor(OUTPUT_WINDOW, threadId)
+
+/** Closes every thread window and companion; the HUD takes over with nothing else in view. */
+fun SpatialNavigator.closeThreadWindows() {
+    closeWindowContainer(THREAD_WINDOW)
+    closeWindowContainer(CHANGES_WINDOW)
+    closeWindowContainer(OUTPUT_WINDOW)
+}

@@ -51,4 +51,20 @@
     <string name="voice_redo">Redo</string>
     <string name="voice_cancel">Cancel</string>
     <string name="voice_mic_failed">The microphone could not start.</string>
+    <string name="action_open_thread">Open thread</string>
+    <string name="thread_close">Close</string>
+    <string name="thread_gone">This thread is no longer available.</string>
+    <string name="thread_you">You</string>
+    <string name="thread_agent">Agent</string>
+    <string name="thread_no_messages">No messages yet.</string>
+    <string name="thread_no_changes">No file changes in this thread.</string>
+    <string name="thread_no_output">No command output in this thread.</string>
+    <string name="thread_output">Output</string>
+    <string name="thread_changes_title">Changes · %1$s</string>
+    <string name="thread_output_title">Output · %1$s</string>
+    <string name="thread_exit_code">exit %1$d</string>
+    <plurals name="thread_changes">
+        <item quantity="one">%d changed file</item>
+        <item quantity="other">%d changed files</item>
+    </plurals>
 </resources>
