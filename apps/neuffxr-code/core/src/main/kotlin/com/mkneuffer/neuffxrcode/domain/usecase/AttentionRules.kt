@@ -25,20 +25,23 @@ data class AttentionModel(
     val working: List<AttentionCard> = emptyList(),
     /** Threads waiting on an approval or an answer, shown or not. */
     val askingCount: Int = 0,
-    /** Every listed thread, the ones with something to show first. */
+    /** The cards behind [moreCount]. */
+    val overflow: List<AttentionCard> = emptyList(),
+    /** Every listed thread: asking, then busy, then results, then idle. */
     val threads: List<ThreadRow> = emptyList(),
 ) {
     /**
      * Rows for a passive status list: what asks first, then what is busy, then results, so a busy
      * thread is never pushed out by finished ones.
      */
-    fun statusRows(max: Int = AttentionRules.MAX_CARDS + 1): List<AttentionCard> {
-        val (asking, results) = cards.partition { it.tone.asks }
-        return (asking + working + results).take(max)
-    }
+    fun statusRows(max: Int = AttentionRules.MAX_CARDS + 1): List<AttentionCard> = allStatusRows().take(max)
 
-    fun statusMoreCount(max: Int = AttentionRules.MAX_CARDS + 1): Int =
-        maxOf(0, cards.size + moreCount + working.size - max)
+    fun statusMoreCount(max: Int = AttentionRules.MAX_CARDS + 1): Int = maxOf(0, allStatusRows().size - max)
+
+    private fun allStatusRows(): List<AttentionCard> {
+        val (asking, results) = (cards + overflow).partition { it.tone.asks }
+        return asking + working + results
+    }
 }
 
 /** Which threads ask for the user, in what order. The same list the server's own clients show. */
@@ -66,7 +69,17 @@ object AttentionRules {
         cards.sortBy { it.tone.ordinal }
         return AttentionModel(
             cards.take(MAX_CARDS), maxOf(0, cards.size - MAX_CARDS), working.size, working, cards.count { it.tone.asks },
-            all.sortedBy { it.tone?.ordinal ?: Int.MAX_VALUE },
+            cards.drop(MAX_CARDS),
+            all.sortedBy { row ->
+                when (row.tone) {
+                    CardTone.Approval -> 0
+                    CardTone.Question -> 1
+                    CardTone.Working -> 2
+                    CardTone.Failed -> 3
+                    CardTone.Done -> 4
+                    null -> 5
+                }
+            },
         )
     }
 

@@ -109,7 +109,12 @@ class AttentionControllerTest {
         // Put away by hand, it does not come back. Results, like the approved thread's reply and
         // the stream that finished meanwhile, are status rows and never open themselves.
         assertNull(controller.state.value.expanded)
-        assertEquals(1, controller.state.value.model.askingCount)
+        val model = controller.state.value.model
+        assertEquals(1, model.askingCount)
+        // The stream's result is the fifth card: off the window's queue, still a row on the HUD.
+        assertEquals(1, model.moreCount)
+        assertEquals(DemoScenario.RUNNING, model.statusRows().last().threadId)
+        assertEquals(0, model.statusMoreCount())
     }
 
     @Test
@@ -121,7 +126,7 @@ class AttentionControllerTest {
         )
         assertEquals(0, model.statusMoreCount())
         assertEquals(2, model.askingCount)
-        assertEquals(5, model.threads.size)
+        assertEquals(model.statusRows().map { it.threadId }, model.threads.map { it.threadId })
         assertEquals(CardTone.Working, model.threads.single { it.threadId == DemoScenario.RUNNING }.tone)
     }
 

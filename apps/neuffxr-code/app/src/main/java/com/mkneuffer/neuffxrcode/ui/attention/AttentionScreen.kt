@@ -24,6 +24,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.mkneuffer.neuffxrcode.ui.attention.components.AttentionHeader
 import com.mkneuffer.neuffxrcode.ui.attention.components.AboutPanel
 import com.mkneuffer.neuffxrcode.ui.attention.components.AttentionBody
+import com.mkneuffer.neuffxrcode.ui.attention.components.CardList
 import com.mkneuffer.neuffxrcode.ui.attention.components.ThreadList
 import com.mkneuffer.neuffxrcode.ui.attention.components.WorkspaceTab
 import com.mkneuffer.neuffxrcode.ui.attention.components.WorkspaceTabs
@@ -69,11 +70,12 @@ fun AttentionContent(state: AttentionUiState, onEvent: (Event) -> Unit, onStartH
         // The rest of the window; long lists scroll inside it.
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when (tab) {
-                WorkspaceTab.NeedsYou -> Column(Modifier.verticalScroll(rememberScrollState())) {
-                    AttentionBody(state.attention, onEvent)
+                // Only the list scrolls, so an opened card always starts at the top.
+                WorkspaceTab.NeedsYou -> AttentionBody(state.attention, onEvent) {
+                    Column(Modifier.verticalScroll(rememberScrollState())) { CardList(state.attention, onEvent) }
                 }
-                WorkspaceTab.Threads -> Column(Modifier.verticalScroll(rememberScrollState())) {
-                    AttentionBody(state.attention, onEvent) { ThreadList(state.attention, onEvent) }
+                WorkspaceTab.Threads -> AttentionBody(state.attention, onEvent) {
+                    Column(Modifier.verticalScroll(rememberScrollState())) { ThreadList(state.attention, onEvent) }
                 }
                 WorkspaceTab.About -> AboutPanel()
             }
