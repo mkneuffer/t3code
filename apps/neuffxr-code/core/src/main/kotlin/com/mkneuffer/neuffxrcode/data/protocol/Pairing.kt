@@ -9,6 +9,21 @@ data class PairingTarget(val baseUrl: String, val token: String) {
     val isSecure: Boolean get() = baseUrl.startsWith("https://")
     val host: String get() = baseUrl.substringAfter("://")
 
+    /**
+     * True when the address is a number on the network the headset itself is on (home or office
+     * ranges, link-local, or the headset itself). Only these may be reached over plain http.
+     * Names are never looked up, so a name cannot pass as local.
+     */
+    val isLocalNetwork: Boolean
+        get() {
+            val name = host.substringBefore(':')
+            if (name.equals("localhost", ignoreCase = true)) return true
+            val parts = name.split('.').map { it.toIntOrNull()?.takeIf { n -> n in 0..255 } ?: return false }
+            if (parts.size != 4) return false
+            val (a, b) = parts
+            return a == 10 || a == 127 || (a == 192 && b == 168) || (a == 172 && b in 16..31) || (a == 169 && b == 254)
+        }
+
     val descriptorUrl: String get() = "$baseUrl/.well-known/t3/environment"
     val tokenUrl: String get() = "$baseUrl/oauth/token"
     val webSocketTicketUrl: String get() = "$baseUrl/api/auth/websocket-ticket/rpc"

@@ -132,8 +132,17 @@ class LivePairingTest {
         suspend fun problem(link: String) = assertFailsWith<PairingFailed> { auth.pair(link, "x") }.problem
 
         assertEquals(PairProblem.NotALink, problem("hello"))
-        assertEquals(PairProblem.NotSecure, problem("http://192.168.1.20:3773/pair#token=t"))
+        // Plain http is only for numbers on the local network; a name or a public number is turned away.
+        assertEquals(PairProblem.NotSecure, problem("http://203.0.113.5:3773/pair#token=t"))
+        assertEquals(PairProblem.NotSecure, problem("http://studio.example.net/pair#token=t"))
+        assertEquals(PairProblem.NotSecure, problem("http://172.32.0.1/pair#token=t"))
+        assertEquals(PairProblem.NotSecure, problem("http://192.168.1.20.example.net/pair#token=t"))
         assertTrue(http.requests.isEmpty(), "nothing is sent for a link that is turned away")
+        for (local in listOf("192.168.1.20:3773", "10.0.2.2:3773", "172.16.4.9", "169.254.3.3", "127.0.0.1:3773", "localhost:3773")) {
+            auth.pair("http://$local/pair#token=t", "x")
+        }
+        assertEquals(6, http.requests.count { it.url.endsWith("/oauth/token") })
+        http.requests.clear()
 
         http.token = HttpReply(400, """{"error":"invalid_grant"}""")
         assertEquals(PairProblem.Refused, problem(link))
