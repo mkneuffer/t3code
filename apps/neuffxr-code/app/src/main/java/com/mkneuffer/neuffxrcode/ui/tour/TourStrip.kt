@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.mkneuffer.neuffxrcode.R
 import com.mkneuffer.neuffxrcode.domain.usecase.TourEvent
@@ -55,20 +56,29 @@ fun TourStrip(tour: TourState, onEvent: (TourEvent) -> Unit, modifier: Modifier 
                     color = BrandColors.White,
                     modifier = Modifier.weight(1f),
                     maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
-                // The ways out share the title's line, so the strip stays two lines tall.
-                if (step == TourStep.Finished) {
-                    AppButton(stringResource(R.string.tour_restart), { onEvent(TourEvent.Restart) }, kind = ButtonKind.Quiet)
-                    AppButton(stringResource(R.string.tour_done), { onEvent(TourEvent.End) }, kind = ButtonKind.Primary)
-                } else {
-                    AppButton(stringResource(R.string.tour_end), { onEvent(TourEvent.End) }, kind = ButtonKind.Quiet)
-                    // Opening the app is the only way on from that step, so there is nothing to skip to.
-                    if (step != TourStep.OpenApp) {
-                        AppButton(stringResource(R.string.tour_skip), { onEvent(TourEvent.Skip) }, kind = ButtonKind.Quiet)
-                    }
-                }
+                if (!compact) WaysOut(step, onEvent)
             }
             Text(stringResource(body(step)), style = PicoTheme.typography.bodyMedium, color = BrandColors.Body)
+            // The HUD is too narrow to share the title's line, so its buttons get a line of their own.
+            if (compact) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) { WaysOut(step, onEvent) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun WaysOut(step: TourStep, onEvent: (TourEvent) -> Unit) {
+    if (step == TourStep.Finished) {
+        AppButton(stringResource(R.string.tour_restart), { onEvent(TourEvent.Restart) }, kind = ButtonKind.Quiet)
+        AppButton(stringResource(R.string.tour_done), { onEvent(TourEvent.End) }, kind = ButtonKind.Primary)
+    } else {
+        AppButton(stringResource(R.string.tour_end), { onEvent(TourEvent.End) }, kind = ButtonKind.Quiet)
+        // Opening the app is the only way on from that step, so there is nothing to skip to.
+        if (step != TourStep.OpenApp) {
+            AppButton(stringResource(R.string.tour_skip), { onEvent(TourEvent.Skip) }, kind = ButtonKind.Quiet)
         }
     }
 }
