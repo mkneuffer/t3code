@@ -55,7 +55,7 @@ object DemoScenario {
             "that would affect anyone who already uses the export."
 
     const val DONE_TEXT = "The raised bed is modelled in 3D and added to the app's preview. Open this thread and press " +
-        "View in room to see it at full size."
+        "View in room to see it beside this window. Pinch it to turn it or make it bigger."
 
     const val REPLY_TEXT = "Got it. I will pick that up now and report back when it is done."
 
