@@ -41,6 +41,7 @@ fun mainApp(scope: SpatialAppScope) =
             MODEL_WINDOW,
             form = Form.Volumetric,
             defaultSize = WindowContainerSize(width = 600.dp, height = 600.dp, depth = 600.dp),
+            enableMaterialBackground = false,
             placement = { containers.lastOrNull { it.id == THREAD_WINDOW }?.let { Placement.right(it) } ?: Placement.none() },
         ) {
             PicoTheme { ModelScreen(bundle?.getString(MODEL_URI_ARG)) }
@@ -66,6 +67,8 @@ private fun SpatialAppScope.threadWindow(
     WindowContainer(
         id,
         defaultSize = size,
+        // The app draws its own dark shell; the system's light glass would show at the corners.
+        enableMaterialBackground = false,
         placement = {
             val side = beside.firstNotNullOfOrNull { anchor -> containers.lastOrNull { it.id == anchor } }
             val above = below?.let { anchor -> containers.lastOrNull { it.id == anchor } }
