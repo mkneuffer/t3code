@@ -76,8 +76,8 @@ class ProtocolTest {
         assertEquals("pair+me", form["subject_token"])
         assertEquals("orchestration%3Aread+orchestration%3Aoperate+filesystem%3Aread", form["scope"])
         assertEquals("unknown", form["client_device_type"])
-        assertEquals("wss://desk.example.ts.net/ws?wsTicket=t%2F1", target.webSocketUrl("t/1"))
-        assertEquals("ws://10.0.0.2:3773/ws?wsTicket=x", PairingTarget("http://10.0.0.2:3773", "p").webSocketUrl("x"))
+        assertEquals("wss://desk.example.ts.net/ws?wsTicket=t%2F1&orchestrationProtocol=2", target.webSocketUrl("t/1"))
+        assertEquals("ws://10.0.0.2:3773/ws?wsTicket=x&orchestrationProtocol=2", PairingTarget("http://10.0.0.2:3773", "p").webSocketUrl("x"))
     }
 
     @Test

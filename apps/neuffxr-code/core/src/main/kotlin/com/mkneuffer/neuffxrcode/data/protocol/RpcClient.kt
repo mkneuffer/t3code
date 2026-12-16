@@ -35,6 +35,7 @@ class RpcConnectionLost : Exception("The connection to the server closed")
 class RpcClient(private val transport: RpcTransport, scope: CoroutineScope) {
     private val nextId = AtomicLong(1)
     private val pending = ConcurrentHashMap<String, Channel<ServerFrame>>()
+    @Volatile private var closed = false
 
     init {
         scope.launch {
@@ -47,6 +48,7 @@ class RpcClient(private val transport: RpcTransport, scope: CoroutineScope) {
                     }
                 }
             } finally {
+                closed = true
                 pending.values.forEach { it.close(RpcConnectionLost()) }
                 pending.clear()
             }
@@ -60,6 +62,7 @@ class RpcClient(private val transport: RpcTransport, scope: CoroutineScope) {
         pending[id] = frames
         var finished = false
         try {
+            if (closed) throw RpcConnectionLost()
             transport.send(RpcFrameCodec.encode(ClientFrame.Request(id, tag, payload)))
             for (frame in frames) {
                 when (frame) {
@@ -92,6 +95,7 @@ class RpcClient(private val transport: RpcTransport, scope: CoroutineScope) {
         val frames = Channel<ServerFrame>(Channel.UNLIMITED)
         pending[id] = frames
         try {
+            if (closed) throw RpcConnectionLost()
             transport.send(RpcFrameCodec.encode(ClientFrame.Request(id, tag, payload)))
             for (frame in frames) {
                 if (frame is ServerFrame.Exit) {
