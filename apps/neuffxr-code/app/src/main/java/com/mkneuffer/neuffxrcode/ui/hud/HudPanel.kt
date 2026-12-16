@@ -44,6 +44,12 @@ import com.pico.spatial.ui.design.PicoTheme
 import com.pico.spatial.ui.design.Text
 
 private const val OPEN_MS = 220
+
+val HUD_FRAME_WIDTH = 420.dp
+
+/** The tallest the panel gets. A long reply scrolls inside HUD_BODY_MAX so the card still fits. */
+val HUD_FRAME_HEIGHT = 480.dp
+private val HUD_BODY_MAX = 200.dp
 private const val FADE_OUT_MS = 90
 
 /**
@@ -101,7 +107,7 @@ fun HudPanel(state: AttentionUiState, onEvent: (Event) -> Unit, onOpenApp: () ->
                 }
             }
             else -> HudShell {
-                (state.attention.expanded ?: lastOpen[0])?.let { CardDetailPanel(it, onEvent) }
+                (state.attention.expanded ?: lastOpen[0])?.let { CardDetailPanel(it, onEvent, bodyMaxHeight = HUD_BODY_MAX) }
             }
         }
     }
@@ -113,7 +119,7 @@ private const val HIDDEN = "\u0000hidden"
 private fun HudShell(content: @Composable () -> Unit) {
     Column(
         modifier = Modifier
-            .width(420.dp)
+            .width(HUD_FRAME_WIDTH)
             .clip(RoundedCornerShape(28.dp))
             .background(BrandColors.Window)
             .padding(16.dp),

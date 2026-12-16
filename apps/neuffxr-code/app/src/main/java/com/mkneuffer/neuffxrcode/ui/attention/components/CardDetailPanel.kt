@@ -7,12 +7,16 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.mkneuffer.neuffxrcode.R
 import com.mkneuffer.neuffxrcode.domain.usecase.CardDetail
@@ -24,7 +28,7 @@ import com.pico.spatial.ui.design.PicoTheme
 import com.pico.spatial.ui.design.Text
 
 @Composable
-fun CardDetailPanel(expanded: ExpandedCard, onEvent: (Event) -> Unit) {
+fun CardDetailPanel(expanded: ExpandedCard, onEvent: (Event) -> Unit, bodyMaxHeight: Dp = Dp.Unspecified) {
     val tone = BrandColors.tone(expanded.card.tone)
     Column(
         modifier = Modifier
@@ -50,7 +54,13 @@ fun CardDetailPanel(expanded: ExpandedCard, onEvent: (Event) -> Unit) {
                 detail.body + "\n\n" + stringResource(R.string.detail_open_thread)
             else -> detail.body
         }
-        Text(body, style = PicoTheme.typography.bodyLargeMultiline, color = BrandColors.White)
+        // A long reply scrolls in place so the buttons below it stay in reach, pinned to its newest line.
+        Text(
+            body,
+            style = PicoTheme.typography.bodyLargeMultiline,
+            color = BrandColors.White,
+            modifier = Modifier.heightIn(max = bodyMaxHeight).verticalScroll(rememberScrollState(), reverseScrolling = true),
+        )
 
         expanded.error?.let {
             Text(stringResource(R.string.send_failed), style = PicoTheme.typography.bodyMedium, color = BrandColors.Failed)

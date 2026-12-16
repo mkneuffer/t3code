@@ -4,8 +4,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
@@ -27,8 +27,6 @@ const val HUD_STAGE = "hud"
 
 private const val HUD_PANEL = "hud-panel"
 
-private val HUD_FRAME_WIDTH = 420.dp
-private val HUD_FRAME_HEIGHT = 480.dp
 
 /** Where the panel's top-right corner sits, metres from the eyes: up and right, clear of the centre of view. */
 private val HUD_OFFSET = Vector3(0.56f, 0.36f, -1.0f)
@@ -43,6 +41,9 @@ fun HudScreen() {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val navigator = LocalSpatialNavigator.current
     val scope = rememberCoroutineScope()
+    // Two modes, never side by side: the Workspace steps away once the Stage is up. Called from here
+    // because openStage can return before the Stage counts as open, and minimizing needs an open Stage.
+    LaunchedEffect(navigator) { navigator.minimizeWindowContainer(WORKSPACE_WINDOW) }
 
     SpatialView(
         modifier = Modifier.fillMaxSize(),
