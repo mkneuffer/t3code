@@ -1,5 +1,12 @@
 package com.mkneuffer.neuffxrcode.ui.hud
 
+import com.mkneuffer.neuffxrcode.ui.theme.shell
+import com.mkneuffer.neuffxrcode.ui.theme.PillShape
+import com.mkneuffer.neuffxrcode.ui.attention.components.ButtonKind
+import com.mkneuffer.neuffxrcode.ui.attention.components.AppButton
+import com.mkneuffer.neuffxrcode.domain.usecase.AttentionModel
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.tween
@@ -39,7 +46,6 @@ import com.mkneuffer.neuffxrcode.ui.attention.Event
 import com.mkneuffer.neuffxrcode.ui.attention.components.CardDetailPanel
 import com.mkneuffer.neuffxrcode.ui.attention.components.toneLabel
 import com.mkneuffer.neuffxrcode.ui.theme.BrandColors
-import com.pico.spatial.ui.design.Button
 import com.pico.spatial.ui.design.PicoTheme
 import com.pico.spatial.ui.design.Text
 
@@ -76,38 +82,40 @@ fun HudPanel(state: AttentionUiState, onEvent: (Event) -> Unit, onOpenApp: () ->
         label = "hud",
     ) { target ->
         when (target) {
-            HIDDEN -> Button(onClick = { hidden = false }) {
-                val asking = model.askingCount
-                Text(
-                    when {
-                        asking > 0 -> pluralStringResource(R.plurals.hud_show, asking, asking)
-                        model.workingCount > 0 ->
-                            pluralStringResource(R.plurals.agents_working, model.workingCount, model.workingCount)
-                        else -> stringResource(R.string.hud_all_clear)
-                    },
-                )
-            }
+            HIDDEN -> HudPill(model, onShow = { hidden = false })
             null -> HudShell {
                 val rows = model.statusRows()
                 val more = model.statusMoreCount()
                 if (rows.isEmpty()) {
-                    Text(stringResource(R.string.hud_all_clear), style = PicoTheme.typography.bodyMedium, color = BrandColors.Steel)
-                }
-                rows.forEach { row -> StatusLine(row, onClick = { onEvent(Event.Expand(row.threadId)) }) }
-                if (more > 0) {
                     Text(
-                        pluralStringResource(R.plurals.more_cards, more, more),
+                        stringResource(R.string.hud_all_clear),
                         style = PicoTheme.typography.bodyMedium,
                         color = BrandColors.Steel,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
                     )
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { hidden = true }) { Text(stringResource(R.string.hud_hide)) }
-                    Button(onClick = onOpenApp) { Text(stringResource(R.string.hud_open_app)) }
+                rows.forEachIndexed { index, row ->
+                    if (index > 0) Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp).height(1.dp).background(BrandColors.Hairline))
+                    StatusLine(row, onClick = { onEvent(Event.Expand(row.threadId)) })
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (more > 0) {
+                        Text(
+                            pluralStringResource(R.plurals.more_cards, more, more),
+                            style = PicoTheme.typography.labelMedium,
+                            color = BrandColors.Steel,
+                            modifier = Modifier.padding(start = 12.dp),
+                        )
+                    }
+                    Spacer(Modifier.weight(1f))
+                    AppButton(stringResource(R.string.hud_hide), { hidden = true }, kind = ButtonKind.Quiet)
+                    AppButton(stringResource(R.string.hud_open_app), onOpenApp, kind = ButtonKind.Quiet)
                 }
             }
             else -> HudShell {
-                (state.attention.expanded ?: lastOpen[0])?.let { CardDetailPanel(it, onEvent, bodyMaxHeight = HUD_BODY_MAX) }
+                (state.attention.expanded ?: lastOpen[0])?.let {
+                    CardDetailPanel(it, onEvent, bodyMaxHeight = HUD_BODY_MAX, framed = false)
+                }
             }
         }
     }
@@ -120,11 +128,36 @@ private fun HudShell(content: @Composable () -> Unit) {
     Column(
         modifier = Modifier
             .width(HUD_FRAME_WIDTH)
-            .clip(RoundedCornerShape(28.dp))
-            .background(BrandColors.Window)
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+            .shell(RoundedCornerShape(24.dp))
+            .padding(8.dp),
     ) { content() }
+}
+
+/** The HUD put away: what is waiting, in a few words. Tapping it brings the list back. */
+@Composable
+private fun HudPill(model: AttentionModel, onShow: () -> Unit) {
+    val asking = model.askingCount
+    Row(
+        modifier = Modifier
+            .heightIn(min = 52.dp)
+            .shell(PillShape)
+            .clickable(onClick = onShow)
+            .padding(horizontal = 20.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Box(Modifier.size(8.dp).background(if (asking > 0) BrandColors.Approval else BrandColors.Steel, CircleShape))
+        Text(
+            text = when {
+                asking > 0 -> pluralStringResource(R.plurals.hud_show, asking, asking)
+                model.workingCount > 0 ->
+                    pluralStringResource(R.plurals.agents_working, model.workingCount, model.workingCount)
+                else -> stringResource(R.string.hud_all_clear)
+            },
+            style = PicoTheme.typography.titleMedium,
+            color = BrandColors.White,
+        )
+    }
 }
 
 /** One thread, one line: a tone dot, its title, its status. Tall enough to pinch. */
@@ -133,15 +166,14 @@ private fun StatusLine(row: AttentionCard, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 56.dp)
+            .heightIn(min = 52.dp)
             .clip(RoundedCornerShape(16.dp))
-            .background(BrandColors.Plate)
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Box(Modifier.size(10.dp).background(BrandColors.tone(row.tone), CircleShape))
+        Box(Modifier.size(8.dp).background(BrandColors.tone(row.tone), CircleShape))
         Text(
             text = row.title,
             style = PicoTheme.typography.bodyMedium,

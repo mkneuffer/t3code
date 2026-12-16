@@ -123,8 +123,8 @@ class OfflineDictation(private val context: Context) : Dictation {
         return append(phrase.trim())
     }
 
-    private companion object {
-        const val SAMPLE_RATE = 16_000
+    companion object {
+        private const val SAMPLE_RATE = 16_000
         const val MODEL_ASSETS = "speech-model"
     }
 }

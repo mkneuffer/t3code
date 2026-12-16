@@ -113,6 +113,8 @@ val fetchSpeechModel = tasks.register<FetchSpeechModel>("fetchSpeechModel") {
     rootFolder = "vosk-model-small-en-us-0.15"
     archive = layout.buildDirectory.file("downloads/speech-model.zip")
     assets = speechAssets
+    // -PskipSpeechModel builds without the model and without the download; the app then offers no Speak.
+    onlyIf { !project.hasProperty("skipSpeechModel") }
 }
 android.sourceSets["main"].assets.srcDir(speechAssets)
 tasks.named("preBuild") { dependsOn(fetchSpeechModel) }

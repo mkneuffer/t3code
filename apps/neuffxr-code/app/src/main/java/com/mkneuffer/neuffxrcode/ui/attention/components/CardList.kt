@@ -10,12 +10,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -26,6 +24,8 @@ import com.mkneuffer.neuffxrcode.domain.usecase.AttentionState
 import com.mkneuffer.neuffxrcode.domain.usecase.CardTone
 import com.mkneuffer.neuffxrcode.ui.attention.Event
 import com.mkneuffer.neuffxrcode.ui.theme.BrandColors
+import com.mkneuffer.neuffxrcode.ui.theme.PillShape
+import com.mkneuffer.neuffxrcode.ui.theme.plate
 import com.pico.spatial.ui.design.PicoTheme
 import com.pico.spatial.ui.design.Text
 
@@ -54,7 +54,7 @@ fun ThreadList(state: AttentionState, onEvent: (Event) -> Unit) {
             else -> state.model.threads.forEach { row ->
                 val tone = row.tone
                 if (tone == null) {
-                    QuietRow(row.title, listOfNotNull(stringResource(R.string.tone_idle), row.agent).joinToString("  ·  "))
+                    QuietRow(row.title, row.agent)
                 } else {
                     CardRow(
                         AttentionCard(row.threadId, row.title, row.agent, tone),
@@ -67,23 +67,8 @@ fun ThreadList(state: AttentionState, onEvent: (Event) -> Unit) {
 }
 
 @Composable
-private fun QuietRow(title: String, status: String) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 88.dp)
-            .clip(RoundedCornerShape(24.dp))
-            .background(BrandColors.Plate)
-            .padding(horizontal = 24.dp, vertical = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Box(Modifier.size(14.dp).background(BrandColors.PlateRaised, CircleShape))
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(title, style = PicoTheme.typography.titleMedium, color = BrandColors.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(status, style = PicoTheme.typography.bodyMedium, color = BrandColors.Steel)
-        }
-    }
+private fun QuietRow(title: String, agent: String?) {
+    ThreadRowShell(tone = null, title = title, agent = agent, modifier = Modifier)
 }
 
 @Composable
@@ -93,32 +78,42 @@ private fun Notice(text: String) {
 
 @Composable
 fun CardRow(card: AttentionCard, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(24.dp)
+    ThreadRowShell(card.tone, card.title, card.agent, Modifier.clickable(onClick = onClick))
+}
+
+/** A thread as a row: a slim tone mark, its title and agent, and its status as a chip. */
+@Composable
+private fun ThreadRowShell(tone: CardTone?, title: String, agent: String?, modifier: Modifier) {
+    val shape = RoundedCornerShape(20.dp)
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 88.dp)
-            .clip(shape)
-            .background(BrandColors.Plate)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 24.dp, vertical = 16.dp),
+            .heightIn(min = 80.dp)
+            .plate(shape)
+            .then(modifier)
+            .padding(horizontal = 20.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Box(Modifier.size(14.dp).background(BrandColors.tone(card.tone), CircleShape))
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Box(
+            Modifier
+                .size(width = 4.dp, height = 36.dp)
+                .background(tone?.let(BrandColors::tone) ?: BrandColors.PlateRaised, PillShape),
+        )
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
-                text = card.title,
+                text = title,
                 style = PicoTheme.typography.titleMedium,
                 color = BrandColors.White,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Text(
-                text = listOfNotNull(toneLabel(card.tone), card.agent).joinToString("  ·  "),
-                style = PicoTheme.typography.bodyMedium,
-                color = BrandColors.tone(card.tone),
-            )
+            if (agent != null) Text(agent, style = PicoTheme.typography.bodyMedium, color = BrandColors.Steel, maxLines = 1)
+        }
+        if (tone != null) {
+            ToneChip(tone)
+        } else {
+            Text(stringResource(R.string.tone_idle), style = PicoTheme.typography.labelMedium, color = BrandColors.Steel)
         }
     }
 }

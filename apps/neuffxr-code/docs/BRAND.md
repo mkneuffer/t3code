@@ -58,3 +58,9 @@ Matthew, on seeing the first emulator build: the system's light glass behind bla
 | Text | White `#F5F5F7`, secondary Steel `#9A9EA8` |
 
 Colour appears only as the card tones.
+
+### Surfaces and buttons (2026-12-15)
+
+- Shells (the window, the HUD) are near black with a faint top-to-bottom shade and a thin light edge. Cards sit one step lighter with a hairline outline; there are no shadows and no glass.
+- One white button per card for the action it is waiting for (Approve, Send, Start HUD). Other actions are charcoal; ways out (Back, Cancel, Hide) are plain text.
+- A thread's status is a small tinted chip. Colour appears nowhere else.

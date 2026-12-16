@@ -1,6 +1,5 @@
 package com.mkneuffer.neuffxrcode.ui.attention
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,7 +16,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -29,7 +27,7 @@ import com.mkneuffer.neuffxrcode.ui.attention.components.ThreadList
 import com.mkneuffer.neuffxrcode.ui.attention.components.WorkspaceTab
 import com.mkneuffer.neuffxrcode.ui.attention.components.WorkspaceTabs
 import com.mkneuffer.neuffxrcode.ui.hud.HUD_STAGE
-import com.mkneuffer.neuffxrcode.ui.theme.BrandColors
+import com.mkneuffer.neuffxrcode.ui.theme.shell
 import com.pico.spatial.ui.platform.containers.LocalSpatialNavigator
 import com.pico.spatial.ui.platform.containers.StageStyle
 import kotlinx.coroutines.launch
@@ -55,10 +53,9 @@ fun AttentionContent(state: AttentionUiState, onEvent: (Event) -> Unit, onStartH
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .clip(RoundedCornerShape(40.dp))
-            .background(BrandColors.Window)
+            .shell(RoundedCornerShape(40.dp))
             .padding(32.dp),
-        verticalArrangement = Arrangement.spacedBy(24.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
         AttentionHeader(state, onStartHud)
         var tab by rememberSaveable { mutableStateOf(WorkspaceTab.NeedsYou) }

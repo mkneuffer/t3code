@@ -9,7 +9,10 @@ class SpatialApplication : Application() {
     val connection: ServerConnection by lazy { ServerConnection.demo() }
 
     /** One recognizer for the whole app; its model loads on the first Speak. */
-    val dictation: OfflineDictation by lazy { OfflineDictation(this) }
+    val dictation: OfflineDictation? by lazy {
+        // A build made without the speech model has no voice replies.
+        if (assets.list(OfflineDictation.MODEL_ASSETS).isNullOrEmpty()) null else OfflineDictation(this)
+    }
 
     override fun onCreate() {
         super.onCreate()

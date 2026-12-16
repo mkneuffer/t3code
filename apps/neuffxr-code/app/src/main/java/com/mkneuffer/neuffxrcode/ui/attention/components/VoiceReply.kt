@@ -8,7 +8,10 @@ import android.content.pm.PackageManager
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -16,7 +19,6 @@ import com.mkneuffer.neuffxrcode.R
 import com.mkneuffer.neuffxrcode.domain.usecase.VoiceDraft
 import com.mkneuffer.neuffxrcode.ui.attention.Event
 import com.mkneuffer.neuffxrcode.ui.theme.BrandColors
-import com.pico.spatial.ui.design.Button
 import com.pico.spatial.ui.design.PicoTheme
 import com.pico.spatial.ui.design.Text
 
@@ -33,23 +35,22 @@ fun VoiceReply(voice: VoiceDraft, onEvent: (Event) -> Unit) {
         }
         Text(stringResource(status), style = PicoTheme.typography.labelMedium, color = BrandColors.Steel)
         if (words.isNotEmpty()) {
-            Text(words, style = PicoTheme.typography.bodyLargeMultiline, color = BrandColors.White)
+            Text(words, style = PicoTheme.typography.bodyLargeMultiline, color = BrandColors.Body)
         }
         if (voice is VoiceDraft.Ready && voice.error != null) {
             Text(stringResource(R.string.send_failed), style = PicoTheme.typography.bodyMedium, color = BrandColors.Failed)
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            AppButton(stringResource(R.string.voice_cancel), { onEvent(Event.CancelVoice) }, kind = ButtonKind.Quiet)
+            Spacer(Modifier.weight(1f))
             when (voice) {
-                is VoiceDraft.Listening -> {
-                    Button(onClick = { onEvent(Event.StopSpeaking) }) { Text(stringResource(R.string.voice_done)) }
-                    Button(onClick = { onEvent(Event.CancelVoice) }) { Text(stringResource(R.string.voice_cancel)) }
-                }
+                is VoiceDraft.Listening ->
+                    AppButton(stringResource(R.string.voice_done), { onEvent(Event.StopSpeaking) }, kind = ButtonKind.Primary)
                 is VoiceDraft.Ready -> {
-                    Button(onClick = { onEvent(Event.SendVoice) }) { Text(stringResource(R.string.voice_send)) }
-                    Button(onClick = { onEvent(Event.Speak) }) { Text(stringResource(R.string.voice_redo)) }
-                    Button(onClick = { onEvent(Event.CancelVoice) }) { Text(stringResource(R.string.voice_cancel)) }
+                    AppButton(stringResource(R.string.voice_redo), { onEvent(Event.Speak) })
+                    AppButton(stringResource(R.string.voice_send), { onEvent(Event.SendVoice) }, kind = ButtonKind.Primary)
                 }
-                else -> Button(onClick = { onEvent(Event.CancelVoice) }) { Text(stringResource(R.string.voice_cancel)) }
+                else -> Unit
             }
         }
     }
