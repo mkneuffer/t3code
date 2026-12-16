@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -16,6 +17,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.mkneuffer.neuffxrcode.domain.usecase.CardTone
 import com.mkneuffer.neuffxrcode.ui.theme.BrandColors
+import com.mkneuffer.neuffxrcode.ui.theme.HoverLift
 import com.mkneuffer.neuffxrcode.ui.theme.PillShape
 import com.pico.spatial.ui.design.PicoTheme
 import com.pico.spatial.ui.design.Text
@@ -38,16 +40,16 @@ fun AppButton(
         ButtonKind.Secondary -> BrandColors.PlateRaised
         ButtonKind.Quiet -> Color.Transparent
     }
-    Box(
-        modifier = modifier
-            .alpha(if (enabled) 1f else 0.4f)
+    HoverLift(
+        onClick = onClick,
+        modifier = modifier.alpha(if (enabled) 1f else 0.4f),
+        surface = Modifier
             .heightIn(min = 52.dp)
             .clip(PillShape)
             .background(fill)
-            .then(if (kind == ButtonKind.Secondary) Modifier.border(1.dp, BrandColors.Hairline, PillShape) else Modifier)
-            .spatialHoverEffect().clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = if (kind == ButtonKind.Quiet) 16.dp else 24.dp),
-        contentAlignment = Alignment.Center,
+            .then(if (kind == ButtonKind.Secondary) Modifier.border(1.dp, BrandColors.Hairline, PillShape) else Modifier),
+        padding = PaddingValues(horizontal = if (kind == ButtonKind.Quiet) 16.dp else 24.dp),
+        enabled = enabled,
     ) {
         Text(
             text = text,

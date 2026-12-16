@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
@@ -24,8 +26,10 @@ import com.mkneuffer.neuffxrcode.domain.usecase.AttentionState
 import com.mkneuffer.neuffxrcode.domain.usecase.CardTone
 import com.mkneuffer.neuffxrcode.ui.attention.Event
 import com.mkneuffer.neuffxrcode.ui.theme.BrandColors
+import com.mkneuffer.neuffxrcode.ui.theme.HoverLift
 import com.mkneuffer.neuffxrcode.ui.theme.PillShape
 import com.mkneuffer.neuffxrcode.ui.theme.plate
+import com.mkneuffer.neuffxrcode.ui.theme.riseIn
 import com.pico.spatial.ui.design.PicoTheme
 import com.pico.spatial.ui.design.Text
 import com.pico.spatial.ui.foundation.hover.spatialHoverEffect
@@ -36,8 +40,10 @@ fun CardList(state: AttentionState, onEvent: (Event) -> Unit) {
         when {
             !state.loaded -> Notice(stringResource(R.string.loading))
             state.model.cards.isEmpty() -> Notice(stringResource(R.string.all_clear))
-            else -> state.model.cards.forEach { card ->
-                CardRow(card, onClick = { onEvent(Event.Expand(card.threadId)) })
+            else -> state.model.cards.forEachIndexed { index, card ->
+                key(card.threadId) {
+                    CardRow(card, onClick = { onEvent(Event.Expand(card.threadId)) }, modifier = Modifier.riseIn(index))
+                }
             }
         }
         val more = state.model.moreCount
@@ -52,15 +58,19 @@ fun ThreadList(state: AttentionState, onEvent: (Event) -> Unit, onOpenThread: (S
         when {
             !state.loaded -> Notice(stringResource(R.string.loading))
             state.model.threads.isEmpty() -> Notice(stringResource(R.string.no_threads))
-            else -> state.model.threads.forEach { row ->
-                val tone = row.tone
-                if (tone == null) {
-                    QuietRow(row.title, row.agent, onClick = { onOpenThread(row.threadId) })
-                } else {
-                    CardRow(
-                        AttentionCard(row.threadId, row.title, row.agent, tone),
-                        onClick = { onEvent(Event.Expand(row.threadId)) },
-                    )
+            else -> state.model.threads.forEachIndexed { index, row ->
+                key(row.threadId) {
+                    val tone = row.tone
+                    Box(Modifier.riseIn(index)) {
+                        if (tone == null) {
+                            QuietRow(row.title, row.agent, onClick = { onOpenThread(row.threadId) })
+                        } else {
+                            CardRow(
+                                AttentionCard(row.threadId, row.title, row.agent, tone),
+                                onClick = { onEvent(Event.Expand(row.threadId)) },
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -69,7 +79,7 @@ fun ThreadList(state: AttentionState, onEvent: (Event) -> Unit, onOpenThread: (S
 
 @Composable
 private fun QuietRow(title: String, agent: String?, onClick: () -> Unit) {
-    ThreadRowShell(null, title, agent, Modifier.spatialHoverEffect().clickable(onClick = onClick))
+    ThreadRowShell(null, title, agent, onClick)
 }
 
 @Composable
@@ -78,21 +88,24 @@ private fun Notice(text: String) {
 }
 
 @Composable
-fun CardRow(card: AttentionCard, onClick: () -> Unit) {
-    ThreadRowShell(card.tone, card.title, card.agent, Modifier.spatialHoverEffect().clickable(onClick = onClick))
+fun CardRow(card: AttentionCard, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Box(modifier) {
+        ThreadRowShell(card.tone, card.title, card.agent, onClick)
+    }
 }
 
 /** A thread as a row: a slim tone mark, its title and agent, and its status as a chip. */
 @Composable
-private fun ThreadRowShell(tone: CardTone?, title: String, agent: String?, modifier: Modifier) {
-    val shape = RoundedCornerShape(20.dp)
+private fun ThreadRowShell(tone: CardTone?, title: String, agent: String?, onClick: () -> Unit) = HoverLift(
+    onClick = onClick,
+    modifier = Modifier.fillMaxWidth(),
+    surface = Modifier.fillMaxWidth().heightIn(min = 80.dp).plate(RoundedCornerShape(20.dp)),
+    padding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
+    // A wide row grows less than a button, or its ends would cross its neighbours.
+    grow = 1.015f,
+) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 80.dp)
-            .plate(shape)
-            .then(modifier)
-            .padding(horizontal = 20.dp, vertical = 14.dp),
+        modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {

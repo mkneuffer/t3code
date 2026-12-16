@@ -3,18 +3,14 @@ package com.mkneuffer.neuffxrcode.ui.attention.components
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.dp
 import com.mkneuffer.neuffxrcode.domain.usecase.AttentionState
 import com.mkneuffer.neuffxrcode.domain.usecase.ExpandedCard
 import com.mkneuffer.neuffxrcode.ui.attention.Event
+import com.mkneuffer.neuffxrcode.ui.theme.Motion
 
-private const val OPEN_MS = 220
-private const val FADE_OUT_MS = 90
 
 // Keeps a long reply from pushing the card's buttons out of the window.
 private val BODY_MAX = 160.dp
@@ -37,8 +33,7 @@ fun AttentionBody(
     AnimatedContent(
         targetState = state.expanded?.card?.threadId,
         transitionSpec = {
-            (fadeIn(tween(OPEN_MS, delayMillis = FADE_OUT_MS)) togetherWith fadeOut(tween(FADE_OUT_MS)))
-                .using(SizeTransform(clip = false) { _, _ -> tween(OPEN_MS) })
+            Motion.swap().using(SizeTransform(clip = false) { _, _ -> tween(Motion.IN_MS, easing = Motion.Ease) })
         },
         label = "attention-body",
     ) { openId ->

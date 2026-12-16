@@ -69,6 +69,19 @@ class ProtocolTest {
     }
 
     @Test
+    fun buildsALinkFromAnAddressAndACode() {
+        assertEquals("http://192.168.1.20:3773/pair#token=ABCD2345EFGH", PairingTarget.linkFor(" 192.168.1.20:3773 ", "abcd 2345-efgh"))
+        assertEquals("https://studio.example.net/pair#token=ABCD2345EFGH", PairingTarget.linkFor("studio.example.net", "ABCD2345EFGH"))
+        assertEquals("https://studio.example.net:8443/pair#token=X2", PairingTarget.linkFor("https://studio.example.net:8443/some/page", "x2"))
+        assertEquals("http://localhost:3773/pair#token=X2", PairingTarget.linkFor("localhost:3773", "x2"))
+        // A whole link in the address field is used as it is, whatever the code field holds.
+        assertEquals("https://studio.example.net/pair#token=abc", PairingTarget.linkFor("https://studio.example.net/pair#token=abc", ""))
+        assertEquals(null, PairingTarget.linkFor("studio.example.net", " "))
+        assertEquals(null, PairingTarget.linkFor("", "ABCD2345EFGH"))
+        assertEquals("ABCD2345EFGH", PairingTarget.parse(PairingTarget.linkFor("192.168.1.20:3773", "abcd2345efgh")!!)?.token)
+    }
+
+    @Test
     fun buildsTheTokenExchangeAndSocketUrl() {
         val target = PairingTarget("https://desk.example.ts.net", "pair me")
         val form = target.tokenExchangeForm("NeuffXR Code").split("&").associate { it.substringBefore("=") to it.substringAfter("=") }

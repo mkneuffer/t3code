@@ -65,6 +65,30 @@ data class PairingTarget(val baseUrl: String, val token: String) {
             return PairingTarget(base, token)
         }
 
+        /**
+         * The pairing link for an address and a code typed separately, the way the server's own
+         * settings show them. A whole link given as the address is used as it is. A bare address
+         * gets https, except a numeric or local one, which servers on a home network answer over
+         * http. Returns null when either part is missing or the address makes no sense.
+         */
+        fun linkFor(address: String, code: String): String? {
+            val place = address.trim()
+            if (parse(place) != null) return place
+            // Codes are shown in capitals and often read out in groups.
+            val secret = code.filterNot { it.isWhitespace() || it == '-' }.uppercase()
+            if (place.isEmpty() || secret.isEmpty()) return null
+            val withScheme = if ("://" in place) place else (if (isLocal(place)) "http://" else "https://") + place
+            val base = runCatching { URI(withScheme) }.getOrNull()?.let(::origin) ?: return null
+            return "$base/pair#token=${encode(secret)}"
+        }
+
+        private val NUMERIC_HOST = Regex("""\d{1,3}(\.\d{1,3}){3}""")
+
+        private fun isLocal(address: String): Boolean {
+            val host = address.substringBefore('/').let { if (it.startsWith("[")) it.substringBefore(']') + "]" else it.substringBefore(':') }
+            return host.startsWith("[") || host.equals("localhost", ignoreCase = true) || NUMERIC_HOST.matches(host)
+        }
+
         private fun origin(uri: URI): String? {
             val scheme = uri.scheme?.lowercase() ?: return null
             if (scheme != "https" && scheme != "http") return null
