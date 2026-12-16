@@ -34,6 +34,7 @@ import com.mkneuffer.neuffxrcode.ui.attention.components.AppButton
 import com.mkneuffer.neuffxrcode.ui.attention.components.ButtonKind
 import com.mkneuffer.neuffxrcode.ui.attention.components.ToneChip
 import com.mkneuffer.neuffxrcode.ui.theme.BrandColors
+import com.mkneuffer.neuffxrcode.ui.theme.RichTextView
 import com.mkneuffer.neuffxrcode.ui.theme.plate
 import com.mkneuffer.neuffxrcode.ui.theme.shell
 import com.pico.spatial.ui.design.PicoTheme
@@ -137,7 +138,8 @@ private fun Conversation(
                 style = PicoTheme.typography.labelMedium,
                 color = BrandColors.Steel,
             )
-            Text(message.text.trim(), style = PicoTheme.typography.bodyLargeMultiline, color = if (mine) BrandColors.White else BrandColors.Body)
+            if (mine) Text(message.text.trim(), style = PicoTheme.typography.bodyLargeMultiline, color = BrandColors.White)
+            else RichTextView(message.text)
         }
     }
     // The first model this app can load gets the card's main action.
