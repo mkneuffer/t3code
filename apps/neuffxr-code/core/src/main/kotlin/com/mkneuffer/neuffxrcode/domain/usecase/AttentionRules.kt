@@ -11,10 +11,15 @@ enum class CardTone {
     val asks: Boolean get() = this == Approval || this == Question
 }
 
-data class AttentionCard(val threadId: String, val title: String, val agent: String?, val tone: CardTone)
+data class AttentionCard(val threadId: String, val title: String, val agent: String?, val tone: CardTone, val project: String? = null) {
+    /** "Project · Agent", whichever of the two is known. */
+    val byline: String? get() = listOfNotNull(project, agent).joinToString(" · ").ifEmpty { null }
+}
 
 /** A row in the list of every thread. [tone] is null for a thread that is idle and seen. */
-data class ThreadRow(val threadId: String, val title: String, val agent: String?, val tone: CardTone?)
+data class ThreadRow(val threadId: String, val title: String, val agent: String?, val tone: CardTone?, val project: String? = null) {
+    val byline: String? get() = listOfNotNull(project, agent).joinToString(" · ").ifEmpty { null }
+}
 
 data class AttentionModel(
     val cards: List<AttentionCard> = emptyList(),
@@ -58,13 +63,13 @@ object AttentionRules {
         // Newest first, so within each kind of row the thread in use is at the top.
         for (thread in threads.sortedByDescending { it.lastActiveAt }) {
             if (thread.isPutAway || !thread.lineage.isListed) continue
-            all += ThreadRow(thread.id, thread.title, thread.providerInstanceId, status(thread))
+            all += ThreadRow(thread.id, thread.title, thread.providerInstanceId, status(thread), thread.projectTitle)
             if (isSnoozed(thread, now)) continue
             val tone = tone(thread)
             if (tone != null) {
-                cards += AttentionCard(thread.id, thread.title, thread.providerInstanceId, tone)
+                cards += AttentionCard(thread.id, thread.title, thread.providerInstanceId, tone, thread.projectTitle)
             } else if (isWorking(thread)) {
-                working += AttentionCard(thread.id, thread.title, thread.providerInstanceId, CardTone.Working)
+                working += AttentionCard(thread.id, thread.title, thread.providerInstanceId, CardTone.Working, thread.projectTitle)
             }
         }
         cards.sortBy { it.tone.ordinal }

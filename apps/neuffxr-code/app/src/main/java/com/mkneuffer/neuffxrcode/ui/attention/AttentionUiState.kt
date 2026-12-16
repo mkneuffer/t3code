@@ -2,12 +2,15 @@ package com.mkneuffer.neuffxrcode.ui.attention
 
 import com.mkneuffer.neuffxrcode.data.live.ConnectionState
 import com.mkneuffer.neuffxrcode.domain.usecase.AttentionState
+import com.mkneuffer.neuffxrcode.domain.usecase.TourState
 
 data class AttentionUiState(
     val attention: AttentionState = AttentionState(),
     val connection: ConnectionState = ConnectionState.Demo,
     /** False on first launch, until the user picks a way in. */
     val welcomed: Boolean = true,
+    /** The guided demo, or null when the app is on a real server. */
+    val tour: TourState? = null,
 )
 
 sealed interface Event {

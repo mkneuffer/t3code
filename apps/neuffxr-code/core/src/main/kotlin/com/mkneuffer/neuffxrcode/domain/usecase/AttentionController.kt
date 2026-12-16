@@ -77,7 +77,7 @@ class AttentionController(
             loaded = list != null,
             model = AttentionRules.build(shells, now()),
             expanded = if (thread == null || tone == null) null else {
-                val card = AttentionCard(thread.id, thread.title, thread.providerInstanceId, tone)
+                val card = AttentionCard(thread.id, thread.title, thread.providerInstanceId, tone, thread.projectTitle)
                 val matching = detail?.takeIf { it.threadId == thread.id }
                 val built = CardDetails.build(card, thread, matching)
                 ExpandedCard(card, built, action.busy, action.error, dictation != null && canSpeak(built), voice)

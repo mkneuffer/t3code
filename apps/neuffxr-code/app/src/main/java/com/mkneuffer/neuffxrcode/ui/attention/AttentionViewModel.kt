@@ -7,7 +7,9 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.mkneuffer.neuffxrcode.domain.usecase.AttentionController
+import com.mkneuffer.neuffxrcode.data.live.ConnectionState
 import com.mkneuffer.neuffxrcode.domain.usecase.Dictation
+import com.mkneuffer.neuffxrcode.domain.usecase.TourEvent
 import com.mkneuffer.neuffxrcode.platform.ServerConnection
 import com.mkneuffer.neuffxrcode.platform.SpatialApplication
 import kotlinx.coroutines.flow.SharingStarted
@@ -16,13 +18,16 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 
 class AttentionViewModel(
-    connection: ServerConnection,
+    private val connection: ServerConnection,
     dictation: Dictation? = null,
     autoExpand: Boolean = false,
 ) : ViewModel() {
     private val controller = AttentionController(connection.server, viewModelScope, autoExpand = autoExpand, dictation = dictation)
 
-    val state: StateFlow<AttentionUiState> = combine(controller.state, connection.state, connection.welcomed, ::AttentionUiState)
+    val state: StateFlow<AttentionUiState> =
+        combine(controller.state, connection.state, connection.welcomed, connection.tourState) { attention, server, welcomed, tour ->
+            AttentionUiState(attention, server, welcomed, tour.takeIf { server == ConnectionState.Demo })
+        }
         .stateIn(
             viewModelScope,
             SharingStarted.Eagerly,
@@ -30,7 +35,10 @@ class AttentionViewModel(
         )
 
     fun onEvent(event: Event) = when (event) {
-        is Event.Expand -> controller.expand(event.threadId)
+        is Event.Expand -> {
+            connection.tourEvent(TourEvent.CardOpened)
+            controller.expand(event.threadId)
+        }
         Event.Back -> controller.back()
         Event.Approve -> controller.approve()
         Event.Deny -> controller.deny()
@@ -41,6 +49,8 @@ class AttentionViewModel(
         Event.CancelVoice -> controller.cancelVoice()
         Event.SendVoice -> controller.sendVoice()
     }
+
+    fun onTour(event: TourEvent) = connection.tourEvent(event)
 
     companion object {
         val Factory: ViewModelProvider.Factory = viewModelFactory {

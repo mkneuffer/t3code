@@ -12,6 +12,7 @@ import com.mkneuffer.neuffxrcode.domain.model.ThreadDetail
 import com.mkneuffer.neuffxrcode.domain.model.ThreadShell
 import com.mkneuffer.neuffxrcode.domain.usecase.AnswerDraft
 import com.mkneuffer.neuffxrcode.domain.usecase.ThreadView
+import com.mkneuffer.neuffxrcode.domain.usecase.TourEvent
 import com.mkneuffer.neuffxrcode.domain.usecase.ThreadViews
 import com.mkneuffer.neuffxrcode.platform.ServerConnection
 import com.mkneuffer.neuffxrcode.platform.SpatialApplication
@@ -51,6 +52,12 @@ class ThreadViewModel(private val connection: ServerConnection, private val thre
         .catch { emit(null) }
 
     private var shell: ThreadShell? = null
+
+    init {
+        connection.tourEvent(TourEvent.ThreadOpened(threadId))
+    }
+
+    fun onModelOpened() = connection.tourEvent(TourEvent.ModelOpened)
 
     /** Null until the thread list has it, or once the thread is gone. */
     val state: StateFlow<ThreadView?> = combine(connection.server.threads(), detail) { threads, detail ->

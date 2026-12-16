@@ -13,6 +13,9 @@ import com.mkneuffer.neuffxrcode.data.protocol.PairingTarget
 import com.mkneuffer.neuffxrcode.data.protocol.RpcClient
 import com.mkneuffer.neuffxrcode.data.repository.AgentServer
 import com.mkneuffer.neuffxrcode.data.repository.RpcAgentServer
+import com.mkneuffer.neuffxrcode.domain.usecase.DemoTour
+import com.mkneuffer.neuffxrcode.domain.usecase.TourEvent
+import com.mkneuffer.neuffxrcode.domain.usecase.TourState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -43,13 +46,32 @@ class ServerConnection(context: Context) {
         _liveReplies.value = on
     }
 
+    // Staged: the demo opens small and the guided tour brings the rest in as it goes.
+    private val demoServer = DemoServer(scope, replier = replier, staged = true)
+    private val demoAgent = RpcAgentServer(RpcClient(demoServer, scope))
+
+    private val tour = DemoTour(
+        scope = scope,
+        threads = demoAgent.threads(),
+        // The tour runs by itself until it has been finished or ended once; after that it is asked for.
+        started = !settings.getBoolean(TOUR_DONE, false),
+        cue = demoServer::cue,
+        restart = demoServer::restart,
+        onEnded = { settings.edit().putBoolean(TOUR_DONE, true).apply() },
+    )
+
+    /** The guided demo. Its step is null once it has ended. Only meaningful in demo mode. */
+    val tourState: StateFlow<TourState> = tour.state
+
+    fun tourEvent(event: TourEvent) = tour.on(event)
+
     private val manager = ConnectionManager(
         scope = scope,
         auth = LiveAuth(OkHttpPoster(), allowInsecure = debuggable),
         sockets = OkHttpSockets(),
         store = KeystoreCredentialStore(context),
         // The scripted server inside the app. It needs no network, account or key.
-        demo = RpcAgentServer(RpcClient(DemoServer(scope, replier = replier), scope)),
+        demo = demoAgent,
     )
 
     val server: AgentServer = manager.server
@@ -99,6 +121,7 @@ class ServerConnection(context: Context) {
     private companion object {
         const val LIVE_REPLIES = "liveReplies"
         const val WELCOMED = "welcomed"
+        const val TOUR_DONE = "tourDone"
         const val LAST_ADDRESS = "lastAddress"
     }
 }

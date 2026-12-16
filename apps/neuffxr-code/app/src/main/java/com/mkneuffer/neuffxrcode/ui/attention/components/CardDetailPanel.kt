@@ -54,7 +54,7 @@ fun CardDetailPanel(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             ToneChip(expanded.card.tone)
-            expanded.card.agent?.let { Text(it, style = PicoTheme.typography.labelMedium, color = BrandColors.Steel) }
+            expanded.card.byline?.let { Text(it, style = PicoTheme.typography.labelMedium, color = BrandColors.Steel) }
         }
         Text(expanded.card.title, style = PicoTheme.typography.titleLarge, color = BrandColors.White)
 

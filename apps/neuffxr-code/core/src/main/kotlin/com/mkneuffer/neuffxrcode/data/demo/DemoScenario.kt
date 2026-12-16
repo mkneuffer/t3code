@@ -1,9 +1,17 @@
 package com.mkneuffer.neuffxrcode.data.demo
 
-/** The fictional project demo mode shows. Nothing here names a real product, person or service. */
+/**
+ * The fictional work demo mode shows: two small projects in plain words, so what each agent is
+ * doing and why it stopped is clear without knowing the code. Nothing here names a real product,
+ * person or service.
+ */
 object DemoScenario {
     const val PROJECT_ID = "demo-project"
-    const val PROJECT_TITLE = "garden-planner"
+    const val PROJECT_TITLE = "Garden Planner app"
+    const val SHOP_PROJECT_ID = "demo-project-shop"
+    const val SHOP_PROJECT_TITLE = "Seed Shop website"
+
+    val PROJECTS = listOf(PROJECT_ID to PROJECT_TITLE, SHOP_PROJECT_ID to SHOP_PROJECT_TITLE)
 
     const val APPROVAL = "demo-approval"
     const val QUESTION = "demo-question"
@@ -15,6 +23,15 @@ object DemoScenario {
     const val QUESTION_REQUEST = "demo-request-question"
     const val QUESTION_ID = "date-format"
 
+    const val APPROVAL_TITLE = "Add a planting calendar"
+    const val RUNNING_TITLE = "Make plant search faster"
+    const val DONE_TITLE = "Design a raised bed in 3D"
+    const val QUESTION_TITLE = "Show delivery dates at checkout"
+    const val FAILED_TITLE = "Fix the order export"
+
+    fun projectOf(threadId: String): String =
+        if (threadId == QUESTION || threadId == FAILED) SHOP_PROJECT_ID else PROJECT_ID
+
     const val AGENT_A = "Agent A"
     const val AGENT_B = "Agent B"
 
@@ -24,19 +41,21 @@ object DemoScenario {
         "Year-Month-Day" to "2027-03-14",
     )
 
-    const val APPROVAL_PROMPT = "Run the database migration 0007_add_planting_calendar?"
-    const val APPROVAL_REASON = "It adds one table for the planting calendar. Existing rows are not changed."
-    const val APPROVED_REPLY = "The migration ran. The planting calendar table is in place and all 48 tests pass."
+    const val APPROVAL_PROMPT = "May I add a new table to the app's database for the planting calendar?"
+    const val APPROVAL_REASON = "I stopped to ask because it changes the database. It only adds one table; nothing that is already there is changed or removed."
+    const val APPROVED_REPLY = "Done. The planting calendar is in the app and all 48 checks pass."
     const val DECLINED_REPLY = "Understood. I left the database as it was and paused the calendar work."
 
-    const val QUESTION_TEXT = "Which date format should the planting calendar use?"
-    fun answeredReply(answer: String) = "Thanks. The calendar now shows dates as $answer."
+    const val QUESTION_TEXT = "How should delivery dates look at checkout?"
+    fun answeredReply(answer: String) = "Thanks. Checkout now shows delivery dates as $answer."
 
     const val FAILED_TEXT =
-        "I could not finish. 2 of 48 tests still fail in the export tests: the column order of the " +
-            "exported file changes between runs. I stopped before changing the export format."
+        "I could not finish. The order export still puts its columns in a different order each time, " +
+            "and 2 of 48 checks fail because of it. I stopped before changing the file format, since " +
+            "that would affect anyone who already uses the export."
 
-    const val DONE_TEXT = "The release bundle is built and all 48 tests pass. I also added a 3D preview of the new raised bed."
+    const val DONE_TEXT = "The raised bed is modelled in 3D and added to the app's preview. Open this thread and press " +
+        "View in room to see it at full size."
 
     const val REPLY_TEXT = "Got it. I will pick that up now and report back when it is done."
 

@@ -29,6 +29,9 @@ import java.time.Instant
  * A scripted server that lives inside the app. It answers the same frames a real server does,
  * so demo mode runs the real client code with no network, account or key.
  */
+/** A part of the demo that a staged start holds back. */
+enum class DemoCue { Question, Failed }
+
 class DemoServer(
     private val scope: CoroutineScope,
     private val clock: () -> Instant = Instant::now,
@@ -36,6 +39,11 @@ class DemoServer(
     private val stepMillis: Long = 900,
     /** Writes live replies when there is one; the scripted lines are used when it has nothing. */
     private val replier: DemoReplier? = null,
+    /**
+     * Staged, the demo opens small (one approval, one agent working, one result) and the rest
+     * arrives on [cue], so a guided tour can show each thing happening. Unstaged, all of it is there.
+     */
+    private val staged: Boolean = false,
 ) : RpcTransport {
     private val outbox = Channel<String>(Channel.UNLIMITED)
     private val inbox = Channel<suspend () -> Unit>(Channel.UNLIMITED)
@@ -50,12 +58,40 @@ class DemoServer(
     private var counter = 0
     private var started = false
 
+    /** Bumped by [restart]; timers from before it do nothing. */
+    @Volatile private var generation = 0
+
     override val incoming: Flow<String> = outbox.receiveAsFlow()
 
     init {
-        seed()
+        seed(if (staged) OPENING else EVERYTHING, fresh = false)
         // One worker owns all state, so frames and timers never interleave.
         scope.launch { for (action in inbox) action() }
+    }
+
+    /** Brings in a part of the demo that a staged start left out, after [afterSteps]. Safe to repeat. */
+    fun cue(cue: DemoCue, afterSteps: Int = 0) = later(afterSteps) {
+        val id = when (cue) {
+            DemoCue.Question -> DemoScenario.QUESTION
+            DemoCue.Failed -> DemoScenario.FAILED
+        }
+        if (id !in threads) {
+            seed(setOf(id), fresh = true)
+            updateShell(id) {}
+        }
+    }
+
+    /** Back to the opening state, for running the tour again. Every open list and thread is told. */
+    fun restart() {
+        inbox.trySend {
+            generation += 1
+            threads.clear(); requests.clear(); messages.clear(); turnItems.clear()
+            seed(if (staged) OPENING else EVERYTHING, fresh = false)
+            sequence += 1
+            shellSubscribers.forEach { chunk(it, shellSnapshot()) }
+            threadSubscribers.forEach { (id, threadId) -> threadSnapshot(threadId)?.let { chunk(id, it) } }
+            if (started) streamRunningThread()
+        }
     }
 
     override suspend fun send(text: String) {
@@ -77,21 +113,7 @@ class DemoServer(
         when (tag) {
             RpcAgentServer.SUBSCRIBE_SHELL -> {
                 shellSubscribers += id
-                chunk(id, buildJsonObject {
-                    put("kind", "snapshot")
-                    putJsonObject("snapshot") {
-                        put("schemaVersion", 2)
-                        put("snapshotSequence", sequence)
-                        putJsonArray("threads") { threads.values.forEach { add(it) } }
-                        putJsonArray("archivedThreads") {}
-                        putJsonArray("projects") {
-                            add(buildJsonObject {
-                                put("id", DemoScenario.PROJECT_ID)
-                                put("title", DemoScenario.PROJECT_TITLE)
-                            })
-                        }
-                    }
-                }, buildJsonObject { put("kind", "synchronized") })
+                chunk(id, shellSnapshot(), buildJsonObject { put("kind", "synchronized") })
                 if (!started) {
                     started = true
                     streamRunningThread()
@@ -99,20 +121,10 @@ class DemoServer(
             }
             RpcAgentServer.SUBSCRIBE_THREAD -> {
                 val threadId = payload.text("threadId")
-                val thread = threads[threadId]
-                if (threadId == null || thread == null) return fail(id, "OrchestrationV2GetThreadProjectionError", "Thread not found")
+                val snapshot = threadId?.let(::threadSnapshot)
+                if (threadId == null || snapshot == null) return fail(id, "OrchestrationV2GetThreadProjectionError", "Thread not found")
                 threadSubscribers[id] = threadId
-                chunk(id, buildJsonObject {
-                    put("kind", "snapshot")
-                    put("snapshotSequence", sequence)
-                    putJsonObject("projection") {
-                        put("thread", thread)
-                        putJsonArray("runs") {}
-                        putJsonArray("runtimeRequests") { requests[threadId]?.values?.forEach { add(it) } }
-                        putJsonArray("messages") { messages[threadId]?.values?.forEach { add(it) } }
-                        putJsonArray("turnItems") { turnItems[threadId]?.values?.forEach { add(it) } }
-                    }
-                }, buildJsonObject { put("kind", "synchronized") })
+                chunk(id, snapshot, buildJsonObject { put("kind", "synchronized") })
             }
             RpcAgentServer.DISPATCH_COMMAND -> {
                 val threadId = payload.text("threadId")
@@ -134,6 +146,39 @@ class DemoServer(
                 exit(id, buildJsonObject { put("sequence", sequence) })
             }
             else -> fail(id, "DemoUnsupported", "Not available in demo mode")
+        }
+    }
+
+    private fun shellSnapshot() = buildJsonObject {
+        put("kind", "snapshot")
+        putJsonObject("snapshot") {
+            put("schemaVersion", 2)
+            put("snapshotSequence", sequence)
+            putJsonArray("threads") { threads.values.forEach { add(it) } }
+            putJsonArray("archivedThreads") {}
+            putJsonArray("projects") {
+                DemoScenario.PROJECTS.forEach { (id, title) ->
+                    add(buildJsonObject {
+                        put("id", id)
+                        put("title", title)
+                    })
+                }
+            }
+        }
+    }
+
+    private fun threadSnapshot(threadId: String): JsonObject? {
+        val thread = threads[threadId] ?: return null
+        return buildJsonObject {
+            put("kind", "snapshot")
+            put("snapshotSequence", sequence)
+            putJsonObject("projection") {
+                put("thread", thread)
+                putJsonArray("runs") {}
+                putJsonArray("runtimeRequests") { requests[threadId]?.values?.forEach { add(it) } }
+                putJsonArray("messages") { messages[threadId]?.values?.forEach { add(it) } }
+                putJsonArray("turnItems") { turnItems[threadId]?.values?.forEach { add(it) } }
+            }
         }
     }
 
@@ -179,6 +224,7 @@ class DemoServer(
             put("latestRunId", nextId("run"))
             put("latestRunCompletedAt", JsonNull)
         }
+        val mine = generation
         scope.launch {
             val live = async {
                 replier?.let { withTimeoutOrNull(LIVE_REPLY_TIMEOUT_MILLIS) { runCatching { it.reply(ask) }.getOrNull() } }
@@ -186,12 +232,13 @@ class DemoServer(
             // The agent is seen working for a moment either way.
             delay(stepMillis * 2)
             val text = live.await() ?: scripted
-            inbox.send { finish(threadId, nextId("message"), text) }
+            inbox.send { if (mine == generation) finish(threadId, nextId("message"), text) }
         }
     }
 
     private fun streamRunningThread() {
         val messageId = nextId("message")
+        val mine = generation
         scope.launch {
             var text = ""
             for ((index, piece) in DemoScenario.STREAM.withIndex()) {
@@ -199,10 +246,10 @@ class DemoServer(
                 delay(if (index == 0) stepMillis else stepMillis * DemoScenario.STREAM_PACE)
                 text += piece
                 val soFar = text
-                inbox.send { putMessage(DemoScenario.RUNNING, messageId, "assistant", soFar, true) }
+                inbox.send { if (mine == generation) putMessage(DemoScenario.RUNNING, messageId, "assistant", soFar, true) }
             }
             delay(stepMillis)
-            inbox.send { finish(DemoScenario.RUNNING, messageId, text) }
+            inbox.send { if (mine == generation) finish(DemoScenario.RUNNING, messageId, text) }
         }
     }
 
@@ -221,9 +268,10 @@ class DemoServer(
     }
 
     private fun later(steps: Int, action: suspend () -> Unit) {
+        val mine = generation
         scope.launch {
             delay(stepMillis * steps)
-            inbox.send(action)
+            inbox.send { if (mine == generation) action() }
         }
     }
 
@@ -313,14 +361,15 @@ class DemoServer(
 
     // --- the scripted starting state ---
 
-    private fun seed() {
+    /** Adds the threads in [ids]. [fresh] ones have only just happened; the rest are a few minutes old. */
+    private fun seed(ids: Set<String>, fresh: Boolean) {
         val start = clock()
-        fun ago(minutes: Long) = start.minusSeconds(minutes * 60).toString()
+        fun ago(minutes: Long) = start.minusSeconds((if (fresh) 0 else minutes) * 60).toString()
 
         fun thread(id: String, title: String, agent: String, status: String, minutesAgo: Long, more: JsonObjectBuilder.() -> Unit = {}) {
             threads[id] = buildJsonObject {
                 put("id", id)
-                put("projectId", DemoScenario.PROJECT_ID)
+                put("projectId", DemoScenario.projectOf(id))
                 put("title", title)
                 put("providerInstanceId", agent)
                 putJsonObject("modelSelection") {
@@ -388,66 +437,76 @@ class DemoServer(
             messages.getOrPut(threadId, ::LinkedHashMap)[id] = message(threadId, id, "assistant", text, false)
         }
 
-        thread(DemoScenario.APPROVAL, "Add planting calendar", DemoScenario.AGENT_A, "waiting", 2) {
-            pending(DemoScenario.APPROVAL_REQUEST, "command", 2)
-        }
-        request(DemoScenario.APPROVAL, DemoScenario.APPROVAL_REQUEST, "command", 2)
-        item(DemoScenario.APPROVAL, "approval_request") {
-            put("requestId", DemoScenario.APPROVAL_REQUEST)
-            put("requestKind", "command")
-            put("prompt", DemoScenario.APPROVAL_PROMPT)
-            put("reason", DemoScenario.APPROVAL_REASON)
+        if (DemoScenario.APPROVAL in ids) {
+            thread(DemoScenario.APPROVAL, DemoScenario.APPROVAL_TITLE, DemoScenario.AGENT_A, "waiting", 2) {
+                pending(DemoScenario.APPROVAL_REQUEST, "command", 2)
+            }
+            request(DemoScenario.APPROVAL, DemoScenario.APPROVAL_REQUEST, "command", 2)
+            item(DemoScenario.APPROVAL, "approval_request") {
+                put("requestId", DemoScenario.APPROVAL_REQUEST)
+                put("requestKind", "command")
+                put("prompt", DemoScenario.APPROVAL_PROMPT)
+                put("reason", DemoScenario.APPROVAL_REASON)
+            }
         }
 
-        thread(DemoScenario.QUESTION, "Choose a date format", DemoScenario.AGENT_B, "waiting", 5) {
-            pending(DemoScenario.QUESTION_REQUEST, "user_input", 5)
-        }
-        request(DemoScenario.QUESTION, DemoScenario.QUESTION_REQUEST, "user_input", 5)
-        item(DemoScenario.QUESTION, "user_input_request") {
-            put("requestId", DemoScenario.QUESTION_REQUEST)
-            putJsonArray("questions") {
-                add(buildJsonObject {
-                    put("id", DemoScenario.QUESTION_ID)
-                    put("header", "Date format")
-                    put("question", DemoScenario.QUESTION_TEXT)
-                    putJsonArray("options") {
-                        DemoScenario.DATE_FORMATS.forEach { (label, example) ->
-                            add(buildJsonObject {
-                                put("label", label)
-                                put("description", example)
-                            })
+        if (DemoScenario.QUESTION in ids) {
+            thread(DemoScenario.QUESTION, DemoScenario.QUESTION_TITLE, DemoScenario.AGENT_B, "waiting", 5) {
+                pending(DemoScenario.QUESTION_REQUEST, "user_input", 5)
+            }
+            request(DemoScenario.QUESTION, DemoScenario.QUESTION_REQUEST, "user_input", 5)
+            item(DemoScenario.QUESTION, "user_input_request") {
+                put("requestId", DemoScenario.QUESTION_REQUEST)
+                putJsonArray("questions") {
+                    add(buildJsonObject {
+                        put("id", DemoScenario.QUESTION_ID)
+                        put("header", "Date format")
+                        put("question", DemoScenario.QUESTION_TEXT)
+                        putJsonArray("options") {
+                            DemoScenario.DATE_FORMATS.forEach { (label, example) ->
+                                add(buildJsonObject {
+                                    put("label", label)
+                                    put("description", example)
+                                })
+                            }
                         }
-                    }
-                })
+                    })
+                }
             }
         }
 
-        thread(DemoScenario.FAILED, "Fix flaky export test", DemoScenario.AGENT_A, "failed", 8) {
-            put("latestRunCompletedAt", ago(8))
-            lastMessage("${DemoScenario.FAILED}-message", DemoScenario.FAILED_TEXT, 8)
-        }
-        said(DemoScenario.FAILED, DemoScenario.FAILED_TEXT)
-
-        thread(DemoScenario.DONE, "Build release bundle", DemoScenario.AGENT_B, "completed", 12) {
-            put("latestRunCompletedAt", ago(12))
-            lastMessage("${DemoScenario.DONE}-message", DemoScenario.DONE_TEXT, 12)
-        }
-        item(DemoScenario.DONE, "command_execution") {
-            put("input", DemoScenario.DONE_COMMAND)
-            put("output", DemoScenario.DONE_COMMAND_OUTPUT)
-            put("exitCode", 0)
-        }
-        DemoScenario.DONE_CHANGES.forEach { change ->
-            item(DemoScenario.DONE, "file_change") {
-                put("fileName", change.name)
-                put("additions", change.additions)
-                put("deletions", change.deletions)
-                put("diffStr", change.diff)
+        if (DemoScenario.FAILED in ids) {
+            thread(DemoScenario.FAILED, DemoScenario.FAILED_TITLE, DemoScenario.AGENT_A, "failed", 8) {
+                put("latestRunCompletedAt", ago(8))
+                lastMessage("${DemoScenario.FAILED}-message", DemoScenario.FAILED_TEXT, 8)
             }
+            said(DemoScenario.FAILED, DemoScenario.FAILED_TEXT)
         }
-        said(DemoScenario.DONE, DemoScenario.DONE_TEXT)
 
-        thread(DemoScenario.RUNNING, "Speed up plant search", DemoScenario.AGENT_A, "running", 0)
+        if (DemoScenario.DONE in ids) {
+            thread(DemoScenario.DONE, DemoScenario.DONE_TITLE, DemoScenario.AGENT_B, "completed", 12) {
+                put("latestRunCompletedAt", ago(12))
+                lastMessage("${DemoScenario.DONE}-message", DemoScenario.DONE_TEXT, 12)
+            }
+            item(DemoScenario.DONE, "command_execution") {
+                put("input", DemoScenario.DONE_COMMAND)
+                put("output", DemoScenario.DONE_COMMAND_OUTPUT)
+                put("exitCode", 0)
+            }
+            DemoScenario.DONE_CHANGES.forEach { change ->
+                item(DemoScenario.DONE, "file_change") {
+                    put("fileName", change.name)
+                    put("additions", change.additions)
+                    put("deletions", change.deletions)
+                    put("diffStr", change.diff)
+                }
+            }
+            said(DemoScenario.DONE, DemoScenario.DONE_TEXT)
+        }
+
+        if (DemoScenario.RUNNING in ids) {
+            thread(DemoScenario.RUNNING, DemoScenario.RUNNING_TITLE, DemoScenario.AGENT_A, "running", 0)
+        }
     }
 
     private fun message(threadId: String, id: String, role: String, text: String, streaming: Boolean) = buildJsonObject {
@@ -464,6 +523,9 @@ class DemoServer(
     private companion object {
         /** Past this, the scripted line is said instead, so a slow network never stalls the demo. */
         const val LIVE_REPLY_TIMEOUT_MILLIS = 15_000L
+
+        val OPENING = setOf(DemoScenario.APPROVAL, DemoScenario.DONE, DemoScenario.RUNNING)
+        val EVERYTHING = OPENING + DemoScenario.QUESTION + DemoScenario.FAILED
     }
 
     private fun nextId(kind: String): String = "demo-$kind-${++counter}"

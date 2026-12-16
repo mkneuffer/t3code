@@ -1,0 +1,100 @@
+package com.mkneuffer.neuffxrcode.ui.tour
+
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.mkneuffer.neuffxrcode.R
+import com.mkneuffer.neuffxrcode.domain.usecase.TourEvent
+import com.mkneuffer.neuffxrcode.domain.usecase.TourState
+import com.mkneuffer.neuffxrcode.domain.usecase.TourStep
+import com.mkneuffer.neuffxrcode.ui.attention.components.AppButton
+import com.mkneuffer.neuffxrcode.ui.attention.components.ButtonKind
+import com.mkneuffer.neuffxrcode.ui.theme.BrandColors
+import com.mkneuffer.neuffxrcode.ui.theme.Motion
+import com.mkneuffer.neuffxrcode.ui.theme.PillShape
+import com.mkneuffer.neuffxrcode.ui.theme.plate
+import com.pico.spatial.ui.design.PicoTheme
+import com.pico.spatial.ui.design.Text
+
+/**
+ * The guided demo's one line of direction: what to do now and why it matters. [compact] is for
+ * the HUD, where it must stay small. Each step swaps in with the app's usual short transition.
+ */
+@Composable
+fun TourStrip(tour: TourState, onEvent: (TourEvent) -> Unit, modifier: Modifier = Modifier, compact: Boolean = false) {
+    val shown = tour.step ?: return
+    AnimatedContent(targetState = shown, transitionSpec = { Motion.swap() }, label = "tour", modifier = modifier) { step ->
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .plate(RoundedCornerShape(if (compact) 18.dp else 22.dp))
+                .padding(horizontal = if (compact) 14.dp else 22.dp, vertical = if (compact) 12.dp else 16.dp),
+            verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 6.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    text = if (step == TourStep.Finished) stringResource(R.string.tour_label)
+                    else stringResource(R.string.tour_progress, step.ordinal + 1, tour.total),
+                    style = PicoTheme.typography.labelMedium,
+                    color = BrandColors.Ink,
+                    modifier = Modifier.background(BrandColors.White, PillShape).padding(horizontal = 10.dp, vertical = 3.dp),
+                )
+                Text(
+                    stringResource(title(step)),
+                    style = if (compact) PicoTheme.typography.titleMedium else PicoTheme.typography.titleLarge,
+                    color = BrandColors.White,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            Text(stringResource(body(step)), style = PicoTheme.typography.bodyMedium, color = BrandColors.Body)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Spacer(Modifier.weight(1f))
+                if (step == TourStep.Finished) {
+                    AppButton(stringResource(R.string.tour_restart), { onEvent(TourEvent.Restart) }, kind = ButtonKind.Quiet)
+                    AppButton(stringResource(R.string.tour_done), { onEvent(TourEvent.End) }, kind = ButtonKind.Primary)
+                } else {
+                    AppButton(stringResource(R.string.tour_end), { onEvent(TourEvent.End) }, kind = ButtonKind.Quiet)
+                    // Opening the app is the only way on from that step, so there is nothing to skip to.
+                    if (step != TourStep.OpenApp) {
+                        AppButton(stringResource(R.string.tour_skip), { onEvent(TourEvent.Skip) }, kind = ButtonKind.Quiet)
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun title(step: TourStep): Int = when (step) {
+    TourStep.OpenCard -> R.string.tour_open_card_title
+    TourStep.Approve -> R.string.tour_approve_title
+    TourStep.StartHud -> R.string.tour_start_hud_title
+    TourStep.HudQuiet -> R.string.tour_hud_quiet_title
+    TourStep.HudAnswer -> R.string.tour_hud_answer_title
+    TourStep.OpenApp -> R.string.tour_open_app_title
+    TourStep.OpenThread -> R.string.tour_open_thread_title
+    TourStep.ViewInRoom -> R.string.tour_view_title
+    TourStep.Finished -> R.string.tour_finished_title
+}
+
+private fun body(step: TourStep): Int = when (step) {
+    TourStep.OpenCard -> R.string.tour_open_card_body
+    TourStep.Approve -> R.string.tour_approve_body
+    TourStep.StartHud -> R.string.tour_start_hud_body
+    TourStep.HudQuiet -> R.string.tour_hud_quiet_body
+    TourStep.HudAnswer -> R.string.tour_hud_answer_body
+    TourStep.OpenApp -> R.string.tour_open_app_body
+    TourStep.OpenThread -> R.string.tour_open_thread_body
+    TourStep.ViewInRoom -> R.string.tour_view_body
+    TourStep.Finished -> R.string.tour_finished_body
+}
