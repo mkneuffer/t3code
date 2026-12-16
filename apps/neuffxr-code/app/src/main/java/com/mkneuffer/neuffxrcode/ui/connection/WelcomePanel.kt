@@ -61,8 +61,9 @@ fun WelcomeContent(
     onTryDemo: () -> Unit,
 ) {
     var step by rememberSaveable { mutableStateOf(WelcomeStep.Intro) }
-    // A link handed to the app from outside goes straight to the screen that uses it.
-    LaunchedEffect(state.code.isNotEmpty()) { if (state.code.isNotEmpty()) step = WelcomeStep.Connect }
+    // A link handed to the app from outside goes straight to the screen that uses it. The guide
+    // has its own code field, so a code typed there must not pull the user out of it.
+    LaunchedEffect(state.code.isNotEmpty()) { if (state.code.isNotEmpty() && step != WelcomeStep.Guide) step = WelcomeStep.Connect }
 
     AnimatedContent(
         targetState = step,
@@ -79,7 +80,8 @@ fun WelcomeContent(
                 onBack = { step = WelcomeStep.Intro },
             )
             WelcomeStep.Guide -> ConnectGuide(
-                onDone = { step = WelcomeStep.Connect },
+                state,
+                actions,
                 onSkip = { step = WelcomeStep.Connect },
                 onBack = { step = WelcomeStep.Choose },
             )

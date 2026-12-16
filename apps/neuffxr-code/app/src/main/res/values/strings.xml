@@ -142,7 +142,6 @@
     <string name="guide_step">Step %1$d of %2$d</string>
     <string name="guide_skip">Skip to address and code</string>
     <string name="guide_next">Next</string>
-    <string name="guide_done">Enter address and code</string>
     <string name="guide_show">Show me how</string>
     <string name="guide_start_body">NeuffXR Code connects to T3 Code, the open-source coding app that runs on your computer. Open it there. If you do not have it yet, get it from t3.codes on your computer, add a project and an agent, then come back.</string>
     <string name="guide_mock_t3">T3 Code</string>

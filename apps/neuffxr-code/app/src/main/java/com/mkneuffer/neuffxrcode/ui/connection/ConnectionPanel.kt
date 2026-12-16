@@ -96,32 +96,9 @@ private fun PairForm(state: ConnectionUiState, actions: PairActions) {
 /** Address and code, with Paste and Connect; shared by the Server tab and the first-launch welcome. */
 @Composable
 internal fun PairFields(state: ConnectionUiState, actions: PairActions) {
-    val clipboard = LocalClipboardManager.current
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Field(
-            label = stringResource(R.string.server_address),
-            hint = stringResource(R.string.server_address_hint),
-            value = state.address,
-            onChange = actions.onAddress,
-            enabled = !state.pairing,
-            options = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next, autoCorrectEnabled = false),
-            modifier = Modifier.weight(3f),
-        )
-        Field(
-            label = stringResource(R.string.server_code),
-            hint = stringResource(R.string.server_code_hint),
-            value = state.code,
-            onChange = actions.onCode,
-            enabled = !state.pairing,
-            options = KeyboardOptions(
-                capitalization = KeyboardCapitalization.Characters,
-                keyboardType = KeyboardType.Ascii,
-                imeAction = ImeAction.Go,
-                autoCorrectEnabled = false,
-            ),
-            onGo = actions.onConnect,
-            modifier = Modifier.weight(2f),
-        )
+        AddressField(state, actions, Modifier.weight(3f))
+        CodeField(state, actions, Modifier.weight(2f))
     }
     state.problem?.let {
         Text(problemText(it), style = PicoTheme.typography.bodyMedium, color = BrandColors.Failed)
@@ -133,14 +110,52 @@ internal fun PairFields(state: ConnectionUiState, actions: PairActions) {
             kind = ButtonKind.Primary,
             enabled = !state.pairing && state.address.isNotBlank(),
         )
-        // The fallback: a whole pairing link from the clipboard fills both fields.
-        AppButton(
-            text = stringResource(R.string.server_paste),
-            onClick = { clipboard.getText()?.text?.let(actions.onPaste) },
-            kind = ButtonKind.Quiet,
-            enabled = !state.pairing,
-        )
+        PasteLink(state, actions)
     }
+}
+
+@Composable
+internal fun AddressField(state: ConnectionUiState, actions: PairActions, modifier: Modifier = Modifier) {
+    Field(
+        label = stringResource(R.string.server_address),
+        hint = stringResource(R.string.server_address_hint),
+        value = state.address,
+        onChange = actions.onAddress,
+        enabled = !state.pairing,
+        options = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next, autoCorrectEnabled = false),
+        modifier = modifier,
+    )
+}
+
+@Composable
+internal fun CodeField(state: ConnectionUiState, actions: PairActions, modifier: Modifier = Modifier, onGo: (() -> Unit)? = actions.onConnect) {
+    Field(
+        label = stringResource(R.string.server_code),
+        hint = stringResource(R.string.server_code_hint),
+        value = state.code,
+        onChange = actions.onCode,
+        enabled = !state.pairing,
+        options = KeyboardOptions(
+            capitalization = KeyboardCapitalization.Characters,
+            keyboardType = KeyboardType.Ascii,
+            imeAction = if (onGo != null) ImeAction.Go else ImeAction.Done,
+            autoCorrectEnabled = false,
+        ),
+        onGo = onGo,
+        modifier = modifier,
+    )
+}
+
+/** The fallback: a whole pairing link from the clipboard fills both fields. */
+@Composable
+internal fun PasteLink(state: ConnectionUiState, actions: PairActions) {
+    val clipboard = LocalClipboardManager.current
+    AppButton(
+        text = stringResource(R.string.server_paste),
+        onClick = { clipboard.getText()?.text?.let(actions.onPaste) },
+        kind = ButtonKind.Quiet,
+        enabled = !state.pairing,
+    )
 }
 
 /** What the pairing fields can do. */

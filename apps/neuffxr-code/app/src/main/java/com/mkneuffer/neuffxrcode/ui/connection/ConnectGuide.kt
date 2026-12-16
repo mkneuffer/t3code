@@ -65,9 +65,11 @@ private const val SAMPLE_CODE = "K7M2Q9XR4TBN"
 /**
  * Pairing, shown one step at a time. Each step is a small drawn picture of what to do on the
  * computer, played slowly in a loop until the user moves on. Nothing here is a recording.
+ * The address and code are typed on the steps that show them and land in the shared pairing
+ * state, so the last step, the Connect screen and the Server tab all show the same values.
  */
 @Composable
-internal fun ConnectGuide(onDone: () -> Unit, onSkip: () -> Unit, onBack: () -> Unit) {
+internal fun ConnectGuide(state: ConnectionUiState, actions: PairActions, onSkip: () -> Unit, onBack: () -> Unit) {
     var index by rememberSaveable { mutableIntStateOf(0) }
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
@@ -92,17 +94,19 @@ internal fun ConnectGuide(onDone: () -> Unit, onSkip: () -> Unit, onBack: () -> 
             modifier = Modifier.riseIn(1).fillMaxWidth(),
         ) { shown ->
             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                Box(
-                    modifier = Modifier.fillMaxWidth().height(230.dp).plate(RoundedCornerShape(24.dp)).padding(24.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    val beat = rememberBeat()
-                    when (shown) {
-                        0 -> StartOnComputer(beat)
-                        1 -> OpenSettings(beat)
-                        2 -> NetworkAccess(beat)
-                        3 -> CreateLink(beat)
-                        else -> EnterOnHeadset(beat)
+                // The last step has the real fields, so a drawing of them would only repeat them.
+                if (shown < STEPS - 1) {
+                    Box(
+                        modifier = Modifier.fillMaxWidth().height(230.dp).plate(RoundedCornerShape(24.dp)).padding(24.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        val beat = rememberBeat()
+                        when (shown) {
+                            0 -> StartOnComputer(beat)
+                            1 -> OpenSettings(beat)
+                            2 -> NetworkAccess(beat)
+                            else -> CreateLink(beat)
+                        }
                     }
                 }
                 Text(
@@ -118,8 +122,14 @@ internal fun ConnectGuide(onDone: () -> Unit, onSkip: () -> Unit, onBack: () -> 
                     style = PicoTheme.typography.bodyMedium,
                     color = BrandColors.Body,
                 )
-                if (shown == 0) {
-                    Text(stringResource(R.string.about_unofficial), style = PicoTheme.typography.labelMedium, color = BrandColors.Steel)
+                when (shown) {
+                    0 -> Text(stringResource(R.string.about_unofficial), style = PicoTheme.typography.labelMedium, color = BrandColors.Steel)
+                    2 -> AddressField(state, actions, Modifier.fillMaxWidth())
+                    3 -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Bottom) {
+                        CodeField(state, actions, Modifier.weight(1f), onGo = null)
+                        PasteLink(state, actions)
+                    }
+                    STEPS - 1 -> PairFields(state, actions)
                 }
             }
         }
@@ -140,11 +150,10 @@ internal fun ConnectGuide(onDone: () -> Unit, onSkip: () -> Unit, onBack: () -> 
                     Box(Modifier.size(8.dp).background(color, CircleShape))
                 }
             }
-            AppButton(
-                stringResource(if (index == STEPS - 1) R.string.guide_done else R.string.guide_next),
-                onClick = { if (index == STEPS - 1) onDone() else index += 1 },
-                kind = ButtonKind.Primary,
-            )
+            // The last step connects from its own fields, so Next stops there.
+            if (index < STEPS - 1) {
+                AppButton(stringResource(R.string.guide_next), onClick = { index += 1 }, kind = ButtonKind.Primary)
+            }
         }
     }
 }
@@ -263,24 +272,6 @@ private fun CreateLink(beat: Int) {
     }
 }
 
-/** Step 4: the two values typed into this app, then Connect. */
-@Composable
-private fun EnterOnHeadset(beat: Int) {
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            MockField(stringResource(R.string.server_address), SAMPLE_ADDRESS, filled = beat >= 1, modifier = Modifier.weight(3f))
-            MockField(stringResource(R.string.server_code), SAMPLE_CODE, filled = beat >= 2, modifier = Modifier.weight(2f))
-        }
-        Spot(on = beat >= 3) {
-            Text(
-                stringResource(R.string.server_connect),
-                style = PicoTheme.typography.labelMedium,
-                color = BrandColors.Ink,
-                modifier = Modifier.background(BrandColors.White, PillShape).padding(horizontal = 18.dp, vertical = 9.dp),
-            )
-        }
-    }
-}
 
 @Composable
 private fun MockRow(
