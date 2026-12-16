@@ -162,8 +162,9 @@ class DemoServer(
         val messageId = nextId("message")
         scope.launch {
             var text = ""
-            for (piece in DemoScenario.STREAM) {
-                delay(stepMillis)
+            for ((index, piece) in DemoScenario.STREAM.withIndex()) {
+                // Slow enough that the thread is still busy while the rest of the demo is shown.
+                delay(if (index == 0) stepMillis else stepMillis * DemoScenario.STREAM_PACE)
                 text += piece
                 val soFar = text
                 inbox.send { putMessage(DemoScenario.RUNNING, messageId, "assistant", soFar, true) }

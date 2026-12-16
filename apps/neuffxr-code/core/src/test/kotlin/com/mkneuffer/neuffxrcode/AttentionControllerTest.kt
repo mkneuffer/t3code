@@ -105,15 +105,22 @@ class AttentionControllerTest {
         assertEquals(DemoScenario.QUESTION, controller.state.value.expanded?.card?.threadId)
 
         controller.back()
-        advanceTimeBy(2_500)
-        // Put away by hand: it does not come back, and the approved thread's result is news.
-        assertEquals(DemoScenario.APPROVAL, controller.state.value.expanded?.card?.threadId)
-        assertEquals(CardDetail.Result(DemoScenario.APPROVED_REPLY, failed = false), controller.state.value.expanded?.detail)
+        advanceTimeBy(120_000)
+        // Put away by hand, it does not come back. Results, like the approved thread's reply and
+        // the stream that finished meanwhile, are status rows and never open themselves.
+        assertNull(controller.state.value.expanded)
+        assertEquals(1, controller.state.value.model.askingCount)
+    }
 
-        controller.dismiss()
-        advanceTimeBy(60_000)
-        // The streaming thread finished meanwhile, which is news too; the question stays put away.
-        assertEquals(DemoScenario.RUNNING, controller.state.value.expanded?.card?.threadId)
+    @Test
+    fun theStatusListKeepsBusyThreadsAheadOfResults() = runTest {
+        val model = controller().state.value.model
+        assertEquals(
+            listOf(DemoScenario.APPROVAL, DemoScenario.QUESTION, DemoScenario.RUNNING, DemoScenario.FAILED, DemoScenario.DONE),
+            model.statusRows().map { it.threadId },
+        )
+        assertEquals(0, model.statusMoreCount())
+        assertEquals(2, model.askingCount)
     }
 
     @Test
@@ -123,7 +130,7 @@ class AttentionControllerTest {
         controller.expand(DemoScenario.RUNNING)
         advanceTimeBy(1_500)
         assertEquals(CardDetail.Progress(DemoScenario.STREAM[0].trim()), controller.state.value.expanded?.detail)
-        advanceTimeBy(60_000)
+        advanceTimeBy(120_000)
         // It finished while open: the same card now shows the result.
         assertEquals(CardTone.Done, controller.state.value.expanded?.card?.tone)
     }

@@ -40,6 +40,9 @@ object DemoScenario {
 
     const val REPLY_TEXT = "Got it. I will pick that up now and report back when it is done."
 
+    /** Steps between two pieces of [STREAM]. */
+    const val STREAM_PACE = 8L
+
     val STREAM = listOf(
         "Reading the plant search module. ",
         "It filters the whole plant list on every keystroke, ",

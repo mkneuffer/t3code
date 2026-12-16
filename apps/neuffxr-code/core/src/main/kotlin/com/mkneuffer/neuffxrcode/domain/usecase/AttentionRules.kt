@@ -4,7 +4,12 @@ import com.mkneuffer.neuffxrcode.domain.model.ThreadShell
 import java.time.Instant
 
 /** [Working] is a status, not a call for attention: it never makes a card in the queue. */
-enum class CardTone { Approval, Question, Failed, Done, Working }
+enum class CardTone {
+    Approval, Question, Failed, Done, Working;
+
+    /** The thread is stopped until the user answers. */
+    val asks: Boolean get() = this == Approval || this == Question
+}
 
 data class AttentionCard(val threadId: String, val title: String, val agent: String?, val tone: CardTone)
 
@@ -15,7 +20,21 @@ data class AttentionModel(
     val workingCount: Int = 0,
     /** Threads that are busy and need nothing, for a passive status list. */
     val working: List<AttentionCard> = emptyList(),
-)
+    /** Threads waiting on an approval or an answer, shown or not. */
+    val askingCount: Int = 0,
+) {
+    /**
+     * Rows for a passive status list: what asks first, then what is busy, then results, so a busy
+     * thread is never pushed out by finished ones.
+     */
+    fun statusRows(max: Int = AttentionRules.MAX_CARDS + 1): List<AttentionCard> {
+        val (asking, results) = cards.partition { it.tone.asks }
+        return (asking + working + results).take(max)
+    }
+
+    fun statusMoreCount(max: Int = AttentionRules.MAX_CARDS + 1): Int =
+        maxOf(0, cards.size + moreCount + working.size - max)
+}
 
 /** Which threads ask for the user, in what order. The same list the server's own clients show. */
 object AttentionRules {
@@ -38,7 +57,7 @@ object AttentionRules {
             }
         }
         cards.sortBy { it.tone.ordinal }
-        return AttentionModel(cards.take(MAX_CARDS), maxOf(0, cards.size - MAX_CARDS), working.size, working)
+        return AttentionModel(cards.take(MAX_CARDS), maxOf(0, cards.size - MAX_CARDS), working.size, working, cards.count { it.tone.asks })
     }
 
     fun tone(thread: ThreadShell): CardTone? {

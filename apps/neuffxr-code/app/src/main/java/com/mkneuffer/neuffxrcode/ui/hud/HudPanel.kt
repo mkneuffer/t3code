@@ -55,7 +55,6 @@ private const val FADE_OUT_MS = 90
 fun HudPanel(state: AttentionUiState, onEvent: (Event) -> Unit, onOpenApp: () -> Unit) {
     var hidden by remember { mutableStateOf(false) }
     val model = state.attention.model
-    val waiting = model.cards.size + model.moreCount
     // The closing card keeps drawing its last content while it fades out.
     val lastOpen = remember { arrayOfNulls<ExpandedCard>(1) }
     state.attention.expanded?.let { lastOpen[0] = it }
@@ -72,17 +71,26 @@ fun HudPanel(state: AttentionUiState, onEvent: (Event) -> Unit, onOpenApp: () ->
     ) { target ->
         when (target) {
             HIDDEN -> Button(onClick = { hidden = false }) {
-                Text(pluralStringResource(R.plurals.hud_show, waiting, waiting))
+                val asking = model.askingCount
+                Text(
+                    when {
+                        asking > 0 -> pluralStringResource(R.plurals.hud_show, asking, asking)
+                        model.workingCount > 0 ->
+                            pluralStringResource(R.plurals.agents_working, model.workingCount, model.workingCount)
+                        else -> stringResource(R.string.hud_all_clear)
+                    },
+                )
             }
             null -> HudShell {
-                val rows = model.cards + model.working
+                val rows = model.statusRows()
+                val more = model.statusMoreCount()
                 if (rows.isEmpty()) {
                     Text(stringResource(R.string.hud_all_clear), style = PicoTheme.typography.bodyMedium, color = BrandColors.Steel)
                 }
                 rows.forEach { row -> StatusLine(row, onClick = { onEvent(Event.Expand(row.threadId)) }) }
-                if (model.moreCount > 0) {
+                if (more > 0) {
                     Text(
-                        pluralStringResource(R.plurals.more_cards, model.moreCount, model.moreCount),
+                        pluralStringResource(R.plurals.more_cards, more, more),
                         style = PicoTheme.typography.bodyMedium,
                         color = BrandColors.Steel,
                     )

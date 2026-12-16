@@ -146,10 +146,10 @@ class DemoServerTest {
         assertTrue(first.streaming)
         assertEquals(DemoScenario.STREAM[0], first.text)
 
-        advanceTimeBy(3_000)
+        advanceTimeBy(9_000)
         assertTrue(detail.value!!.messages.single().text.length > first.text.length)
 
-        advanceTimeBy(60_000)
+        advanceTimeBy(120_000)
         val last = detail.value!!.messages.single()
         assertEquals(DemoScenario.STREAM.joinToString(""), last.text)
         assertEquals(false, last.streaming)
