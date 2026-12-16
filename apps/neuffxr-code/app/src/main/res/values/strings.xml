@@ -73,7 +73,7 @@
     <string name="model_failed">This model could not be loaded.</string>
     <string name="tab_server">Server</string>
     <string name="server_demo_title">You are in demo mode</string>
-    <string name="server_demo_body">Everything here is a fictional example project inside the app. To use your own agents: on your computer open Settings, Sharing &amp; access, turn on Network access and press Create link. Enter the address shown there, and the 12 characters at the end of the link as the code.</string>
+    <string name="server_demo_body">Everything here is a fictional example project inside the app. To use your own agents: on your computer open Settings, then Sharing &amp; access. Switch on Network access (the app restarts once) and type the address shown under Version. Then press Create link and type the 12 characters after token= as the code. Keep this headset on the same Wi-Fi.</string>
     <string name="server_address">Address</string>
     <string name="server_address_hint">192.168.1.20:3773</string>
     <string name="server_code">Code</string>
@@ -101,10 +101,10 @@
     <string name="welcome_connect_title">Connect your computer</string>
     <string name="welcome_connect_body">The full experience: your own projects and agents, live in your room. It pairs with a short code, the same way the phone app does.</string>
     <string name="welcome_connect_button">Connect my computer</string>
-    <string name="welcome_step_open">On your computer, open your coding app\'s Settings, then Sharing &amp; access.</string>
-    <string name="welcome_step_network">Turn on Network access. The address under Version changes to one like 192.168.1.20:3773. Enter it as Address.</string>
-    <string name="welcome_step_link">Press Create link. The link ends with 12 characters after token=. Enter those as Code.</string>
-    <string name="welcome_step_connect">Press Connect. This headset stays paired until you choose Back to demo.</string>
+    <string name="welcome_step_open">On your computer, open your coding app and go to Settings, then Sharing &amp; access.</string>
+    <string name="welcome_step_network">Switch on Network access and confirm. The app restarts once. Under Version you now see an address like 192.168.1.20:3773. Type it in Address below.</string>
+    <string name="welcome_step_link">Press Create link. Type the 12 characters after token= in Code below. A code works once, for a few minutes.</string>
+    <string name="welcome_step_connect">Press Connect. Keep this headset on the same Wi-Fi as your computer.</string>
     <string name="welcome_demo_title">Try the demo</string>
     <string name="welcome_demo_body">No setup. A fictional project with two agents to approve, answer and talk to.</string>
     <string name="welcome_demo_live">Their replies are written live by an AI model through this app\'s reply service.</string>
