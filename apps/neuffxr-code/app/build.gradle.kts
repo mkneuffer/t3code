@@ -25,6 +25,8 @@ android {
         versionCode = 1
         versionName = "0.1.0"
         ndk { abiFilters.add("arm64-v8a") }
+        // The demo's reply relay (see relay/README.md). An address, not a secret. Empty = scripted replies only.
+        resValue("string", "relay_url", (project.findProperty("relayUrl") as String?).orEmpty())
     }
 
     signingConfigs {

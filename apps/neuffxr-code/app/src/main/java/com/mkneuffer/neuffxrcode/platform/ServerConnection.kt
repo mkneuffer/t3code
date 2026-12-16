@@ -2,7 +2,9 @@ package com.mkneuffer.neuffxrcode.platform
 
 import android.content.Context
 import android.content.pm.ApplicationInfo
+import com.mkneuffer.neuffxrcode.R
 import com.mkneuffer.neuffxrcode.data.demo.DemoScenario
+import com.mkneuffer.neuffxrcode.data.demo.RelayReplier
 import com.mkneuffer.neuffxrcode.data.demo.DemoServer
 import com.mkneuffer.neuffxrcode.data.live.ConnectionManager
 import com.mkneuffer.neuffxrcode.data.live.ConnectionState
@@ -23,13 +25,30 @@ class ServerConnection(context: Context) {
     // A debug build may pair over plain http, for a test server on the build machine.
     private val debuggable = (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
 
+    private val settings = context.getSharedPreferences("demo", Context.MODE_PRIVATE)
+    private val _liveReplies = MutableStateFlow(settings.getBoolean(LIVE_REPLIES, true))
+
+    // Demo agents answer through the reply relay when the build names one; the relay holds the model key.
+    private val replier = RelayReplier(OkHttpPoster(), context.getString(R.string.relay_url)) { _liveReplies.value }
+
+    /** Whether this build can ask the relay at all. */
+    val liveRepliesAvailable: Boolean get() = replier.isConfigured
+
+    /** The user's choice: demo agents answer live, or only with their scripted lines. */
+    val liveReplies: StateFlow<Boolean> = _liveReplies
+
+    fun setLiveReplies(on: Boolean) {
+        settings.edit().putBoolean(LIVE_REPLIES, on).apply()
+        _liveReplies.value = on
+    }
+
     private val manager = ConnectionManager(
         scope = scope,
         auth = LiveAuth(OkHttpPoster(), allowInsecure = debuggable),
         sockets = OkHttpSockets(),
         store = KeystoreCredentialStore(context),
-        // The scripted server inside the app. It uses no network, account or key.
-        demo = RpcAgentServer(RpcClient(DemoServer(scope), scope)),
+        // The scripted server inside the app. It needs no network, account or key.
+        demo = RpcAgentServer(RpcClient(DemoServer(scope, replier = replier), scope)),
     )
 
     val server: AgentServer = manager.server
@@ -56,4 +75,8 @@ class ServerConnection(context: Context) {
         } else {
             null
         }
+
+    private companion object {
+        const val LIVE_REPLIES = "liveReplies"
+    }
 }

@@ -73,7 +73,7 @@
     <string name="model_failed">This model could not be loaded.</string>
     <string name="tab_server">Server</string>
     <string name="server_demo_title">You are in demo mode</string>
-    <string name="server_demo_body">Everything here is a scripted example inside the app. To use your own agents, create a pairing link on your server and paste it here.</string>
+    <string name="server_demo_body">Everything here is a fictional example project inside the app. To use your own agents, create a pairing link on your server and paste it here.</string>
     <string name="server_link_hint">https://your-server/pair#token=…</string>
     <string name="server_paste">Paste</string>
     <string name="server_connect">Connect</string>
@@ -88,4 +88,8 @@
     <string name="server_problem_refused">The server did not accept this link. Links work once and expire; create a new one.</string>
     <string name="server_problem_unreachable">The server could not be reached from this headset.</string>
     <string name="server_problem_unexpected">The server answered in a way this app does not understand.</string>
+    <string name="live_replies_title">Live agent replies</string>
+    <string name="live_replies_on">On</string>
+    <string name="live_replies_off">Off</string>
+    <string name="live_replies_body">When on, the demo agents write their answers with an AI model instead of fixed lines. What you say to a demo agent, and that fictional thread, are sent to this app\'s reply service to write the answer. Nothing else leaves the headset, and with no network the fixed lines are used.</string>
 </resources>

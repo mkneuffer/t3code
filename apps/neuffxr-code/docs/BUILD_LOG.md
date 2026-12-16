@@ -166,3 +166,11 @@ Tests: `core` has 45 unit tests; the pairing tests use a scripted HTTP answerer 
 Commands in the cloud session: `gradle -p <scratch settings> :core:test` after each change (the cloud session cannot build the Android app).
 
 Models: Claude Fable 5.2 in the cloud session; Claude Opus 5.5 in the PC session (per its commit trailers).
+
+## Live demo replies (2026-12-16)
+
+Directed by Matthew: "I will also have a demo mode if its not connected to your PC where itll be connected to claude API, haiku". The agent pointed out that a key inside a public APK can be extracted and that the brief said never to bundle or request one, and asked where the key should live. Matthew chose "Small relay you host".
+
+Built by the agent: `relay/`, a Cloudflare Worker (TypeScript, official Anthropic SDK, model `claude-haiku-5-5`, low effort) with a fixed prompt, per-address and global rate limits and a daily cap; in `core`, a `DemoReplier` the demo server asks before falling back to its scripted line after 15 seconds or any failure; in the app, a switch and a plain statement of what is sent on the Server tab. Also this round: formatted replies (headings, lists, code, tables) from a small Markdown reader in `core`.
+
+Tests: `core` has 52 unit tests. The Worker type-checks; it has not been deployed or called, because that needs Matthew's Cloudflare account and API key, which the agent does not handle.

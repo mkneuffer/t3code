@@ -32,7 +32,8 @@ Recording rules for this video: PICO emulator footage only; no AI-generated foot
 | Rule | Where it is met | State |
 | --- | --- | --- |
 | App runs on the official PICO emulator | Demo mode, README "Install on the PICO emulator" | Seen on emulator 6.3.1 |
-| Demo needs no account, key or network | Bundled scripted server | Seen |
+| Demo needs no account or key, and works with no network | Bundled scripted server; live replies fall back to scripted lines | Seen for scripted; live replies not yet run |
+| Frontier model inside the spatial experience | Demo agents answer through the reply relay with Claude Haiku 5.5; in live mode the user's own agents | Written; relay not yet deployed |
 | License shown in the app | About tab shows the NOTICE file packaged at build time | Seen |
 | Unofficial notice | Top of README, NOTICE, About | Done |
 | No third-party brands, ads, real people or copyrighted media | Demo content is fictional ("Agent A", "Agent B", "garden-planner"); original branding in `branding/` | Check again on the final APK |

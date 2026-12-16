@@ -36,18 +36,15 @@ object LiveNetwork {
 }
 
 class OkHttpPoster(private val client: OkHttpClient = LiveNetwork.client) : HttpPoster {
-    override suspend fun post(url: String, headers: Map<String, String>, form: String?): HttpReply =
+    override suspend fun post(url: String, headers: Map<String, String>, body: String?): HttpReply =
         withContext(Dispatchers.IO) {
-            val body = form?.toRequestBody(FORM) ?: ByteArray(0).toRequestBody(null)
-            val request = Request.Builder().url(url).post(body).apply {
+            val type = headers.entries.firstOrNull { it.key.equals("content-type", ignoreCase = true) }?.value
+            val content = body?.toRequestBody(type?.toMediaType()) ?: ByteArray(0).toRequestBody(null)
+            val request = Request.Builder().url(url).post(content).apply {
                 headers.forEach { (name, value) -> if (!name.equals("content-type", ignoreCase = true)) header(name, value) }
             }.build()
             client.newCall(request).execute().use { HttpReply(it.code, it.body?.string().orEmpty()) }
         }
-
-    private companion object {
-        val FORM = "application/x-www-form-urlencoded".toMediaType()
-    }
 }
 
 class OkHttpSockets(private val client: OkHttpClient = LiveNetwork.client) : SocketOpener {

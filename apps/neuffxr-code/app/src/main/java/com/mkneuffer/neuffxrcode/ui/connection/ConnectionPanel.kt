@@ -40,7 +40,7 @@ import com.pico.spatial.ui.design.Text
 fun ConnectionPanel() {
     val viewModel: ConnectionViewModel = viewModel(factory = ConnectionViewModel.Factory)
     val state by viewModel.state.collectAsStateWithLifecycle()
-    ConnectionContent(state, viewModel::onLinkChange, viewModel::connect, viewModel::useDemo)
+    ConnectionContent(state, viewModel::onLinkChange, viewModel::connect, viewModel::useDemo, viewModel::setLiveReplies)
 }
 
 @Composable
@@ -49,13 +49,17 @@ fun ConnectionContent(
     onLinkChange: (String) -> Unit,
     onConnect: () -> Unit,
     onUseDemo: () -> Unit,
+    onLiveReplies: (Boolean) -> Unit,
 ) {
     Column(
         modifier = Modifier.verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         when (val connection = state.connection) {
-            ConnectionState.Demo -> PairForm(state, onLinkChange, onConnect)
+            ConnectionState.Demo -> {
+                PairForm(state, onLinkChange, onConnect)
+                state.liveReplies?.let { LiveReplies(it, onLiveReplies) }
+            }
             is ConnectionState.Connecting -> Paired(stringResource(R.string.server_connecting), connection.host, onUseDemo)
             is ConnectionState.Live -> Paired(stringResource(R.string.server_live), connection.host, onUseDemo)
             is ConnectionState.Reconnecting -> Paired(stringResource(R.string.server_reconnecting), connection.host, onUseDemo)
@@ -108,6 +112,30 @@ private fun PairForm(state: ConnectionUiState, onLinkChange: (String) -> Unit, o
         )
     }
     Text(stringResource(R.string.server_privacy), style = PicoTheme.typography.labelMedium, color = BrandColors.Steel)
+}
+
+/** The one place demo mode can use the network, with its switch and what it sends. */
+@Composable
+private fun LiveReplies(on: Boolean, onChange: (Boolean) -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxWidth().plate(RoundedCornerShape(18.dp)).padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(
+                stringResource(R.string.live_replies_title),
+                style = PicoTheme.typography.titleMedium,
+                color = BrandColors.White,
+                modifier = Modifier.weight(1f),
+            )
+            AppButton(
+                text = stringResource(if (on) R.string.live_replies_on else R.string.live_replies_off),
+                onClick = { onChange(!on) },
+                kind = if (on) ButtonKind.Primary else ButtonKind.Secondary,
+            )
+        }
+        Text(stringResource(R.string.live_replies_body), style = PicoTheme.typography.labelMedium, color = BrandColors.Steel)
+    }
 }
 
 @Composable

@@ -8,10 +8,13 @@ import kotlinx.serialization.json.doubleOrNull
 import java.io.IOException
 import java.time.Instant
 
-/** The two HTTP calls pairing needs. The app backs it with a real client; tests with a script. */
-interface HttpPoster {
-    /** POSTs [form] (or an empty body) and returns the answer. Throws [IOException] when the server cannot be reached. */
-    suspend fun post(url: String, headers: Map<String, String>, form: String? = null): HttpReply
+/** The HTTP calls pairing and the demo reply relay need. The app backs it with a real client; tests with a script. */
+fun interface HttpPoster {
+    /**
+     * POSTs [body] (or an empty body) and returns the answer. The body's type is the
+     * `content-type` in [headers]. Throws [IOException] when the server cannot be reached.
+     */
+    suspend fun post(url: String, headers: Map<String, String>, body: String?): HttpReply
 }
 
 data class HttpReply(val status: Int, val body: String)

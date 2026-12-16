@@ -24,6 +24,8 @@ data class ConnectionUiState(
     val link: String = "",
     val pairing: Boolean = false,
     val problem: PairProblem? = null,
+    /** Null when this build has no reply relay, so there is nothing to switch. */
+    val liveReplies: Boolean? = null,
 )
 
 class ConnectionViewModel(private val connection: ServerConnection) : ViewModel() {
@@ -31,8 +33,8 @@ class ConnectionViewModel(private val connection: ServerConnection) : ViewModel(
 
     private val form = MutableStateFlow(Form())
 
-    val state: StateFlow<ConnectionUiState> = combine(connection.state, form) { server, form ->
-        ConnectionUiState(server, form.link, form.pairing, form.problem)
+    val state: StateFlow<ConnectionUiState> = combine(connection.state, form, connection.liveReplies) { server, form, live ->
+        ConnectionUiState(server, form.link, form.pairing, form.problem, live.takeIf { connection.liveRepliesAvailable })
     }.stateIn(viewModelScope, SharingStarted.Eagerly, ConnectionUiState(connection.state.value))
 
     init {
@@ -64,6 +66,8 @@ class ConnectionViewModel(private val connection: ServerConnection) : ViewModel(
     }
 
     fun useDemo() = connection.useDemo()
+
+    fun setLiveReplies(on: Boolean) = connection.setLiveReplies(on)
 
     companion object {
         val Factory: ViewModelProvider.Factory = viewModelFactory {

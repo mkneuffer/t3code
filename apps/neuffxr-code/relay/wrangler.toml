@@ -1,0 +1,31 @@
+name = "neuffxr-code-relay"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+# Most replies the relay will write in one UTC day, for everyone together.
+DAILY_REPLY_CAP = "2000"
+
+# One headset (by address): 8 replies a minute.
+[[ratelimits]]
+name = "PER_DEVICE"
+namespace_id = "4101"
+
+  [ratelimits.simple]
+  limit = 8
+  period = 60
+
+# Everyone together: 60 replies a minute.
+[[ratelimits]]
+name = "EVERYONE"
+namespace_id = "4102"
+
+  [ratelimits.simple]
+  limit = 60
+  period = 60
+
+# Create with `npx wrangler kv namespace create USAGE` and paste the id it prints.
+[[kv_namespaces]]
+binding = "USAGE"
+id = "PASTE_KV_NAMESPACE_ID"

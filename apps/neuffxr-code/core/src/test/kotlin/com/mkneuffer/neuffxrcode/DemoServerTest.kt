@@ -1,6 +1,12 @@
 package com.mkneuffer.neuffxrcode
 
+import com.mkneuffer.neuffxrcode.data.demo.DemoReplier
 import com.mkneuffer.neuffxrcode.data.demo.DemoScenario
+import com.mkneuffer.neuffxrcode.data.demo.RelayReplier
+import com.mkneuffer.neuffxrcode.data.demo.ReplyEvent
+import com.mkneuffer.neuffxrcode.data.demo.ReplyRequest
+import com.mkneuffer.neuffxrcode.data.live.HttpPoster
+import com.mkneuffer.neuffxrcode.data.live.HttpReply
 import com.mkneuffer.neuffxrcode.data.demo.DemoServer
 import com.mkneuffer.neuffxrcode.data.protocol.RpcClient
 import com.mkneuffer.neuffxrcode.data.protocol.RpcException
@@ -47,9 +53,9 @@ class DemoServerTest {
         }
     }
 
-    private class Demo(scope: TestScope, start: Instant) {
+    private class Demo(scope: TestScope, start: Instant, replier: DemoReplier? = null) {
         val clock = { start.plusMillis(scope.testScheduler.currentTime) }
-        val transport = Sent(DemoServer(scope.backgroundScope, clock, stepMillis = 1_000))
+        val transport = Sent(DemoServer(scope.backgroundScope, clock, stepMillis = 1_000, replier = replier))
         val server = RpcAgentServer(RpcClient(transport, scope.backgroundScope), clock)
         val threads: StateFlow<List<ThreadShell>> = server.threads().stateIn(scope.backgroundScope, SharingStarted.Eagerly, emptyList())
         fun attention(): AttentionModel = AttentionRules.build(threads.value, clock())
@@ -231,5 +237,53 @@ class DemoServerTest {
         val demo = Demo(this, start)
         assertFailsWith<RpcException> { demo.server.thread("nope").first() }
         assertFailsWith<RpcException> { demo.server.markVisited("nope") }
+    }
+
+    @Test
+    fun aLiveReplyTakesTheScriptedLinesPlaceAndKnowsWhatWasAsked() = runTest {
+        val asked = mutableListOf<ReplyRequest>()
+        val demo = Demo(this, start, replier = { request -> asked += request; "I ran it and added two rows." })
+        runCurrent()
+        demo.server.respondToApproval(DemoScenario.APPROVAL, DemoScenario.APPROVAL_REQUEST, approve = true)
+        advanceTimeBy(3_000)
+        runCurrent()
+
+        assertEquals("I ran it and added two rows.", demo.shell(DemoScenario.APPROVAL).latestVisibleMessage?.text)
+        val request = asked.single()
+        assertEquals(ReplyEvent.Approved, request.event)
+        assertEquals("Agent A", request.agent)
+        assertTrue(DemoScenario.APPROVAL_PROMPT in request.history.last().text)
+    }
+
+    @Test
+    fun withNoLiveReplyTheDemoSaysItsScriptedLine() = runTest {
+        for (replier in listOf(DemoReplier { null }, DemoReplier { error("offline") }, DemoReplier { kotlinx.coroutines.awaitCancellation() })) {
+            val demo = Demo(this, start, replier)
+            runCurrent()
+            demo.server.respondToApproval(DemoScenario.APPROVAL, DemoScenario.APPROVAL_REQUEST, approve = false)
+            advanceTimeBy(20_000)
+            runCurrent()
+            assertEquals(DemoScenario.DECLINED_REPLY, demo.shell(DemoScenario.APPROVAL).latestVisibleMessage?.text)
+        }
+    }
+
+    @Test
+    fun theRelayGetsOnlyTheThreadAndTheUsersWordsAndStaysSilentWhenOffOrUnset() = runTest {
+        val posts = mutableListOf<Triple<String, Map<String, String>, String?>>()
+        val http = HttpPoster { url, headers, body -> posts += Triple(url, headers, body); HttpReply(200, """{"text":" Done. "}""") }
+        val request = ReplyRequest("Agent B", "Choose a date format", ReplyEvent.Answer, "2027-03-14", emptyList())
+
+        assertEquals(null, RelayReplier(http, relayUrl = "").reply(request))
+        assertEquals(null, RelayReplier(http, "https://relay.example", enabled = { false }).reply(request))
+        assertTrue(posts.isEmpty())
+
+        assertEquals("Done.", RelayReplier(http, "https://relay.example/").reply(request))
+        val (url, headers, body) = posts.single()
+        assertEquals("https://relay.example/reply", url)
+        assertEquals(setOf("content-type", "accept"), headers.keys)
+        assertEquals("""{"agent":"Agent B","thread":"Choose a date format","event":"answer","said":"2027-03-14","history":[]}""", body)
+
+        val refused = HttpPoster { _, _, _ -> HttpReply(429, """{"error":"slow_down"}""") }
+        assertEquals(null, RelayReplier(refused, "https://relay.example").reply(request))
     }
 }

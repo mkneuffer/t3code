@@ -9,7 +9,10 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -31,6 +34,8 @@ class DemoServer(
     private val clock: () -> Instant = Instant::now,
     /** Pause between streamed pieces of text and before an agent reacts. */
     private val stepMillis: Long = 900,
+    /** Writes live replies when there is one; the scripted lines are used when it has nothing. */
+    private val replier: DemoReplier? = null,
 ) : RpcTransport {
     private val outbox = Channel<String>(Channel.UNLIMITED)
     private val inbox = Channel<suspend () -> Unit>(Channel.UNLIMITED)
@@ -118,8 +123,11 @@ class DemoServer(
                     }
                     "thread.visit" -> updateShell(threadId) { put("lastVisitedAt", payload.text("visitedAt") ?: now()) }
                     "message.dispatch" -> {
-                        putMessage(threadId, payload.text("messageId") ?: nextId("message"), "user", payload.text("text").orEmpty(), false)
-                        agentReplies(threadId, DemoScenario.REPLY_TEXT)
+                        val said = payload.text("text").orEmpty()
+                        // Asked before the new message is stored, so the history does not repeat it.
+                        val ask = replyRequest(threadId, ReplyEvent.Message, said)
+                        putMessage(threadId, payload.text("messageId") ?: nextId("message"), "user", said, false)
+                        agentReplies(threadId, DemoScenario.REPLY_TEXT, ask)
                     }
                     else -> return fail(id, "OrchestrationV2DispatchCommandError", "Not available in demo mode")
                 }
@@ -135,27 +143,51 @@ class DemoServer(
         if (request.text("status") != "pending") return false
         putRequest(threadId, JsonObject(request + ("status" to JsonPrimitive("resolved"))))
         val answers = command["answers"] as? JsonObject
-        val reply = when {
-            answers != null -> {
-                val answer = (answers.values.firstOrNull() as? JsonPrimitive)?.content.orEmpty()
-                DemoScenario.answeredReply(DemoScenario.DATE_FORMATS.firstOrNull { it.first == answer }?.second ?: answer)
-            }
-            command.text("decision") in setOf("accept", "acceptForSession", "acceptAlways") -> DemoScenario.APPROVED_REPLY
-            else -> DemoScenario.DECLINED_REPLY
+        val answer = (answers?.values?.firstOrNull() as? JsonPrimitive)?.content.orEmpty()
+        val shown = DemoScenario.DATE_FORMATS.firstOrNull { it.first == answer }?.second ?: answer
+        val accepted = command.text("decision") in setOf("accept", "acceptForSession", "acceptAlways")
+        when {
+            answers != null -> agentReplies(threadId, DemoScenario.answeredReply(shown), replyRequest(threadId, ReplyEvent.Answer, shown))
+            accepted -> agentReplies(threadId, DemoScenario.APPROVED_REPLY, replyRequest(threadId, ReplyEvent.Approved, ""))
+            else -> agentReplies(threadId, DemoScenario.DECLINED_REPLY, replyRequest(threadId, ReplyEvent.Declined, ""))
         }
-        agentReplies(threadId, reply)
         return true
     }
 
-    /** The agent picks the thread back up, says [text], and finishes. */
-    private suspend fun agentReplies(threadId: String, text: String) {
+    private fun replyRequest(threadId: String, event: ReplyEvent, said: String): ReplyRequest {
+        val thread = threads.getValue(threadId)
+        // The approval or question the user is reacting to is part of what the agent said.
+        val asked = turnItems[threadId]?.values?.lastOrNull()?.let { item ->
+            val question = ((item["questions"] as? JsonArray)?.firstOrNull() as? JsonObject)?.text("question")
+            listOfNotNull(item.text("prompt"), item.text("reason"), question).joinToString(" ").takeIf { it.isNotBlank() }
+        }
+        val spoken = messages[threadId]?.values.orEmpty().map { ReplyTurn(it.text("role") == "user", it.text("text").orEmpty()) }
+        return ReplyRequest(
+            agent = thread.text("providerInstanceId") ?: "Agent",
+            thread = thread.text("title").orEmpty(),
+            event = event,
+            said = said,
+            history = spoken + listOfNotNull(asked?.let { ReplyTurn(false, it) }),
+        )
+    }
+
+    /** The agent picks the thread back up, says its reply, and finishes. */
+    private suspend fun agentReplies(threadId: String, scripted: String, ask: ReplyRequest) {
         updateShell(threadId) {
             put("pendingRuntimeRequest", JsonNull)
             put("status", "running")
             put("latestRunId", nextId("run"))
             put("latestRunCompletedAt", JsonNull)
         }
-        later(2) { finish(threadId, nextId("message"), text) }
+        scope.launch {
+            val live = async {
+                replier?.let { withTimeoutOrNull(LIVE_REPLY_TIMEOUT_MILLIS) { runCatching { it.reply(ask) }.getOrNull() } }
+            }
+            // The agent is seen working for a moment either way.
+            delay(stepMillis * 2)
+            val text = live.await() ?: scripted
+            inbox.send { finish(threadId, nextId("message"), text) }
+        }
     }
 
     private fun streamRunningThread() {
@@ -428,6 +460,11 @@ class DemoServer(
     }
 
     private fun now(): String = clock().toString()
+
+    private companion object {
+        /** Past this, the scripted line is said instead, so a slow network never stalls the demo. */
+        const val LIVE_REPLY_TIMEOUT_MILLIS = 15_000L
+    }
 
     private fun nextId(kind: String): String = "demo-$kind-${++counter}"
 }

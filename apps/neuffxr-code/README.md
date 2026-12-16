@@ -40,7 +40,9 @@ Voice replies are transcribed on the device. Audio never leaves the headset.
 
 ## Demo mode
 
-The app starts in demo mode. Nothing has to be set up, and nothing leaves the emulator: the app carries its own scripted server and uses no network, account or key.
+The app starts in demo mode. Nothing has to be set up: the app carries its own scripted server and needs no account or key.
+
+When the build names a reply relay (see [relay/README.md](relay/README.md)), the demo agents write their answers with a frontier model, Claude Haiku 5.5, instead of fixed lines: say anything to an agent and it answers in character. The model's key lives only on the relay, never in the app. What is sent is the fictional thread and what you said to it. The Server tab has the switch, and with it off, or with no network, the agents use their scripted lines and demo mode makes no network call.
 
 The demo is a fictional project, "garden-planner", with two fictional agents, "Agent A" and "Agent B", and five threads:
 
@@ -72,7 +74,7 @@ Live mode connects the app to your own server. It is not needed to judge the app
 What the app stores and sends:
 
 - The pairing link is used once, to sign this headset in. The server answers with an access token for this headset only, which is kept encrypted with a key in the device keystore.
-- The app never asks for, bundles, stores or forwards any API key, provider token or subscription login. Your agents and their credentials stay on your computer.
+- The app never asks for, bundles or stores any API key, provider token or subscription login. Your agents and their credentials stay on your computer.
 - Release builds accept `https` links only.
 - When the session ends on the server, the app returns to demo mode and you pair again.
 
@@ -92,6 +94,7 @@ Layout:
 
 - `core/`: plain Kotlin, no Android or PICO dependency. The protocol client, the attention rules, pairing and reconnect rules, and the scripted demo server that the tests also use.
 - `app/`: the PICO app. Windows, the HUD Stage, voice, the model viewer, storage and networking.
+- `relay/`: the optional Cloudflare Worker that writes live demo replies. It holds the model key; the app never does.
 - `branding/`: the mark, wordmark, icon and palette. See [docs/BRAND.md](docs/BRAND.md).
 - `docs/`: [build log](docs/BUILD_LOG.md), [plan](docs/PLAN.md), [submission notes](docs/SUBMISSION.md), screenshots.
 
