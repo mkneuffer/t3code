@@ -41,6 +41,8 @@ import androidx.compose.ui.unit.dp
 import com.mkneuffer.neuffxrcode.R
 import com.mkneuffer.neuffxrcode.domain.usecase.AttentionCard
 import com.mkneuffer.neuffxrcode.domain.usecase.ExpandedCard
+import com.mkneuffer.neuffxrcode.domain.usecase.TourEvent
+import com.mkneuffer.neuffxrcode.ui.tour.TourStrip
 import com.mkneuffer.neuffxrcode.ui.attention.AttentionUiState
 import com.mkneuffer.neuffxrcode.ui.attention.Event
 import com.mkneuffer.neuffxrcode.ui.attention.components.CardDetailPanel
@@ -55,7 +57,7 @@ private const val OPEN_MS = 220
 val HUD_FRAME_WIDTH = 420.dp
 
 /** The tallest the panel gets. A long reply scrolls inside HUD_BODY_MAX so the card still fits. */
-val HUD_FRAME_HEIGHT = 480.dp
+val HUD_FRAME_HEIGHT = 640.dp
 private val HUD_BODY_MAX = 200.dp
 private const val FADE_OUT_MS = 90
 
@@ -65,7 +67,7 @@ private const val FADE_OUT_MS = 90
  * any line can be opened by hand. Hidden, it is a single pill.
  */
 @Composable
-fun HudPanel(state: AttentionUiState, onEvent: (Event) -> Unit, onOpenApp: () -> Unit) {
+fun HudPanel(state: AttentionUiState, onEvent: (Event) -> Unit, onOpenApp: () -> Unit, onTour: (TourEvent) -> Unit = {}) {
     var hidden by remember { mutableStateOf(false) }
     val model = state.attention.model
     // The closing card keeps drawing its last content while it fades out.
@@ -74,6 +76,11 @@ fun HudPanel(state: AttentionUiState, onEvent: (Event) -> Unit, onOpenApp: () ->
     // Something asking for the user brings the HUD back from hidden.
     val openId = state.attention.expanded?.card?.threadId
 
+    Column(Modifier.width(HUD_FRAME_WIDTH), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    // The guided demo's line sits above the HUD and never covers it.
+    state.tour?.takeIf { it.step?.onHud == true }?.let { tour ->
+        Box(Modifier.shell(RoundedCornerShape(24.dp)).padding(6.dp)) { TourStrip(tour, onTour, compact = true) }
+    }
     AnimatedContent(
         targetState = if (hidden && openId == null) HIDDEN else openId,
         transitionSpec = {
@@ -119,6 +126,7 @@ fun HudPanel(state: AttentionUiState, onEvent: (Event) -> Unit, onOpenApp: () ->
                 }
             }
         }
+    }
     }
 }
 
@@ -175,14 +183,13 @@ private fun StatusLine(row: AttentionCard, onClick: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box(Modifier.size(8.dp).background(BrandColors.tone(row.tone), CircleShape))
-        Text(
-            text = row.title,
-            style = PicoTheme.typography.bodyMedium,
-            color = BrandColors.White,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
+        Column(Modifier.weight(1f)) {
+            Text(row.title, style = PicoTheme.typography.bodyMedium, color = BrandColors.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            // Which project it belongs to, so two similar tasks are never confused.
+            row.project?.let {
+                Text(it, style = PicoTheme.typography.labelMedium, color = BrandColors.Steel, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
         Text(toneLabel(row.tone), style = PicoTheme.typography.labelMedium, color = BrandColors.tone(row.tone))
     }
 }

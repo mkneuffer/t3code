@@ -33,6 +33,8 @@ data class ThreadShell(
     val snoozedAt: String? = null,
     val lastVisitedAt: String? = null,
     val deletedAt: String? = null,
+    /** Filled in by the app from the project list; the server sends only [projectId]. */
+    val projectTitle: String? = null,
 ) {
     /** Put away: archived, deleted or settled. Such a thread is in no list. */
     val isPutAway: Boolean get() = archivedAt != null || deletedAt != null || settledOverride == "settled"

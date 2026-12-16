@@ -107,7 +107,10 @@ fun ThreadScreen(threadId: String?, part: ThreadPart) {
                 onChanges = { navigator.openChanges(threadId) },
                 onOutput = { navigator.openOutput(threadId) },
                 modelUri = viewModel::modelUri,
-                onViewModel = { name, uri -> navigator.openModel(threadId, name, uri) },
+                onViewModel = { name, uri ->
+                    viewModel.onModelOpened()
+                    navigator.openModel(threadId, name, uri)
+                },
                 composer = composer,
                 actions = viewModel,
             )

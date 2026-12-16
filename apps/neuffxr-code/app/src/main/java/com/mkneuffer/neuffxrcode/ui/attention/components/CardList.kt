@@ -58,17 +58,31 @@ fun ThreadList(state: AttentionState, onEvent: (Event) -> Unit, onOpenThread: (S
         when {
             !state.loaded -> Notice(stringResource(R.string.loading))
             state.model.threads.isEmpty() -> Notice(stringResource(R.string.no_threads))
-            else -> state.model.threads.forEachIndexed { index, row ->
-                key(row.threadId) {
-                    val tone = row.tone
-                    Box(Modifier.riseIn(index)) {
-                        if (tone == null) {
-                            QuietRow(row.title, row.agent, onClick = { onOpenThread(row.threadId) })
-                        } else {
-                            CardRow(
-                                AttentionCard(row.threadId, row.title, row.agent, tone),
-                                onClick = { onEvent(Event.Expand(row.threadId)) },
-                            )
+            else -> {
+                // Grouped by project, in the order each project first appears, so what needs you stays on top.
+                val groups = state.model.threads.groupBy { it.project }
+                var index = 0
+                groups.forEach { (project, rows) ->
+                    if (project != null && groups.size > 1) {
+                        Text(
+                            project,
+                            style = PicoTheme.typography.labelMedium,
+                            color = BrandColors.Steel,
+                            modifier = Modifier.padding(start = 8.dp, top = 8.dp),
+                        )
+                    }
+                    rows.forEach { row ->
+                        key(row.threadId) {
+                            val tone = row.tone
+                            // Under a project heading the row need not repeat the project.
+                            val byline = if (groups.size > 1) row.agent else row.byline
+                            Box(Modifier.riseIn(index++)) {
+                                if (tone == null) {
+                                    QuietRow(row.title, byline, onClick = { onOpenThread(row.threadId) })
+                                } else {
+                                    ThreadRowShell(tone, row.title, byline, onClick = { onEvent(Event.Expand(row.threadId)) })
+                                }
+                            }
                         }
                     }
                 }
@@ -90,7 +104,7 @@ private fun Notice(text: String) {
 @Composable
 fun CardRow(card: AttentionCard, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Box(modifier) {
-        ThreadRowShell(card.tone, card.title, card.agent, onClick)
+        ThreadRowShell(card.tone, card.title, card.byline, onClick)
     }
 }
 

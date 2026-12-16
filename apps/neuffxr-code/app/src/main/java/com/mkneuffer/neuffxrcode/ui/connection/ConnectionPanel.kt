@@ -44,7 +44,7 @@ fun ConnectionPanel() {
     val viewModel: ConnectionViewModel = viewModel(factory = ConnectionViewModel.Factory)
     val state by viewModel.state.collectAsStateWithLifecycle()
     val actions = remember(viewModel) { PairActions(viewModel::onAddressChange, viewModel::onCodeChange, viewModel::paste, viewModel::connect) }
-    ConnectionContent(state, actions, viewModel::useDemo, viewModel::setLiveReplies)
+    ConnectionContent(state, actions, viewModel::useDemo, viewModel::setLiveReplies, viewModel::restartTour)
 }
 
 @Composable
@@ -53,6 +53,7 @@ fun ConnectionContent(
     actions: PairActions,
     onUseDemo: () -> Unit,
     onLiveReplies: (Boolean) -> Unit,
+    onRestartTour: () -> Unit = {},
 ) {
     // Demo and paired swap in place; a change of status while paired only changes the words.
     AnimatedContent(
@@ -66,6 +67,15 @@ fun ConnectionContent(
                 demo -> {
                     PairForm(state, actions)
                     state.liveReplies?.let { LiveReplies(it, onLiveReplies) }
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(
+                            stringResource(R.string.tour_restart_note),
+                            style = PicoTheme.typography.bodyMedium,
+                            color = BrandColors.Steel,
+                            modifier = Modifier.weight(1f),
+                        )
+                        AppButton(stringResource(R.string.tour_restart), onRestartTour)
+                    }
                 }
                 connection is ConnectionState.Connecting -> Paired(stringResource(R.string.server_connecting), connection.host, onUseDemo)
                 connection is ConnectionState.Live -> Paired(stringResource(R.string.server_live), connection.host, onUseDemo)

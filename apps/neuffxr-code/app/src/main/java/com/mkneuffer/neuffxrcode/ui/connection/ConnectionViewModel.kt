@@ -10,6 +10,7 @@ import com.mkneuffer.neuffxrcode.data.live.ConnectionState
 import com.mkneuffer.neuffxrcode.data.live.PairProblem
 import com.mkneuffer.neuffxrcode.data.live.PairingFailed
 import com.mkneuffer.neuffxrcode.data.protocol.PairingTarget
+import com.mkneuffer.neuffxrcode.domain.usecase.TourEvent
 import com.mkneuffer.neuffxrcode.platform.ServerConnection
 import com.mkneuffer.neuffxrcode.platform.SpatialApplication
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -97,6 +98,9 @@ class ConnectionViewModel(private val connection: ServerConnection) : ViewModel(
     fun tryDemo() = connection.setWelcomed()
 
     fun setLiveReplies(on: Boolean) = connection.setLiveReplies(on)
+
+    /** Puts the demo back to its opening and starts the guided tour again. */
+    fun restartTour() = connection.tourEvent(TourEvent.Restart)
 
     companion object {
         val Factory: ViewModelProvider.Factory = viewModelFactory {

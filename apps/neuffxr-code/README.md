@@ -44,17 +44,17 @@ The app starts in demo mode. Nothing has to be set up: the app carries its own s
 
 When the build names a reply relay (see [relay/README.md](relay/README.md)), the demo agents write their answers with a frontier model, Claude Haiku 5.5, instead of fixed lines: say anything to an agent and it answers in character. The model's key lives only on the relay, never in the app. What is sent is the fictional thread and what you said to it. The Server tab has the switch, and with it off, or with no network, the agents use their scripted lines and demo mode makes no network call.
 
-The demo is a fictional project, "garden-planner", with two fictional agents, "Agent A" and "Agent B", and five threads:
+The demo is fictional: two small projects, "Garden Planner app" and "Seed Shop website", worked on by two agents, "Agent A" and "Agent B". It opens with a guided tour, a strip at the top that says what to try next and moves on when you do it (Skip step and End tour are always there):
 
-| Thread state | What to try |
-| --- | --- |
-| Needs approval | Open the card and choose Approve or Deny. The agent carries on and reports back. |
-| Question with three choices | Pick a choice, or press Speak and say your own answer. |
-| Failed | Read what went wrong; Speak sends a follow-up message. |
-| Done, with file changes | Open the thread, then "changed files" for the diff, Output for the command output, and View in room for the 3D model. |
-| Working | Watch its text arrive in the thread window or as a status line in the HUD. |
+| Step | What you do | What it shows |
+| --- | --- | --- |
+| 1, 2 | Open the card of the agent that stopped, then Approve or Deny | Answering an agent from the Workspace |
+| 3 | Press **Start HUD** | The windows step away; a small status stays in the corner of your view over passthrough |
+| 4, 5 | Wait a few seconds; a second agent asks a question and its card opens by itself. Pick a choice or press Speak | An agent reaching you while you do something else |
+| 6 | Press Open app | Back to the Workspace |
+| 7, 8 | In Threads, open "Design a raised bed in 3D", then press View in room | A thread in its own window, and the model the agent made, in the room |
 
-Then press **Start HUD**. The windows step away and the status panel appears over passthrough. Wait a few seconds after answering one thread and the next thread that needs you opens by itself.
+After the tour the whole demo is there to explore: a failed thread to follow up on, file changes and command output, and an agent whose text is still arriving. The Server tab has **Restart tour**.
 
 In the emulator, the hand-tracking simulation (eye and hand taps) operates every control. A mouse works too.
 

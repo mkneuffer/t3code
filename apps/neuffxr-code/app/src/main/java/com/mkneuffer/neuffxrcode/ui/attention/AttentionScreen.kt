@@ -29,7 +29,9 @@ import com.mkneuffer.neuffxrcode.ui.connection.ConnectionPanel
 import com.mkneuffer.neuffxrcode.ui.connection.WelcomePanel
 import com.mkneuffer.neuffxrcode.ui.hud.HUD_STAGE
 import com.mkneuffer.neuffxrcode.ui.theme.Motion
+import com.mkneuffer.neuffxrcode.domain.usecase.TourEvent
 import com.mkneuffer.neuffxrcode.ui.theme.ScrollArea
+import com.mkneuffer.neuffxrcode.ui.tour.TourStrip
 import com.mkneuffer.neuffxrcode.ui.theme.riseIn
 import com.mkneuffer.neuffxrcode.ui.theme.shell
 import com.mkneuffer.neuffxrcode.ui.thread.closeThreadWindows
@@ -50,6 +52,7 @@ fun AttentionScreen() {
     AttentionContent(
         state = state,
         onEvent = viewModel::onEvent,
+        onTour = viewModel::onTour,
         onStartHud = {
             // The HUD takes over with nothing else in view: thread windows close, the Workspace steps away.
             navigator.closeThreadWindows()
@@ -63,6 +66,7 @@ fun AttentionScreen() {
 fun AttentionContent(
     state: AttentionUiState,
     onEvent: (Event) -> Unit,
+    onTour: (TourEvent) -> Unit,
     onStartHud: () -> Unit,
     onOpenThread: (String) -> Unit,
 ) {
@@ -83,6 +87,8 @@ fun AttentionContent(
                 verticalArrangement = Arrangement.spacedBy(20.dp),
             ) {
                 Box(Modifier.riseIn(0)) { AttentionHeader(state, onStartHud) }
+                // The guided demo says what to try next, above everything it points at.
+                state.tour?.takeIf { it.step?.onHud == false }?.let { TourStrip(it, onTour, Modifier.riseIn(1)) }
                 var tab by rememberSaveable { mutableStateOf(WorkspaceTab.NeedsYou) }
                 Box(Modifier.riseIn(1)) {
                     WorkspaceTabs(tab, state.attention.model.askingCount) { selected ->

@@ -174,3 +174,24 @@ Directed by Matthew: "I will also have a demo mode if its not connected to your 
 Built by the agent: `relay/`, first as a Cloudflare Worker and then, at Matthew's request ("could a page work?" ... "ok do it. get it on my personal cloudflare account. Ill then go in and set the API KEy"), as a Cloudflare Pages project with a server-side function (TypeScript, official Anthropic SDK, model `claude-haiku-5-5`, low effort) with a fixed prompt and daily caps per address and overall; in `core`, a `DemoReplier` the demo server asks before falling back to its scripted line after 15 seconds or any failure; in the app, a switch and a plain statement of what is sent on the Server tab. Also this round: formatted replies (headings, lists, code, tables) from a small Markdown reader in `core`.
 
 Tests: `core` has 52 unit tests. The Worker type-checks; it has not been deployed or called, because that needs Matthew's Cloudflare account and API key, which the agent does not handle.
+
+## Answering from threads, scrolling, guided demo (2026-12-16 afternoon)
+
+Directed by Matthew, after pairing the emulator app with his own server:
+
+- "In the app itself, i need to be able to scroll menus easilt"
+- "Connected to my comuter is doesnt show my current thrad, and shows threads that should be settled"
+- "whys in hud mode it says it needs the full thread to answer? but then I open the full thread and there is not an otpion to input or answer?"
+- "Demo mode has to be better. Its a bit open-ended right now and hard to udnerstadn teh benfit of the HUD and spatial interface. Need a better strucutred demo mode. and stuff. And the projects need to be easier to understand and stuff"
+- "The first step of the connection tutorial needs to explain it connects to T3."
+
+Built by the agent:
+
+- Thread windows can answer: a pending approval, every question of a request (single choice, several choices, typed) and a reply box. The agent read the server's contracts to find that all questions of one request are answered in a single command, with a list for multi-select. Cards take up to six choices.
+- Thread list: threads the user has settled are left out, newest activity first; each row and card names its project and the Threads tab groups by project.
+- Lists have a rail with page arrows and a thumb.
+- Guided demo: the bundled demo server can start small and bring in the rest on cue, and can be put back to its opening. A tour in `core` (a pure step function plus a small runner) follows what the user does: answer an approval, start the HUD, answer a question that arrives there, come back, open a thread, view the model in the room. Demo content was rewritten in plain words across two fictional projects.
+
+Tests: `core` has 59 unit tests, run in the cloud session after each change. The app side of this round was written in the cloud session, which cannot build Android, and compiled and checked on the emulator by the PC session afterwards.
+
+A correction the agent made to itself: while matching the tutorial pictures to the real settings page, the PC session recorded short loops of Matthew's own settings page and began to place them in the tutorial. Matthew had chosen drawn pictures and said "none of my real info should be used", so the cloud session stopped it before anything was committed; the tutorial stays drawn, with made-up values.

@@ -5,12 +5,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Alignment
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.mkneuffer.neuffxrcode.domain.usecase.TourEvent
 import com.mkneuffer.neuffxrcode.ui.attention.AttentionViewModel
 import com.mkneuffer.neuffxrcode.ui.attention.WORKSPACE_WINDOW
 import com.pico.spatial.core.ecs.AnchorComponent
@@ -44,6 +46,11 @@ fun HudScreen() {
     // Two modes, never side by side: the Workspace steps away once the Stage is up. Called from here
     // because openStage can return before the Stage counts as open, and minimizing needs an open Stage.
     LaunchedEffect(navigator) { navigator.minimizeWindowContainer(WORKSPACE_WINDOW) }
+    // The guided demo follows the user in and out of the HUD.
+    DisposableEffect(viewModel) {
+        viewModel.onTour(TourEvent.HudOpened)
+        onDispose { viewModel.onTour(TourEvent.HudClosed) }
+    }
 
     SpatialView(
         modifier = Modifier.fillMaxSize(),
@@ -55,6 +62,7 @@ fun HudScreen() {
                         HudPanel(
                             state = state,
                             onEvent = viewModel::onEvent,
+                            onTour = viewModel::onTour,
                             onOpenApp = {
                                 scope.launch {
                                     navigator.restoreWindowContainer(WORKSPACE_WINDOW)

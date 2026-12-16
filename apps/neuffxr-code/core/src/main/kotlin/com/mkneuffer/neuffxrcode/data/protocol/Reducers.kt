@@ -16,6 +16,7 @@ import kotlinx.serialization.json.decodeFromJsonElement
  */
 class ShellReducer {
     private val rows = LinkedHashMap<String, JsonObject>()
+    private val projects = HashMap<String, String>()
 
     /** Returns true when the list changed. */
     fun apply(item: JsonElement): Boolean {
@@ -23,10 +24,11 @@ class ShellReducer {
         when (obj.text("kind")) {
             "snapshot" -> {
                 // A snapshot naming resolved roots only refreshes project metadata; its thread list is empty.
-                if (obj.containsKey("resolvedRepositoryIdentityRoots")) return false
+                val snapshot = obj["snapshot"] as? JsonObject
+                (snapshot?.get("projects") as? JsonArray).orEmpty().forEach(::putProject)
+                if (obj.containsKey("resolvedRepositoryIdentityRoots")) return true
                 rows.clear()
-                val threads = (obj["snapshot"] as? JsonObject)?.get("threads") as? JsonArray
-                threads.orEmpty().forEach { put(it) }
+                (snapshot?.get("threads") as? JsonArray).orEmpty().forEach { put(it) }
             }
             "thread.updated" -> put(obj["thread"])
             "thread.patched" -> {
@@ -35,6 +37,8 @@ class ShellReducer {
                 val patch = obj["patch"] as? JsonObject ?: return false
                 rows[id] = JsonObject(current + patch)
             }
+            "project.updated" -> putProject(obj["project"])
+            "project.removed" -> return projects.remove(obj.text("projectId")) != null
             "thread.removed" -> return rows.remove(obj.text("threadId")) != null
             else -> return false
         }
@@ -46,7 +50,13 @@ class ShellReducer {
             // A row from a server that shapes some field differently still shows, by its name alone.
             row.text("id")?.let { id -> ThreadShell(id = id, title = row.text("title").orEmpty()) }
         }
-    }.filter { it.deletedAt == null }
+    }.filter { it.deletedAt == null }.map { it.copy(projectTitle = projects[it.projectId]) }
+
+    private fun putProject(project: JsonElement?) {
+        val obj = project as? JsonObject ?: return
+        val title = obj.text("title")?.takeIf { it.isNotBlank() } ?: return
+        projects[obj.text("id") ?: return] = title
+    }
 
     private fun put(thread: JsonElement?) {
         val obj = thread as? JsonObject ?: return
