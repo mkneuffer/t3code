@@ -18,7 +18,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -43,7 +42,7 @@ import com.pico.spatial.ui.design.Text
 fun ConnectionPanel() {
     val viewModel: ConnectionViewModel = viewModel(factory = ConnectionViewModel.Factory)
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val actions = remember(viewModel) { PairActions(viewModel::onAddressChange, viewModel::onCodeChange, viewModel::paste, viewModel::connect, viewModel::onLinkChange) }
+    val actions = remember(viewModel) { PairActions(viewModel::onAddressChange, viewModel::onCodeChange, viewModel::connect, viewModel::onLinkChange) }
     ConnectionContent(state, actions, viewModel::useDemo, viewModel::setLiveReplies, viewModel::restartTour)
 }
 
@@ -93,14 +92,14 @@ private fun PairForm(state: ConnectionUiState, actions: PairActions) {
     Text(stringResource(R.string.server_privacy), style = PicoTheme.typography.labelMedium, color = BrandColors.Steel)
 }
 
-/** Address and code, with Paste and Connect; shared by the Server tab and the first-launch welcome. */
+/** Address, code or the whole link, and Connect; the Server tab, the welcome and the guide's last step all use it. */
 @Composable
-internal fun PairFields(state: ConnectionUiState, actions: PairActions, withLink: Boolean = false) {
+internal fun PairFields(state: ConnectionUiState, actions: PairActions) {
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         AddressField(state, actions, Modifier.weight(3f))
         CodeField(state, actions, Modifier.weight(2f))
     }
-    if (withLink) LinkField(state, actions, Modifier.fillMaxWidth())
+    LinkField(state, actions, Modifier.fillMaxWidth())
     state.problem?.let {
         Text(problemText(it), style = PicoTheme.typography.bodyMedium, color = BrandColors.Failed)
     }
@@ -111,7 +110,6 @@ internal fun PairFields(state: ConnectionUiState, actions: PairActions, withLink
             kind = ButtonKind.Primary,
             enabled = !state.pairing && state.address.isNotBlank(),
         )
-        if (!withLink) PasteLink(state, actions)
     }
 }
 
@@ -161,23 +159,10 @@ internal fun CodeField(state: ConnectionUiState, actions: PairActions, modifier:
     )
 }
 
-/** The fallback: a whole pairing link from the clipboard fills both fields. */
-@Composable
-internal fun PasteLink(state: ConnectionUiState, actions: PairActions) {
-    val clipboard = LocalClipboardManager.current
-    AppButton(
-        text = stringResource(R.string.server_paste),
-        onClick = { clipboard.getText()?.text?.let(actions.onPaste) },
-        kind = ButtonKind.Quiet,
-        enabled = !state.pairing,
-    )
-}
-
 /** What the pairing fields can do. */
 class PairActions(
     val onAddress: (String) -> Unit,
     val onCode: (String) -> Unit,
-    val onPaste: (String) -> Unit,
     val onConnect: () -> Unit,
     val onLink: (String) -> Unit,
 )

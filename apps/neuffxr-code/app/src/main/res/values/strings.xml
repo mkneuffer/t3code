@@ -127,7 +127,6 @@
     <string name="server_address_hint">For example 192.168.1.20:3773</string>
     <string name="server_code">Code</string>
     <string name="server_code_hint">Last 12 characters of the link</string>
-    <string name="server_paste">Paste a link instead</string>
     <string name="server_link">Or the whole link</string>
     <string name="server_link_hint">Paste or type the pairing link</string>
     <string name="server_connect">Connect</string>

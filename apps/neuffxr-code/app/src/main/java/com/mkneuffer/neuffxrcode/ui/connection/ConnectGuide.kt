@@ -154,7 +154,7 @@ internal fun ConnectGuide(state: ConnectionUiState, actions: PairActions, onSkip
                         LinkField(state, actions, Modifier.weight(3f))
                     }
                     // What was typed on the earlier steps is already here; blank if those were skipped.
-                    STEPS - 1 -> PairFields(state, actions, withLink = true)
+                    STEPS - 1 -> PairFields(state, actions)
                 }
             }
         }

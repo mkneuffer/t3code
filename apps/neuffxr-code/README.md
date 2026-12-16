@@ -66,7 +66,7 @@ Live mode connects the app to T3 Code running on your computer (get it from t3.c
 
 1. On the computer that runs your agents, create a one-time pairing link. In the server's desktop app that is Settings, Sharing & access, **Create link**; with its CLI, `t3 pair`. The link ends in `#token=` and 12 characters: those are the code. For a headset on your Wi-Fi, switch on **Network access** on the same page first: the server restarts once, and the line under **Network access** then reads *Reachable at* and the address to enter (like `192.168.1.20:3773`). A code works once and expires after a few minutes.
 2. In the app, choose **Connect my computer** on the welcome, or open the **Server** tab. Enter the address and the code and press **Connect**. The address is remembered, so pairing again needs only a new code.
-3. If you would rather not type, **Paste a link instead** takes a whole pairing link (`t3 pair`), and adb can hand one over, which only fills the fields:
+3. If you would rather not type the address and code, put the whole pairing link (`t3 pair`) in **Or the whole link**, typed or pasted with the headset keyboard; it fills both. adb can also hand one over, which only fills the fields:
 
    ```
    adb shell am start -n com.mkneuffer.neuffxrcode/.platform.PairActivity --es pair "https://your-server/pair#token=..."
