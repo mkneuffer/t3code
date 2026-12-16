@@ -82,7 +82,7 @@
     <string name="tour_open_thread_title">See the work</string>
     <string name="tour_open_thread_body">Open Design a raised bed in 3D below, then press Open thread. Each thread gets its own window that you can place anywhere around you.</string>
     <string name="tour_view_title">Put it in your room</string>
-    <string name="tour_view_body">In the thread window, press View in room to see the 3D model the agent made, in front of you.</string>
+    <string name="tour_view_body">In the thread window, press View in room. The 3D model the agent made appears beside the window; pinch it to turn it or make it bigger.</string>
     <string name="tour_finished_title">That is the tour</string>
     <string name="tour_finished_body">Connect your own computer in the Server tab and these become your real agents and projects. Until then, the demo is yours to explore.</string>
     <string name="thread_reply">Reply</string>
