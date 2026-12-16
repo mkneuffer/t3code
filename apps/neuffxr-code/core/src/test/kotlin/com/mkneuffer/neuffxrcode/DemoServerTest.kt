@@ -186,13 +186,13 @@ class DemoServerTest {
 
     @Test
     fun aModelOpensAtAHandySizeAndCannotBeScaledOrCarriedAway() {
-        assertEquals(0.15f, ModelPoses.fitScale(longestSide = 2f))
+        assertEquals(0.4f, ModelPoses.fitScale(longestSide = 2f))
         assertEquals(1f, ModelPoses.fitScale(longestSide = 0f))
-        var pose = ModelPoses.move(ModelPose(), dx = 0.1f, scaleBy = 1.2f, yawByDegrees = 30f)
-        assertEquals(ModelPose(x = 0.1f, scale = 1.2f, yawDegrees = 30f), pose)
+        var pose = ModelPoses.move(ModelPose(), dx = 0.01f, scaleBy = 1.2f, yawByDegrees = 30f)
+        assertEquals(ModelPose(x = 0.01f, scale = 1.2f, yawDegrees = 30f), pose)
         // Carried too far, it stops with its edge at the wall of its volume.
         pose = ModelPoses.move(ModelPose(), dx = 5f)
-        assertEquals(0.15f, pose.x, 1e-6f)
+        assertEquals(0.1f, pose.x, 1e-6f)
         // Grown to fill the volume, it is back in the middle.
         pose = ModelPoses.move(pose, scaleBy = 10f)
         assertEquals(ModelPoses.MAX_SCALE, pose.scale)

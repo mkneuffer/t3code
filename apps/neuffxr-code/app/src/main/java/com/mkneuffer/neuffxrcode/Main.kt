@@ -37,13 +37,14 @@ fun mainApp(scope: SpatialAppScope) =
         // The second one lands beside the first, not on it.
         threadWindow(CHANGES_WINDOW, ThreadPart.Changes, COMPANION_SIZE, beside = listOf(OUTPUT_WINDOW), below = THREAD_WINDOW)
         threadWindow(OUTPUT_WINDOW, ThreadPart.Output, COMPANION_SIZE, beside = listOf(CHANGES_WINDOW), below = THREAD_WINDOW)
-        // A model from a thread, as a volume in the room beside its thread.
+        // A model from a thread, as a volume in front of you at eye level. Placed beside the thread
+        // window, the system put it several metres off by the wall, or on the floor, and it was easy to miss.
         WindowContainer(
             MODEL_WINDOW,
             form = Form.Volumetric,
-            defaultSize = WindowContainerSize(width = 600.dp, height = 600.dp, depth = 600.dp),
+            defaultSize = WindowContainerSize(width = 1000.dp, height = 1000.dp, depth = 1000.dp),
             enableMaterialBackground = false,
-            placement = { containers.lastOrNull { it.id == THREAD_WINDOW }?.let { Placement.right(it) } ?: Placement.none() },
+            placement = { Placement.none() },
         ) {
             PicoTheme { ModelScreen(bundle?.getString(MODEL_URI_ARG)) }
         }

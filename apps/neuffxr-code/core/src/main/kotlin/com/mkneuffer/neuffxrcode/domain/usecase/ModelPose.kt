@@ -10,13 +10,13 @@ data class ModelPose(
 )
 
 object ModelPoses {
-    /** A model opens with its longest side this long, whatever units it was made in. */
-    const val OPENING_SIZE_METRES = 0.3f
+    /** A model opens with its longest side this long, whatever units it was made in: most of its volume. */
+    const val OPENING_SIZE_METRES = 0.8f
     const val MIN_SCALE = 0.3f
     /** At this scale the model fills its volume from wall to wall. */
-    const val MAX_SCALE = 2f
+    const val MAX_SCALE = 1.25f
     /** Half the side of the volume the model lives in. Its walls cut off whatever crosses them. */
-    const val VOLUME_HALF_METRES = 0.3f
+    const val VOLUME_HALF_METRES = 0.5f
 
     /** How far a model of this scale may be carried from the centre and still be whole. */
     fun reach(scale: Float): Float = (VOLUME_HALF_METRES - OPENING_SIZE_METRES * scale / 2).coerceAtLeast(0f)
