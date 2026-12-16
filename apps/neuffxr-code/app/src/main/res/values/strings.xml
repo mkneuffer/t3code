@@ -71,4 +71,21 @@
     <string name="model_file_note">3D model. Open it from the thread with View in room.</string>
     <string name="model_loading">Loading model…</string>
     <string name="model_failed">This model could not be loaded.</string>
+    <string name="tab_server">Server</string>
+    <string name="server_demo_title">You are in demo mode</string>
+    <string name="server_demo_body">Everything here is a scripted example inside the app. To use your own agents, create a pairing link on your server and paste it here.</string>
+    <string name="server_link_hint">https://your-server/pair#token=…</string>
+    <string name="server_paste">Paste</string>
+    <string name="server_connect">Connect</string>
+    <string name="server_connecting">Connecting…</string>
+    <string name="server_live">Connected</string>
+    <string name="server_reconnecting">Reconnecting…</string>
+    <string name="server_paired_body">This headset talks only to this server. Back to demo forgets it.</string>
+    <string name="server_use_demo">Back to demo</string>
+    <string name="server_privacy">The link is used once to sign this headset in. No API key, account or subscription login is ever asked for or stored.</string>
+    <string name="server_problem_not_a_link">That is not a pairing link.</string>
+    <string name="server_problem_not_secure">Only https links are accepted.</string>
+    <string name="server_problem_refused">The server did not accept this link. Links work once and expire; create a new one.</string>
+    <string name="server_problem_unreachable">The server could not be reached from this headset.</string>
+    <string name="server_problem_unexpected">The server answered in a way this app does not understand.</string>
 </resources>

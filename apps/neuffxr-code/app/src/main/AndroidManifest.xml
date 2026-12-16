@@ -4,6 +4,8 @@
 
     <!-- Voice replies. Audio is transcribed on the device and never leaves it. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- Live mode only: reaches the one server the user paired with. Demo mode uses no network. -->
+    <uses-permission android:name="android.permission.INTERNET" />
 
     <application
         android:name=".platform.SpatialApplication"

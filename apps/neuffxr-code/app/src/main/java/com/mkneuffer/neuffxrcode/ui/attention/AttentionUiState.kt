@@ -1,10 +1,11 @@
 package com.mkneuffer.neuffxrcode.ui.attention
 
+import com.mkneuffer.neuffxrcode.data.live.ConnectionState
 import com.mkneuffer.neuffxrcode.domain.usecase.AttentionState
 
 data class AttentionUiState(
     val attention: AttentionState = AttentionState(),
-    val isDemo: Boolean = true,
+    val connection: ConnectionState = ConnectionState.Demo,
 )
 
 sealed interface Event {

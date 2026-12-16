@@ -146,3 +146,23 @@ Tests: `core` has 33 unit tests (protocol, attention rules, demo server, control
 Seen on the emulator: handoff in both directions, HUD auto-open and answer by eye-hand taps, tabs, the restyle (`docs/screens/design`, before and after), and the voice flow in the window and in the HUD (`docs/screens/phase2`). Not established: smoothness and edge shimmer (the emulator draws 8 to 10 frames a second) and speech accuracy with a real voice (the test played speech from speakers into the PC microphone and the words came out wrong).
 
 Models: Claude Fable 5.2 in the cloud session; Claude Opus 5.5 in the PC session (per its commit trailers).
+
+## Phase 3: thread windows, view in room, live pairing (2026-12-15 to 2026-12-16)
+
+Directed by Matthew:
+
+- A card with one question, "Choose what placement should do, since PICO won't let apps pin windows". He chose "Skip placement": no plane snapping and no saved anchors; windows are placed by hand as PICO allows. The agent had found, with probes on the emulator, that an app can place a window only when it opens, and that saved anchors return "provider not ready" in the emulator.
+- A comment on a screenshot: "what are these white corners?" on a thread window.
+
+Built by the agent:
+
+- Thread windows: each thread in its own window, with Changes (diff) and Output (commands) as smaller companion windows under it that close with it. Opening the same thread twice brings its window forward. The window API was confirmed with `javap` and a throwaway probe app before use.
+- View in room: a small original garden-bed model (34 KB, made by a script in `tools/`, no image or 3D generation model) ships with the demo; move, turn and scale rules are in `core` with tests.
+- Live pairing: the link is traded for an access token, each socket gets a one-time ticket, a dropped connection reconnects with a growing pause, and an ended session returns to the demo. The first draft would have been turned away by a real server: reading the server's socket code showed it requires a protocol-version parameter, which was added before anything was run. In the app: a Server tab, the token encrypted with a device-keystore key, OkHttp 4.12.0 (Apache 2.0) for the two HTTP calls and the socket.
+- README for judges, signing steps and submission notes.
+
+Tests: `core` has 45 unit tests; the pairing tests use a scripted HTTP answerer and the demo server as the socket.
+
+Commands in the cloud session: `gradle -p <scratch settings> :core:test` after each change (the cloud session cannot build the Android app).
+
+Models: Claude Fable 5.2 in the cloud session; Claude Opus 5.5 in the PC session (per its commit trailers).

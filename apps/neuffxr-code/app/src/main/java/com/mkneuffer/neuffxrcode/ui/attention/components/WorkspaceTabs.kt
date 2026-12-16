@@ -24,6 +24,7 @@ import com.pico.spatial.ui.foundation.hover.spatialHoverEffect
 enum class WorkspaceTab(val label: Int) {
     NeedsYou(R.string.tab_needs_you),
     Threads(R.string.tab_threads),
+    Server(R.string.tab_server),
     About(R.string.tab_about),
 }
 

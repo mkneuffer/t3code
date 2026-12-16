@@ -26,6 +26,7 @@ import com.mkneuffer.neuffxrcode.ui.attention.components.CardList
 import com.mkneuffer.neuffxrcode.ui.attention.components.ThreadList
 import com.mkneuffer.neuffxrcode.ui.attention.components.WorkspaceTab
 import com.mkneuffer.neuffxrcode.ui.attention.components.WorkspaceTabs
+import com.mkneuffer.neuffxrcode.ui.connection.ConnectionPanel
 import com.mkneuffer.neuffxrcode.ui.hud.HUD_STAGE
 import com.mkneuffer.neuffxrcode.ui.theme.shell
 import com.mkneuffer.neuffxrcode.ui.thread.closeThreadWindows
@@ -86,6 +87,7 @@ fun AttentionContent(
                 WorkspaceTab.Threads -> AttentionBody(state.attention, onEvent, onOpenThread) {
                     Column(Modifier.verticalScroll(rememberScrollState())) { ThreadList(state.attention, onEvent, onOpenThread) }
                 }
+                WorkspaceTab.Server -> ConnectionPanel()
                 WorkspaceTab.About -> AboutPanel()
             }
         }

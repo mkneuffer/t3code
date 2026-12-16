@@ -6,6 +6,9 @@ import java.net.URLEncoder
 
 /** Where a pairing link points: the server's base URL and its one-time pairing token. */
 data class PairingTarget(val baseUrl: String, val token: String) {
+    val isSecure: Boolean get() = baseUrl.startsWith("https://")
+    val host: String get() = baseUrl.substringAfter("://")
+
     val descriptorUrl: String get() = "$baseUrl/.well-known/t3/environment"
     val tokenUrl: String get() = "$baseUrl/oauth/token"
     val webSocketTicketUrl: String get() = "$baseUrl/api/auth/websocket-ticket/rpc"
@@ -16,7 +19,8 @@ data class PairingTarget(val baseUrl: String, val token: String) {
     fun webSocketUrl(ticket: String): String {
         val socketBase = if (baseUrl.startsWith("https://")) "wss://" + baseUrl.removePrefix("https://")
         else "ws://" + baseUrl.removePrefix("http://")
-        return "$socketBase/ws?wsTicket=${encode(ticket)}"
+        // Without the protocol version the server treats the client as an older one and turns it away.
+        return "$socketBase/ws?wsTicket=${encode(ticket)}&orchestrationProtocol=$PROTOCOL_VERSION"
     }
 
     /** Form body that trades the pairing token for an access token. Nothing else is ever sent. */
@@ -32,6 +36,9 @@ data class PairingTarget(val baseUrl: String, val token: String) {
     ).joinToString("&") { (key, value) -> "${encode(key)}=${encode(value)}" }
 
     companion object {
+        const val PROTOCOL_VERSION = "2"
+        const val PROTOCOL_HEADER = "x-t3-orchestration-protocol"
+
         val SCOPES = listOf("orchestration:read", "orchestration:operate", "filesystem:read")
 
         /**

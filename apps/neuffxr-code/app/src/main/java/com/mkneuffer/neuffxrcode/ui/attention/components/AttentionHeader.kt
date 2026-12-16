@@ -8,13 +8,16 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.mkneuffer.neuffxrcode.R
+import com.mkneuffer.neuffxrcode.data.live.ConnectionState
 import com.mkneuffer.neuffxrcode.ui.attention.AttentionUiState
 import com.mkneuffer.neuffxrcode.ui.theme.BrandColors
 import com.mkneuffer.neuffxrcode.ui.theme.PillShape
@@ -35,17 +38,23 @@ fun AttentionHeader(state: AttentionUiState, onStartHud: () -> Unit) {
             )
         }
         Spacer(Modifier.weight(1f))
-        if (state.isDemo) {
-            Text(
-                text = stringResource(R.string.demo_mode),
-                style = PicoTheme.typography.labelMedium,
-                color = BrandColors.Steel,
-                modifier = Modifier
-                    .border(1.dp, BrandColors.HairlineStrong, PillShape)
-                    .padding(horizontal = 14.dp, vertical = 7.dp),
-            )
-            Spacer(Modifier.width(12.dp))
-        }
+        Text(
+            text = when (val connection = state.connection) {
+                ConnectionState.Demo -> stringResource(R.string.demo_mode)
+                is ConnectionState.Connecting -> stringResource(R.string.server_connecting)
+                is ConnectionState.Live -> connection.host
+                is ConnectionState.Reconnecting -> stringResource(R.string.server_reconnecting)
+            },
+            style = PicoTheme.typography.labelMedium,
+            color = BrandColors.Steel,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .widthIn(max = 220.dp)
+                .border(1.dp, BrandColors.HairlineStrong, PillShape)
+                .padding(horizontal = 14.dp, vertical = 7.dp),
+        )
+        Spacer(Modifier.width(12.dp))
         AppButton(stringResource(R.string.hud_start), onStartHud, kind = ButtonKind.Primary)
     }
 }

@@ -12,7 +12,7 @@ import com.mkneuffer.neuffxrcode.platform.ServerConnection
 import com.mkneuffer.neuffxrcode.platform.SpatialApplication
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 
 class AttentionViewModel(
@@ -22,9 +22,8 @@ class AttentionViewModel(
 ) : ViewModel() {
     private val controller = AttentionController(connection.server, viewModelScope, autoExpand = autoExpand, dictation = dictation)
 
-    val state: StateFlow<AttentionUiState> = controller.state
-        .map { AttentionUiState(it, connection.isDemo) }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, AttentionUiState(isDemo = connection.isDemo))
+    val state: StateFlow<AttentionUiState> = combine(controller.state, connection.state, ::AttentionUiState)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, AttentionUiState(connection = connection.state.value))
 
     fun onEvent(event: Event) = when (event) {
         is Event.Expand -> controller.expand(event.threadId)
