@@ -2,35 +2,129 @@
 
 Your coding agents, around your room.
 
-Unofficial. Not affiliated with, endorsed by or maintained by T3 Tools, Inc. NeuffXR Code connects to servers running the open-source T3 Code project (MIT).
+Unofficial. Not affiliated with, endorsed by or maintained by T3 Tools, Inc. Connects to servers running the open-source T3 Code project (MIT).
 
-NeuffXR Code is a native PICO OS 6 app, written in Kotlin with the PICO Spatial SDK. It puts the coding agents you already run into the room around you: the ones that need you float up as cards, and you approve, answer or dismiss them with a look and a pinch.
+NeuffXR Code is a native PICO OS 6 app, written in Kotlin with the PICO Spatial SDK. It is a spatial remote control for coding agents: you see which agents are working and which ones need you, and you approve, answer or reply by look, pinch or voice, without leaving what you are doing in the room.
 
-## Status
+![The Workspace window](docs/screens/design/after-01-window.jpg)
 
-In development. This page grows into the full guide for judges (requirements, emulator install, demo mode, live pairing, signing) as the phases in [docs/PLAN.md](docs/PLAN.md) land.
+## What it does
 
-What exists today:
+The app has two modes that hand over to each other.
 
-- `core/`: the protocol client, the attention rules, and the scripted demo server, in plain Kotlin with unit tests. It has no Android or PICO dependency.
-- `branding/`: the mark, wordmark, app icon and palette. See [docs/BRAND.md](docs/BRAND.md).
+- **Workspace** is for when you are using the app. One window has four tabs: Needs you, Threads, Server and About. Any thread opens in its own window, with its file changes and command output as companion windows under it, and a 3D model an agent produced can be viewed in the room.
+- **HUD** is for when you are doing something else. Passthrough is the focus. A small panel that follows your head shows what each agent is doing. When an agent needs an approval or an answer, its card opens by itself with the choices; everything else stays a quiet status line. Hide shrinks it to a pill, and Open app returns to the Workspace.
 
-The PICO app module that draws the cards is next.
+Voice replies are transcribed on the device. Audio never leaves the headset.
+
+## Requirements
+
+- The official PICO emulator for PICO OS 6 (tested with emulator 6.3.1), or a PICO OS 6 device.
+- `adb` on your path.
+- To build from source: JDK 17, the Android SDK (platform 35), and network access to Google's Maven, Maven Central and PICO's Maven repository.
+
+## Install on the PICO emulator
+
+1. Start the emulator. With the PICO CLI: `pico-cli emulator start --avd <your AVD>`.
+2. Install the APK from the GitHub release:
+
+   ```
+   adb install -r neuffxr-code.apk
+   ```
+
+3. Start it from the launcher (the icon with three orbiting panels), or:
+
+   ```
+   adb shell monkey -p com.mkneuffer.neuffxrcode -c android.intent.category.LAUNCHER 1
+   ```
 
 ## Demo mode
 
-Demo mode is on by default. The app carries its own scripted server with a fictional project and two fictional agents, "Agent A" and "Agent B". It needs no network, account or key.
+The app starts in demo mode. Nothing has to be set up, and nothing leaves the emulator: the app carries its own scripted server and uses no network, account or key.
 
-## Build and test
+The demo is a fictional project, "garden-planner", with two fictional agents, "Agent A" and "Agent B", and five threads:
 
-You need JDK 17 or newer. From this folder:
+| Thread state | What to try |
+| --- | --- |
+| Needs approval | Open the card and choose Approve or Deny. The agent carries on and reports back. |
+| Question with three choices | Pick a choice, or press Speak and say your own answer. |
+| Failed | Read what went wrong; Speak sends a follow-up message. |
+| Done, with file changes | Open the thread, then "changed files" for the diff, Output for the command output, and View in room for the 3D model. |
+| Working | Watch its text arrive in the thread window or as a status line in the HUD. |
+
+Then press **Start HUD**. The windows step away and the status panel appears over passthrough. Wait a few seconds after answering one thread and the next thread that needs you opens by itself.
+
+In the emulator, the hand-tracking simulation (eye and hand taps) operates every control. A mouse works too.
+
+## Live mode (optional)
+
+Live mode connects the app to your own server. It is not needed to judge the app.
+
+1. On the computer that runs your agents, make the server reachable over HTTPS, for example with Tailscale, and create a one-time pairing link. With the server's own CLI that is `t3 pair --tailscale`; its desktop app has the same under Settings, Sharing & access.
+2. In the app, open the **Server** tab, paste the link and press **Connect**. To avoid typing a long link in the headset, you can hand it over with adb, which only fills the field:
+
+   ```
+   adb shell am start -n com.mkneuffer.neuffxrcode/.platform.LaunchActivity --es pair "https://your-server/pair#token=..."
+   ```
+
+3. The pill in the header shows the server's address. If the connection drops, the app reconnects by itself. **Back to demo** forgets the server.
+
+What the app stores and sends:
+
+- The pairing link is used once, to sign this headset in. The server answers with an access token for this headset only, which is kept encrypted with a key in the device keystore.
+- The app never asks for, bundles, stores or forwards any API key, provider token or subscription login. Your agents and their credentials stay on your computer.
+- Release builds accept `https` links only.
+- When the session ends on the server, the app returns to demo mode and you pair again.
+
+## Build from source
+
+This folder is a complete Gradle project. It does not use the rest of the repository it sits in, and it can be split out with `git subtree split --prefix=apps/neuffxr-code`.
 
 ```
-./gradlew :core:test
+./gradlew :core:test          # unit tests: protocol, attention rules, demo server, pairing
+./gradlew assembleDebug       # debug APK in app/build/outputs/apk/debug
+./gradlew assembleRelease     # release APK in app/build/outputs/apk/release
 ```
 
-This folder is a complete Gradle project. It does not use the rest of the repository it sits in.
+The first build downloads the small English speech model (41 MB, Apache 2.0) and checks its SHA-256. `-PskipSpeechModel` builds without it; the app then has no Speak button.
+
+Layout:
+
+- `core/`: plain Kotlin, no Android or PICO dependency. The protocol client, the attention rules, pairing and reconnect rules, and the scripted demo server that the tests also use.
+- `app/`: the PICO app. Windows, the HUD Stage, voice, the model viewer, storage and networking.
+- `branding/`: the mark, wordmark, icon and palette. See [docs/BRAND.md](docs/BRAND.md).
+- `docs/`: [build log](docs/BUILD_LOG.md), [plan](docs/PLAN.md), [submission notes](docs/SUBMISSION.md), screenshots.
+
+## Signing a release
+
+The keystore and its passwords never go in git. `.gitignore` excludes `*.jks`, `*.keystore` and `keystore.properties`.
+
+1. Create a keystore once, outside the repository, and back it up. The same key must sign every later version.
+
+   ```
+   keytool -genkeypair -v -keystore /path/outside/the/repo/neuffxr-code.jks -alias neuffxr-code -keyalg RSA -keysize 4096 -validity 10000
+   ```
+
+2. Create `keystore.properties` in this folder (it is ignored by git):
+
+   ```
+   storeFile=/path/outside/the/repo/neuffxr-code.jks
+   storePassword=...
+   keyAlias=neuffxr-code
+   keyPassword=...
+   ```
+
+3. Build and check the signature:
+
+   ```
+   ./gradlew assembleRelease
+   apksigner verify --print-certs app/build/outputs/apk/release/app-release.apk
+   ```
+
+Without `keystore.properties`, `assembleRelease` still builds, and the APK is unsigned (`app-release-unsigned.apk`).
+
+4. Attach the signed APK to a GitHub release as `neuffxr-code.apk`. Do not replace it after submitting.
 
 ## License
 
-MIT, Copyright (c) 2026 Matthew Neuffer. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
+MIT, Copyright (c) 2026 Matthew Neuffer. See [LICENSE](LICENSE). Third-party notices and license texts are in [NOTICE](NOTICE) and are shown in the app under About.
