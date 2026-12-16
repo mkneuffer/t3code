@@ -103,7 +103,7 @@
     <string name="welcome_connect_button">Connect my computer</string>
     <string name="welcome_step_open">On your computer, open your coding app\'s Settings, then Sharing &amp; access.</string>
     <string name="welcome_step_network">Turn on Network access. The address under Version changes to one like 192.168.1.20:3773. Enter it as Address.</string>
-    <string name="welcome_step_link">Press Create link. The link ends with 12 characters after "token=". Enter those as Code.</string>
+    <string name="welcome_step_link">Press Create link. The link ends with 12 characters after token=. Enter those as Code.</string>
     <string name="welcome_step_connect">Press Connect. This headset stays paired until you choose Back to demo.</string>
     <string name="welcome_demo_title">Try the demo</string>
     <string name="welcome_demo_body">No setup. A fictional project with two agents to approve, answer and talk to.</string>
