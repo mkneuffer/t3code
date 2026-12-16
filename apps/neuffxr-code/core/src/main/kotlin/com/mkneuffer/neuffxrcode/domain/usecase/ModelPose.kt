@@ -13,9 +13,13 @@ object ModelPoses {
     /** A model opens with its longest side this long, whatever units it was made in. */
     const val OPENING_SIZE_METRES = 0.3f
     const val MIN_SCALE = 0.3f
-    const val MAX_SCALE = 3f
-    /** How far the model may be carried from where it opened, so it cannot be lost. */
-    const val REACH_METRES = 0.6f
+    /** At this scale the model fills its volume from wall to wall. */
+    const val MAX_SCALE = 2f
+    /** Half the side of the volume the model lives in. Its walls cut off whatever crosses them. */
+    const val VOLUME_HALF_METRES = 0.3f
+
+    /** How far a model of this scale may be carried from the centre and still be whole. */
+    fun reach(scale: Float): Float = (VOLUME_HALF_METRES - OPENING_SIZE_METRES * scale / 2).coerceAtLeast(0f)
 
     /** The factor that brings a model whose longest side is [longestSide] to the opening size. */
     fun fitScale(longestSide: Float): Float = if (longestSide > 0f) OPENING_SIZE_METRES / longestSide else 1f
@@ -28,11 +32,16 @@ object ModelPoses {
         dz: Float = 0f,
         scaleBy: Float = 1f,
         yawByDegrees: Float = 0f,
-    ): ModelPose = pose.copy(
-        x = (pose.x + dx).coerceIn(-REACH_METRES, REACH_METRES),
-        y = (pose.y + dy).coerceIn(-REACH_METRES, REACH_METRES),
-        z = (pose.z + dz).coerceIn(-REACH_METRES, REACH_METRES),
-        scale = (pose.scale * scaleBy).coerceIn(MIN_SCALE, MAX_SCALE),
-        yawDegrees = (pose.yawDegrees + yawByDegrees) % 360f,
-    )
+    ): ModelPose {
+        val scale = (pose.scale * scaleBy).coerceIn(MIN_SCALE, MAX_SCALE)
+        // Growing the model also pulls it back in, so it never ends up through a wall.
+        val reach = reach(scale)
+        return pose.copy(
+            x = (pose.x + dx).coerceIn(-reach, reach),
+            y = (pose.y + dy).coerceIn(-reach, reach),
+            z = (pose.z + dz).coerceIn(-reach, reach),
+            scale = scale,
+            yawDegrees = (pose.yawDegrees + yawByDegrees) % 360f,
+        )
+    }
 }

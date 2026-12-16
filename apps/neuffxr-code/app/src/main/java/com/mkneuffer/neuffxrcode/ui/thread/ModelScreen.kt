@@ -75,7 +75,7 @@ fun ModelScreen(uri: String?) {
         }
     }
 
-    // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- pushes the pose into the PICO scene graph
+    // Pushes the pose into the PICO scene graph, which Compose does not own.
     LaunchedEffect(model, pose, fit) {
         val scale = fit * pose.scale
         model?.components?.get(TransformComponent::class.java)
