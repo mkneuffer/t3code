@@ -87,7 +87,7 @@
     <string name="server_use_demo">Back to demo</string>
     <string name="server_privacy">The code is used once to sign this headset in. No API key, account or subscription login is ever asked for or stored.</string>
     <string name="server_problem_not_a_link">Enter your server\'s address and its pairing code.</string>
-    <string name="server_problem_not_secure">Only https links are accepted.</string>
+    <string name="server_problem_not_secure">Only https addresses are accepted, except a numeric address on your local network.</string>
     <string name="server_problem_refused">The server did not accept this code. Codes work once and expire; create a new one.</string>
     <string name="server_problem_unreachable">The server could not be reached from this headset.</string>
     <string name="server_problem_unexpected">The server answered in a way this app does not understand.</string>

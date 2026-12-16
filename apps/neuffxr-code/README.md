@@ -60,22 +60,23 @@ In the emulator, the hand-tracking simulation (eye and hand taps) operates every
 
 ## Live mode (optional)
 
-Live mode connects the app to your own server. It is not needed to judge the app.
+Live mode connects the app to your own server. It is the recommended way to use the app, and the first-launch welcome offers it first. It is not needed to judge the app.
 
-1. On the computer that runs your agents, make the server reachable over HTTPS, for example with Tailscale, and create a one-time pairing link. With the server's own CLI that is `t3 pair --tailscale`; its desktop app has the same under Settings, Sharing & access.
-2. In the app, open the **Server** tab, paste the link and press **Connect**. To avoid typing a long link in the headset, you can hand it over with adb, which only fills the field:
+1. On the computer that runs your agents, create a one-time pairing code. With the server's own CLI that is `t3 auth pairing create`; its desktop app has the same under Settings, Sharing & access. Note the server's address and the 12-character code.
+2. In the app, choose **Connect my computer** on the welcome, or open the **Server** tab. Enter the address and the code and press **Connect**. The address is remembered, so pairing again needs only a new code.
+3. If you would rather not type, **Paste a link instead** takes a whole pairing link (`t3 pair`), and adb can hand one over, which only fills the fields:
 
    ```
    adb shell am start -n com.mkneuffer.neuffxrcode/.platform.PairActivity --es pair "https://your-server/pair#token=..."
    ```
 
-3. The pill in the header shows the server's address. If the connection drops, the app reconnects by itself. **Back to demo** forgets the server.
+4. The pill in the header shows the server's address. If the connection drops, the app reconnects by itself. **Back to demo** forgets the server.
 
 What the app stores and sends:
 
-- The pairing link is used once, to sign this headset in. The server answers with an access token for this headset only, which is kept encrypted with a key in the device keystore.
+- The pairing code is used once, to sign this headset in. The server answers with an access token for this headset only, which is kept encrypted with a key in the device keystore.
 - The app never asks for, bundles or stores any API key, provider token or subscription login. Your agents and their credentials stay on your computer.
-- Release builds accept `https` links only.
+- Addresses must be `https`, with one exception: a numeric address on your local network (for example `192.168.1.20:3773`), which a server on home Wi-Fi answers over plain `http`. Names are never treated as local.
 - When the session ends on the server, the app returns to demo mode and you pair again.
 
 ## Build from source

@@ -27,7 +27,7 @@ data class LiveCredentials(val baseUrl: String, val accessToken: String, val exp
 enum class PairProblem {
     /** The text is not a pairing link. */
     NotALink,
-    /** Only https links are accepted outside debug builds. */
+    /** Plain http is accepted only for an address on the local network. */
     NotSecure,
     /** The server said no: the link was used already, expired, or the session ended. */
     Refused,
@@ -51,7 +51,7 @@ class LiveAuth(
     /** Trades a pairing link for credentials. The link works once. */
     suspend fun pair(link: String, clientLabel: String): LiveCredentials {
         val target = PairingTarget.parse(link) ?: throw PairingFailed(PairProblem.NotALink)
-        if (!target.isSecure && !allowInsecure) throw PairingFailed(PairProblem.NotSecure)
+        if (!target.isSecure && !target.isLocalNetwork && !allowInsecure) throw PairingFailed(PairProblem.NotSecure)
         val reply = send(target.tokenUrl, FORM_HEADERS, target.tokenExchangeForm(clientLabel))
         if (reply.status in 400..499) throw PairingFailed(PairProblem.Refused, "HTTP ${reply.status}")
         val body = json(reply)
