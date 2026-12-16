@@ -22,8 +22,12 @@ class AttentionViewModel(
 ) : ViewModel() {
     private val controller = AttentionController(connection.server, viewModelScope, autoExpand = autoExpand, dictation = dictation)
 
-    val state: StateFlow<AttentionUiState> = combine(controller.state, connection.state, ::AttentionUiState)
-        .stateIn(viewModelScope, SharingStarted.Eagerly, AttentionUiState(connection = connection.state.value))
+    val state: StateFlow<AttentionUiState> = combine(controller.state, connection.state, connection.welcomed, ::AttentionUiState)
+        .stateIn(
+            viewModelScope,
+            SharingStarted.Eagerly,
+            AttentionUiState(connection = connection.state.value, welcomed = connection.welcomed.value),
+        )
 
     fun onEvent(event: Event) = when (event) {
         is Event.Expand -> controller.expand(event.threadId)

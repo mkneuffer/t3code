@@ -6,6 +6,8 @@ import com.mkneuffer.neuffxrcode.domain.usecase.AttentionState
 data class AttentionUiState(
     val attention: AttentionState = AttentionState(),
     val connection: ConnectionState = ConnectionState.Demo,
+    /** False on first launch, until the user picks a way in. */
+    val welcomed: Boolean = true,
 )
 
 sealed interface Event {

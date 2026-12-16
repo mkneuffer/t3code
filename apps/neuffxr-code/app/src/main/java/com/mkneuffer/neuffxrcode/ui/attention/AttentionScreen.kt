@@ -1,5 +1,10 @@
 package com.mkneuffer.neuffxrcode.ui.attention
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,6 +32,7 @@ import com.mkneuffer.neuffxrcode.ui.attention.components.ThreadList
 import com.mkneuffer.neuffxrcode.ui.attention.components.WorkspaceTab
 import com.mkneuffer.neuffxrcode.ui.attention.components.WorkspaceTabs
 import com.mkneuffer.neuffxrcode.ui.connection.ConnectionPanel
+import com.mkneuffer.neuffxrcode.ui.connection.WelcomePanel
 import com.mkneuffer.neuffxrcode.ui.hud.HUD_STAGE
 import com.mkneuffer.neuffxrcode.ui.theme.shell
 import com.mkneuffer.neuffxrcode.ui.thread.closeThreadWindows
@@ -63,32 +69,41 @@ fun AttentionContent(
     onStartHud: () -> Unit,
     onOpenThread: (String) -> Unit,
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .shell(RoundedCornerShape(40.dp))
-            .padding(32.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp),
-    ) {
-        AttentionHeader(state, onStartHud)
-        var tab by rememberSaveable { mutableStateOf(WorkspaceTab.NeedsYou) }
-        WorkspaceTabs(tab, state.attention.model.askingCount) { selected ->
-            // Leaving a tab puts its open card away, so the tabs never show a stale card.
-            if (selected != tab) onEvent(Event.Back)
-            tab = selected
-        }
-        // The rest of the window; long lists scroll inside it.
-        Box(Modifier.weight(1f).fillMaxWidth()) {
-            when (tab) {
-                // Only the list scrolls, so an opened card always starts at the top.
-                WorkspaceTab.NeedsYou -> AttentionBody(state.attention, onEvent, onOpenThread) {
-                    Column(Modifier.verticalScroll(rememberScrollState())) { CardList(state.attention, onEvent) }
+    // First launch shows the welcome alone; picking a way in fades the Workspace in, once.
+    AnimatedContent(
+        targetState = state.welcomed,
+        transitionSpec = { fadeIn(tween(220, delayMillis = 90)) togetherWith fadeOut(tween(90)) },
+        label = "welcome",
+        modifier = Modifier.fillMaxSize().shell(RoundedCornerShape(40.dp)),
+    ) { welcomed ->
+        if (!welcomed) {
+            Box(Modifier.fillMaxSize().padding(32.dp)) { WelcomePanel() }
+        } else {
+            Column(
+                modifier = Modifier.fillMaxSize().padding(32.dp),
+                verticalArrangement = Arrangement.spacedBy(20.dp),
+            ) {
+                AttentionHeader(state, onStartHud)
+                var tab by rememberSaveable { mutableStateOf(WorkspaceTab.NeedsYou) }
+                WorkspaceTabs(tab, state.attention.model.askingCount) { selected ->
+                    // Leaving a tab puts its open card away, so the tabs never show a stale card.
+                    if (selected != tab) onEvent(Event.Back)
+                    tab = selected
                 }
-                WorkspaceTab.Threads -> AttentionBody(state.attention, onEvent, onOpenThread) {
-                    Column(Modifier.verticalScroll(rememberScrollState())) { ThreadList(state.attention, onEvent, onOpenThread) }
+                // The rest of the window; long lists scroll inside it.
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    when (tab) {
+                        // Only the list scrolls, so an opened card always starts at the top.
+                        WorkspaceTab.NeedsYou -> AttentionBody(state.attention, onEvent, onOpenThread) {
+                            Column(Modifier.verticalScroll(rememberScrollState())) { CardList(state.attention, onEvent) }
+                        }
+                        WorkspaceTab.Threads -> AttentionBody(state.attention, onEvent, onOpenThread) {
+                            Column(Modifier.verticalScroll(rememberScrollState())) { ThreadList(state.attention, onEvent, onOpenThread) }
+                        }
+                        WorkspaceTab.Server -> ConnectionPanel()
+                        WorkspaceTab.About -> AboutPanel()
+                    }
                 }
-                WorkspaceTab.Server -> ConnectionPanel()
-                WorkspaceTab.About -> AboutPanel()
             }
         }
     }

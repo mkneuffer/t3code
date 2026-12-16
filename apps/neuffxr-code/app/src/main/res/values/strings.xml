@@ -88,6 +88,16 @@
     <string name="server_problem_refused">The server did not accept this link. Links work once and expire; create a new one.</string>
     <string name="server_problem_unreachable">The server could not be reached from this headset.</string>
     <string name="server_problem_unexpected">The server answered in a way this app does not understand.</string>
+    <string name="welcome_title">Welcome to NeuffXR Code</string>
+    <string name="welcome_body">Your coding agents, around your room. See what each one is doing, approve and answer with a pinch or your voice, and keep a small status HUD in view while you work on something else.</string>
+    <string name="welcome_recommended">Recommended</string>
+    <string name="welcome_connect_title">Connect your computer</string>
+    <string name="welcome_connect_body">The full experience: your own projects and agents, live in your room. It pairs the same way the web and phone apps do. Create a pairing link on the coding server on your computer, then paste it here.</string>
+    <string name="welcome_demo_title">Try the demo</string>
+    <string name="welcome_demo_body">No setup. A fictional project with two agents to approve, answer and talk to.</string>
+    <string name="welcome_demo_live">Their replies are written live by an AI model through this app\'s reply service.</string>
+    <string name="welcome_demo_button">Try the demo</string>
+    <string name="welcome_later">You can switch at any time in the Server tab.</string>
     <string name="live_replies_title">Live agent replies</string>
     <string name="live_replies_on">On</string>
     <string name="live_replies_off">Off</string>

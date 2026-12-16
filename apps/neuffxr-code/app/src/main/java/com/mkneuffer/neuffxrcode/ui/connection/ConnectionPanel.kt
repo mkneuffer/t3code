@@ -69,9 +69,16 @@ fun ConnectionContent(
 
 @Composable
 private fun PairForm(state: ConnectionUiState, onLinkChange: (String) -> Unit, onConnect: () -> Unit) {
-    val clipboard = LocalClipboardManager.current
     Text(stringResource(R.string.server_demo_title), style = PicoTheme.typography.titleMedium, color = BrandColors.White)
     Text(stringResource(R.string.server_demo_body), style = PicoTheme.typography.bodyMedium, color = BrandColors.Body)
+    PairFields(state, onLinkChange, onConnect)
+    Text(stringResource(R.string.server_privacy), style = PicoTheme.typography.labelMedium, color = BrandColors.Steel)
+}
+
+/** The link field with Paste and Connect, shared by the Server tab and the first-launch welcome. */
+@Composable
+internal fun PairFields(state: ConnectionUiState, onLinkChange: (String) -> Unit, onConnect: () -> Unit) {
+    val clipboard = LocalClipboardManager.current
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -111,7 +118,6 @@ private fun PairForm(state: ConnectionUiState, onLinkChange: (String) -> Unit, o
             enabled = !state.pairing && state.link.isNotBlank(),
         )
     }
-    Text(stringResource(R.string.server_privacy), style = PicoTheme.typography.labelMedium, color = BrandColors.Steel)
 }
 
 /** The one place demo mode can use the network, with its switch and what it sends. */

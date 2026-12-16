@@ -67,6 +67,9 @@ class ConnectionViewModel(private val connection: ServerConnection) : ViewModel(
 
     fun useDemo() = connection.useDemo()
 
+    /** The welcome's second choice: stay on the demo the app starts with. */
+    fun tryDemo() = connection.setWelcomed()
+
     fun setLiveReplies(on: Boolean) = connection.setLiveReplies(on)
 
     companion object {

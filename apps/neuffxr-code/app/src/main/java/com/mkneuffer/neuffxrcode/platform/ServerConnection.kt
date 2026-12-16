@@ -57,11 +57,26 @@ class ServerConnection(context: Context) {
     /** A pairing link handed to the app from outside. It only fills the field; the user still connects. */
     val offeredLink = MutableStateFlow<String?>(null)
 
+    private val _welcomed: MutableStateFlow<Boolean>
+
+    /** False until the user has picked a way in on the first-launch welcome. */
+    val welcomed: StateFlow<Boolean> get() = _welcomed
+
     init {
         manager.start()
+        // A headset that is already paired made its choice before the welcome existed.
+        _welcomed = MutableStateFlow(settings.getBoolean(WELCOMED, false) || state.value != ConnectionState.Demo)
     }
 
-    suspend fun pair(link: String) = manager.pair(link)
+    fun setWelcomed() {
+        settings.edit().putBoolean(WELCOMED, true).apply()
+        _welcomed.value = true
+    }
+
+    suspend fun pair(link: String) {
+        manager.pair(link)
+        setWelcomed()
+    }
 
     fun useDemo() = manager.useDemo()
 
@@ -78,5 +93,6 @@ class ServerConnection(context: Context) {
 
     private companion object {
         const val LIVE_REPLIES = "liveReplies"
+        const val WELCOMED = "welcomed"
     }
 }
