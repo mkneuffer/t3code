@@ -48,6 +48,7 @@ import com.mkneuffer.neuffxrcode.ui.attention.components.toneLabel
 import com.mkneuffer.neuffxrcode.ui.theme.BrandColors
 import com.pico.spatial.ui.design.PicoTheme
 import com.pico.spatial.ui.design.Text
+import com.pico.spatial.ui.foundation.hover.spatialHoverEffect
 
 private const val OPEN_MS = 220
 
@@ -141,7 +142,7 @@ private fun HudPill(model: AttentionModel, onShow: () -> Unit) {
         modifier = Modifier
             .heightIn(min = 52.dp)
             .shell(PillShape)
-            .clickable(onClick = onShow)
+            .spatialHoverEffect().clickable(onClick = onShow)
             .padding(horizontal = 20.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -168,7 +169,7 @@ private fun StatusLine(row: AttentionCard, onClick: () -> Unit) {
             .fillMaxWidth()
             .heightIn(min = 52.dp)
             .clip(RoundedCornerShape(16.dp))
-            .clickable(onClick = onClick)
+            .spatialHoverEffect().clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),

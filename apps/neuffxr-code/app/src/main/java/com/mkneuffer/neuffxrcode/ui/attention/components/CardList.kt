@@ -28,6 +28,7 @@ import com.mkneuffer.neuffxrcode.ui.theme.PillShape
 import com.mkneuffer.neuffxrcode.ui.theme.plate
 import com.pico.spatial.ui.design.PicoTheme
 import com.pico.spatial.ui.design.Text
+import com.pico.spatial.ui.foundation.hover.spatialHoverEffect
 
 @Composable
 fun CardList(state: AttentionState, onEvent: (Event) -> Unit) {
@@ -78,7 +79,7 @@ private fun Notice(text: String) {
 
 @Composable
 fun CardRow(card: AttentionCard, onClick: () -> Unit) {
-    ThreadRowShell(card.tone, card.title, card.agent, Modifier.clickable(onClick = onClick))
+    ThreadRowShell(card.tone, card.title, card.agent, Modifier.spatialHoverEffect().clickable(onClick = onClick))
 }
 
 /** A thread as a row: a slim tone mark, its title and agent, and its status as a chip. */

@@ -1,3 +1,5 @@
+import java.net.URI
+import java.security.MessageDigest
 import java.util.Properties
 
 plugins {
@@ -80,9 +82,9 @@ abstract class FetchSpeechModel : DefaultTask() {
         val zip = archive.get().asFile
         if (!zip.exists()) {
             zip.parentFile.mkdirs()
-            java.net.URI(url.get()).toURL().openStream().use { input -> zip.outputStream().use(input::copyTo) }
+            URI(url.get()).toURL().openStream().use { input -> zip.outputStream().use(input::copyTo) }
         }
-        val digest = java.security.MessageDigest.getInstance("SHA-256")
+        val digest = MessageDigest.getInstance("SHA-256")
         zip.inputStream().use { input ->
             val buffer = ByteArray(1 shl 16)
             while (true) {
@@ -91,7 +93,7 @@ abstract class FetchSpeechModel : DefaultTask() {
                 digest.update(buffer, 0, read)
             }
         }
-        val actual = digest.digest().joinToString("") { "%02x".format(it) }
+        val actual = digest.digest().joinToString("") { byte -> String.format("%02x", byte) }
         if (actual != sha256.get()) {
             zip.delete()
             throw GradleException("Speech model hash mismatch: expected ${sha256.get()}, got $actual")

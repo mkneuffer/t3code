@@ -19,6 +19,7 @@ import com.mkneuffer.neuffxrcode.ui.theme.PillShape
 import com.mkneuffer.neuffxrcode.ui.theme.plate
 import com.pico.spatial.ui.design.PicoTheme
 import com.pico.spatial.ui.design.Text
+import com.pico.spatial.ui.foundation.hover.spatialHoverEffect
 
 enum class WorkspaceTab(val label: Int) {
     NeedsYou(R.string.tab_needs_you),
@@ -40,7 +41,7 @@ fun WorkspaceTabs(selected: WorkspaceTab, askingCount: Int, onSelect: (Workspace
                     .heightIn(min = 48.dp)
                     .clip(PillShape)
                     .background(if (active) BrandColors.PlateRaised else Color.Transparent)
-                    .clickable { onSelect(tab) }
+                    .spatialHoverEffect().clickable { onSelect(tab) }
                     .padding(horizontal = 22.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),

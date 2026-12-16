@@ -19,6 +19,7 @@ import com.mkneuffer.neuffxrcode.ui.theme.BrandColors
 import com.mkneuffer.neuffxrcode.ui.theme.PillShape
 import com.pico.spatial.ui.design.PicoTheme
 import com.pico.spatial.ui.design.Text
+import com.pico.spatial.ui.foundation.hover.spatialHoverEffect
 
 /** [Primary] is the one action a card is asking for; there is at most one per card. */
 enum class ButtonKind { Primary, Secondary, Quiet }
@@ -44,7 +45,7 @@ fun AppButton(
             .clip(PillShape)
             .background(fill)
             .then(if (kind == ButtonKind.Secondary) Modifier.border(1.dp, BrandColors.Hairline, PillShape) else Modifier)
-            .clickable(enabled = enabled, onClick = onClick)
+            .spatialHoverEffect().clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = if (kind == ButtonKind.Quiet) 16.dp else 24.dp),
         contentAlignment = Alignment.Center,
     ) {
