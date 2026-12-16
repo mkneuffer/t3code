@@ -25,6 +25,7 @@ import com.mkneuffer.neuffxrcode.domain.usecase.VoiceDraft
 import com.mkneuffer.neuffxrcode.domain.usecase.VoiceDrafts
 import com.mkneuffer.neuffxrcode.ui.attention.Event
 import com.mkneuffer.neuffxrcode.ui.theme.BrandColors
+import com.mkneuffer.neuffxrcode.ui.theme.ScrollArea
 import com.mkneuffer.neuffxrcode.ui.theme.RichTextView
 import com.mkneuffer.neuffxrcode.ui.theme.plate
 import com.pico.spatial.ui.design.PicoTheme
@@ -66,10 +67,7 @@ fun CardDetailPanel(
             else -> detail.body
         }
         // A long reply scrolls in place so the buttons below it stay in reach, pinned to its newest line.
-        RichTextView(
-            body,
-            modifier = Modifier.heightIn(max = bodyMaxHeight).verticalScroll(rememberScrollState(), reverseScrolling = true),
-        )
+        ScrollArea(Modifier.heightIn(max = bodyMaxHeight), startAtEnd = true) { RichTextView(body) }
 
         expanded.error?.let { error ->
             Text(

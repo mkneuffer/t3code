@@ -36,6 +36,7 @@ import com.mkneuffer.neuffxrcode.ui.attention.components.AppButton
 import com.mkneuffer.neuffxrcode.ui.attention.components.ButtonKind
 import com.mkneuffer.neuffxrcode.ui.theme.BrandColors
 import com.mkneuffer.neuffxrcode.ui.theme.Motion
+import com.mkneuffer.neuffxrcode.ui.theme.ScrollArea
 import com.mkneuffer.neuffxrcode.ui.theme.PillShape
 import com.mkneuffer.neuffxrcode.ui.theme.plate
 import com.mkneuffer.neuffxrcode.ui.theme.riseIn
@@ -145,10 +146,7 @@ private fun Point(text: Int, index: Int) {
 
 @Composable
 private fun Choose(liveDemo: Boolean, onConnect: () -> Unit, onTryDemo: () -> Unit, onBack: () -> Unit) {
-    Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(18.dp),
-    ) {
+    ScrollArea(Modifier.fillMaxSize(), spacing = 18.dp) {
         Text(
             stringResource(R.string.welcome_choose_title),
             style = PicoTheme.typography.titleLarge,
@@ -201,10 +199,7 @@ private fun Choose(liveDemo: Boolean, onConnect: () -> Unit, onTryDemo: () -> Un
 
 @Composable
 private fun Connect(state: ConnectionUiState, actions: PairActions, onGuide: () -> Unit, onBack: () -> Unit) {
-    Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
+    ScrollArea(Modifier.fillMaxSize(), spacing = 16.dp) {
         Text(
             stringResource(R.string.welcome_connect_title),
             style = PicoTheme.typography.titleLarge,

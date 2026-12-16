@@ -49,6 +49,7 @@ import com.mkneuffer.neuffxrcode.ui.attention.components.AppButton
 import com.mkneuffer.neuffxrcode.ui.attention.components.ButtonKind
 import com.mkneuffer.neuffxrcode.ui.theme.BrandColors
 import com.mkneuffer.neuffxrcode.ui.theme.Motion
+import com.mkneuffer.neuffxrcode.ui.theme.ScrollArea
 import com.mkneuffer.neuffxrcode.ui.theme.PillShape
 import com.mkneuffer.neuffxrcode.ui.theme.plate
 import com.mkneuffer.neuffxrcode.ui.theme.riseIn
@@ -75,10 +76,7 @@ private const val SAMPLE_CODE = "K7M2Q9XR4TBN"
 @Composable
 internal fun ConnectGuide(state: ConnectionUiState, actions: PairActions, onSkip: () -> Unit, onBack: () -> Unit) {
     var index by rememberSaveable { mutableIntStateOf(0) }
-    Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
+    ScrollArea(Modifier.fillMaxSize(), spacing = 16.dp) {
         Row(Modifier.riseIn(0), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(stringResource(R.string.welcome_connect_title), style = PicoTheme.typography.titleLarge, color = BrandColors.White)
