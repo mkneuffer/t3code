@@ -127,7 +127,7 @@ private fun Point(text: Int, index: Int) {
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Box(Modifier.size(width = 4.dp, height = 22.dp).background(BrandColors.White, PillShape))
-        Text(stringResource(text), style = PicoTheme.typography.bodyMedium, color = BrandColors.Body)
+        Text(stringResource(text), style = PicoTheme.typography.bodyMedium, color = BrandColors.Body, modifier = Modifier.weight(1f).padding(top = 3.dp))
     }
 }
 
@@ -200,9 +200,10 @@ private fun Connect(state: ConnectionUiState, actions: PairActions, onBack: () -
             modifier = Modifier.riseIn(0),
         )
         Column(Modifier.riseIn(1), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Step(1, R.string.welcome_step_link)
-            Step(2, R.string.welcome_step_paste)
-            Step(3, R.string.welcome_step_connect)
+            Step(1, R.string.welcome_step_open)
+            Step(2, R.string.welcome_step_network)
+            Step(3, R.string.welcome_step_link)
+            Step(4, R.string.welcome_step_connect)
         }
         Column(Modifier.riseIn(2), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             PairFields(state, actions)
@@ -219,7 +220,7 @@ private fun Connect(state: ConnectionUiState, actions: PairActions, onBack: () -
 
 @Composable
 private fun Step(number: Int, text: Int) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+    Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         Text(
             number.toString(),
             style = PicoTheme.typography.labelMedium,
@@ -227,6 +228,6 @@ private fun Step(number: Int, text: Int) {
             textAlign = TextAlign.Center,
             modifier = Modifier.size(28.dp).background(BrandColors.PlateRaised, PillShape).padding(top = 5.dp),
         )
-        Text(stringResource(text), style = PicoTheme.typography.bodyMedium, color = BrandColors.Body)
+        Text(stringResource(text), style = PicoTheme.typography.bodyMedium, color = BrandColors.Body, modifier = Modifier.weight(1f).padding(top = 3.dp))
     }
 }
