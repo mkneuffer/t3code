@@ -70,6 +70,10 @@ Java Native Access (JNA)
   Copyright (c) 2007-2025 Timothy Wall and the JNA contributors
   Dual licensed; used here under the Apache License 2.0
 
+OkHttp and Okio (the HTTP and WebSocket client used only in live mode)
+  Copyright Square, Inc.
+  Apache License 2.0
+
 This list is updated whenever a dependency is added.
 
 ------------------------------------------------------------------------

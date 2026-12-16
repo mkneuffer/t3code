@@ -58,6 +58,8 @@ class ConnectionManager(
     /** The one server every screen uses. */
     val server: AgentServer = SharedAgentServer(switching, scope)
 
+    // Streams report a lost socket from whichever thread they run on.
+    private val lock = Any()
     private var live: Job? = null
     private var liveServer: AgentServer? = null
     private var liveScope: CoroutineScope? = null
@@ -75,17 +77,18 @@ class ConnectionManager(
     }
 
     /** Forgets the paired server and returns to the demo. */
-    fun useDemo() {
+    fun useDemo() = synchronized(lock) {
         store.clear()
         closeLive()
         switching.switchTo(demo)
         _state.value = ConnectionState.Demo
     }
 
-    private fun connect(credentials: LiveCredentials, dropped: Boolean = false) {
+    private fun connect(credentials: LiveCredentials, dropped: Boolean = false): Unit = synchronized(lock) {
         closeLive()
         _state.value = if (dropped) ConnectionState.Reconnecting(credentials.host) else ConnectionState.Connecting(credentials.host)
         live = scope.launch {
+            val attempt = coroutineContext[Job]
             var wait = FIRST_RETRY_MILLIS
             // A server that accepts and drops at once must not be hammered.
             if (dropped) delay(wait)
@@ -94,10 +97,17 @@ class ConnectionManager(
                     val url = auth.socketUrl(credentials)
                     val socketScope = scope + SupervisorJob()
                     val server = RpcAgentServer(RpcClient(sockets.open(url), socketScope))
-                    liveScope = socketScope
-                    liveServer = server
-                    switching.switchTo(server)
-                    _state.value = ConnectionState.Live(credentials.host)
+                    synchronized(lock) {
+                        // Replaced or sent back to the demo while the socket was opening.
+                        if (attempt?.isActive != true) {
+                            socketScope.cancel()
+                            return@launch
+                        }
+                        liveScope = socketScope
+                        liveServer = server
+                        switching.switchTo(server)
+                        _state.value = ConnectionState.Live(credentials.host)
+                    }
                     return@launch
                 } catch (error: CancellationException) {
                     throw error
@@ -117,7 +127,7 @@ class ConnectionManager(
         }
     }
 
-    private fun lost(server: AgentServer) {
+    private fun lost(server: AgentServer) = synchronized(lock) {
         if (server !== liveServer) return
         val credentials = store.load() ?: return
         connect(credentials, dropped = true)

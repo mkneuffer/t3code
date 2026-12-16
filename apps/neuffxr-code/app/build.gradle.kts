@@ -123,6 +123,7 @@ tasks.named("preBuild") { dependsOn(fetchSpeechModel) }
 dependencies {
     implementation(project(":core"))
     implementation(libs.vosk.android)
+    implementation(libs.okhttp)
     implementation(libs.coroutines.android)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.annotation)
