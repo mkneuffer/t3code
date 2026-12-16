@@ -1,0 +1,131 @@
+package com.mkneuffer.neuffxrcode.ui.attention
+
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.mkneuffer.neuffxrcode.ui.attention.components.AttentionHeader
+import com.mkneuffer.neuffxrcode.ui.attention.components.AboutPanel
+import com.mkneuffer.neuffxrcode.ui.attention.components.AttentionBody
+import com.mkneuffer.neuffxrcode.ui.attention.components.CardList
+import com.mkneuffer.neuffxrcode.ui.attention.components.ThreadList
+import com.mkneuffer.neuffxrcode.ui.attention.components.WorkspaceTab
+import com.mkneuffer.neuffxrcode.ui.attention.components.WorkspaceTabs
+import com.mkneuffer.neuffxrcode.ui.connection.ConnectionPanel
+import com.mkneuffer.neuffxrcode.ui.connection.WelcomePanel
+import com.mkneuffer.neuffxrcode.ui.hud.HUD_STAGE
+import com.mkneuffer.neuffxrcode.ui.theme.Motion
+import com.mkneuffer.neuffxrcode.domain.usecase.TourEvent
+import com.mkneuffer.neuffxrcode.ui.theme.ScrollArea
+import com.mkneuffer.neuffxrcode.domain.usecase.TourStep
+import com.mkneuffer.neuffxrcode.ui.tour.TourStrip
+import com.mkneuffer.neuffxrcode.ui.theme.riseIn
+import com.mkneuffer.neuffxrcode.ui.theme.shell
+import com.mkneuffer.neuffxrcode.ui.thread.closeThreadWindows
+import com.mkneuffer.neuffxrcode.ui.thread.openThread
+import com.pico.spatial.ui.platform.containers.LocalSpatialNavigator
+import com.pico.spatial.ui.platform.containers.StageStyle
+import kotlinx.coroutines.launch
+
+/** The Workspace window, as the manifest names it (pico.spatial.windowcontainer.id). */
+const val WORKSPACE_WINDOW = "attention"
+
+@Composable
+fun AttentionScreen() {
+    val viewModel: AttentionViewModel = viewModel(factory = AttentionViewModel.Factory)
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val navigator = LocalSpatialNavigator.current
+    val scope = rememberCoroutineScope()
+    AttentionContent(
+        state = state,
+        onEvent = viewModel::onEvent,
+        onTour = viewModel::onTour,
+        onStartHud = {
+            // The HUD takes over with nothing else in view: thread windows close, the Workspace steps away.
+            navigator.closeThreadWindows()
+            scope.launch { navigator.openStage(HUD_STAGE, StageStyle.Mixed) }
+        },
+        onOpenThread = { navigator.openThread(it) },
+    )
+}
+
+@Composable
+fun AttentionContent(
+    state: AttentionUiState,
+    onEvent: (Event) -> Unit,
+    onTour: (TourEvent) -> Unit,
+    onStartHud: () -> Unit,
+    onOpenThread: (String) -> Unit,
+) {
+    // First launch shows the welcome alone; picking a way in fades the Workspace in, once.
+    // The panel sits outside the swap: drawn on AnimatedContent itself, PICO dropped it once the welcome left.
+    Box(Modifier.fillMaxSize().shell(RoundedCornerShape(40.dp))) {
+    AnimatedContent(
+        targetState = state.welcomed,
+        transitionSpec = { Motion.swap() },
+        label = "welcome",
+        modifier = Modifier.fillMaxSize(),
+    ) { welcomed ->
+        if (!welcomed) {
+            Box(Modifier.fillMaxSize().padding(32.dp)) { WelcomePanel() }
+        } else {
+            Column(
+                modifier = Modifier.fillMaxSize().padding(32.dp),
+                verticalArrangement = Arrangement.spacedBy(20.dp),
+            ) {
+                Box(Modifier.riseIn(0)) { AttentionHeader(state, onStartHud) }
+                // The tour's setup has the window to itself: nothing below it is part of the story yet.
+                val tour = state.tour
+                if (tour?.step == TourStep.Intro) {
+                    ScrollArea(Modifier.riseIn(1).weight(1f).fillMaxWidth()) { TourStrip(tour, onTour) }
+                    return@Column
+                }
+                // The guided demo says what to try next, above everything it points at.
+                tour?.takeIf { it.step?.onHud == false }?.let { TourStrip(it, onTour, Modifier.riseIn(1)) }
+                var tab by rememberSaveable { mutableStateOf(WorkspaceTab.NeedsYou) }
+                Box(Modifier.riseIn(1)) {
+                    WorkspaceTabs(tab, state.attention.model.askingCount) { selected ->
+                        // Leaving a tab puts its open card away, so the tabs never show a stale card.
+                        if (selected != tab) onEvent(Event.Back)
+                        tab = selected
+                    }
+                }
+                // The rest of the window; long lists scroll inside it.
+                // Tabs slide the way you moved: right for a later tab, left for an earlier one.
+                AnimatedContent(
+                    targetState = tab,
+                    transitionSpec = { Motion.between(initialState.ordinal, targetState.ordinal) },
+                    label = "workspace-tab",
+                    modifier = Modifier.riseIn(2).weight(1f).fillMaxWidth(),
+                ) { shown ->
+                        when (shown) {
+                            // Only the list scrolls, so an opened card always starts at the top.
+                            WorkspaceTab.NeedsYou -> AttentionBody(state.attention, onEvent, onOpenThread) {
+                                ScrollArea { CardList(state.attention, onEvent) }
+                            }
+                            WorkspaceTab.Threads -> AttentionBody(state.attention, onEvent, onOpenThread) {
+                                ScrollArea { ThreadList(state.attention, onEvent, onOpenThread) }
+                            }
+                            WorkspaceTab.Server -> ConnectionPanel()
+                            WorkspaceTab.About -> AboutPanel()
+                        }
+                }
+            }
+        }
+    }
+    }
+}

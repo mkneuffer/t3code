@@ -1,0 +1,22 @@
+{
+  "brand": {
+    "black": "#131416",
+    "graphite": "#1E1F23",
+    "white": "#F5F5F7",
+    "silver": "#C4C8D2",
+    "steel": "#9A9EA8",
+    "xGradient": [
+      "#F6F6F8",
+      "#B8BDC8",
+      "#E4E6EB"
+    ]
+  },
+  "card": {
+    "plate": "#131416",
+    "plateAlpha": 0.9,
+    "approval": "#FFB84D",
+    "question": "#C9A2FF",
+    "failure": "#FF6B6B",
+    "done": "#6EE7A0"
+  }
+}
