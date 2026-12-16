@@ -20,6 +20,11 @@ fun SpatialNavigator.openChanges(threadId: String) = openFor(CHANGES_WINDOW, thr
 
 fun SpatialNavigator.openOutput(threadId: String) = openFor(OUTPUT_WINDOW, threadId)
 
+fun SpatialNavigator.closeCompanions(threadId: String) {
+    closeWindowContainer(CHANGES_WINDOW, threadId)
+    closeWindowContainer(OUTPUT_WINDOW, threadId)
+}
+
 /** Closes every thread window and companion; the HUD takes over with nothing else in view. */
 fun SpatialNavigator.closeThreadWindows() {
     closeWindowContainer(THREAD_WINDOW)

@@ -12,6 +12,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -20,6 +21,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.mkneuffer.neuffxrcode.R
@@ -56,7 +60,23 @@ fun ThreadScreen(threadId: String?, part: ThreadPart) {
         ThreadPart.Changes -> stringResource(R.string.thread_changes_title, current?.title.orEmpty())
         ThreadPart.Output -> stringResource(R.string.thread_output_title, current?.title.orEmpty())
     }
-    ThreadFrame(title, current, onClose = { navigator.closeWindowContainer() }) {
+    val close = {
+        // A thread takes its companions with it.
+        if (part == ThreadPart.Conversation) navigator.closeCompanions(threadId)
+        navigator.closeWindowContainer()
+    }
+    if (part == ThreadPart.Conversation) {
+        // The system's close button gives no callback; the window's own end of life is the signal.
+        val owner = LocalLifecycleOwner.current
+        DisposableEffect(owner, threadId) {
+            val observer = LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_DESTROY) navigator.closeCompanions(threadId)
+            }
+            owner.lifecycle.addObserver(observer)
+            onDispose { owner.lifecycle.removeObserver(observer) }
+        }
+    }
+    ThreadFrame(title, current, onClose = close) {
         when {
             current == null || !current.loaded -> Note(stringResource(R.string.loading))
             part == ThreadPart.Conversation -> Conversation(

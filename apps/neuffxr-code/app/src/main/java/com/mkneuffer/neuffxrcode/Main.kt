@@ -27,10 +27,12 @@ fun mainApp(scope: SpatialAppScope) =
                 AttentionScreen()
             }
         }
-        // One window per opened thread, beside the Workspace, each with optional companions.
-        threadWindow(THREAD_WINDOW, ThreadPart.Conversation, OUTPUT_WINDOW, CHANGES_WINDOW, THREAD_WINDOW, WORKSPACE_WINDOW)
-        threadWindow(CHANGES_WINDOW, ThreadPart.Changes, OUTPUT_WINDOW, THREAD_WINDOW)
-        threadWindow(OUTPUT_WINDOW, ThreadPart.Output, CHANGES_WINDOW, THREAD_WINDOW)
+        // One window per opened thread, to the right of the last one (or of the Workspace).
+        threadWindow(THREAD_WINDOW, ThreadPart.Conversation, THREAD_SIZE, beside = listOf(THREAD_WINDOW, WORKSPACE_WINDOW))
+        // Companions are smaller and open under their thread, so everything stays in front of the user.
+        // The second one lands beside the first, not on it.
+        threadWindow(CHANGES_WINDOW, ThreadPart.Changes, COMPANION_SIZE, beside = listOf(OUTPUT_WINDOW), below = THREAD_WINDOW)
+        threadWindow(OUTPUT_WINDOW, ThreadPart.Output, COMPANION_SIZE, beside = listOf(CHANGES_WINDOW), below = THREAD_WINDOW)
         // The HUD: status at the edge of view, in passthrough.
         Stage(HUD_STAGE) {
             PicoTheme {
@@ -39,14 +41,27 @@ fun mainApp(scope: SpatialAppScope) =
         }
     }
 
-private fun SpatialAppScope.threadWindow(id: String, part: ThreadPart, vararg anchors: String) =
+private val THREAD_SIZE = WindowContainerSize(width = 720.dp, height = 640.dp)
+private val COMPANION_SIZE = WindowContainerSize(width = 720.dp, height = 420.dp)
+
+private fun SpatialAppScope.threadWindow(
+    id: String,
+    part: ThreadPart,
+    size: WindowContainerSize,
+    beside: List<String>,
+    below: String? = null,
+) =
     WindowContainer(
         id,
-        defaultSize = WindowContainerSize(width = 720.dp, height = 640.dp),
-        // Opens to the right of the first open anchor, so a second companion lands beside the first, not on it.
+        defaultSize = size,
         placement = {
-            anchors.firstNotNullOfOrNull { anchor -> containers.lastOrNull { it.id == anchor } }?.let { Placement.right(it) }
-                ?: Placement.none()
+            val side = beside.firstNotNullOfOrNull { anchor -> containers.lastOrNull { it.id == anchor } }
+            val above = below?.let { anchor -> containers.lastOrNull { it.id == anchor } }
+            when {
+                side != null -> Placement.right(side)
+                above != null -> Placement.bottom(above)
+                else -> Placement.none()
+            }
         },
     ) {
         PicoTheme { ThreadScreen(bundle?.getString(THREAD_ARG), part) }
