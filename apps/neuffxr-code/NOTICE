@@ -62,8 +62,9 @@ Vosk speech recognition library (offline speech to text for voice replies)
   Apache License 2.0
 
 Small English speech model for Vosk (vosk-model-small-en-us-0.15, bundled data)
-  Copyright Alpha Cephei Inc.
-  Apache License 2.0
+  Copyright 2020 Alpha Cephei Inc
+  Apache License 2.0, as stated for this model at https://alphacephei.com/vosk/models
+  (the model archive itself carries a README with the copyright line and no license file)
 
 Java Native Access (JNA)
   Copyright (c) 2007-2025 Timothy Wall and the JNA contributors
