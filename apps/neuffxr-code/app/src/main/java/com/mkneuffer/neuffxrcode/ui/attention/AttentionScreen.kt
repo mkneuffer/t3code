@@ -68,11 +68,13 @@ fun AttentionContent(
     onOpenThread: (String) -> Unit,
 ) {
     // First launch shows the welcome alone; picking a way in fades the Workspace in, once.
+    // The panel sits outside the swap: drawn on AnimatedContent itself, PICO dropped it once the welcome left.
+    Box(Modifier.fillMaxSize().shell(RoundedCornerShape(40.dp))) {
     AnimatedContent(
         targetState = state.welcomed,
         transitionSpec = { Motion.swap() },
         label = "welcome",
-        modifier = Modifier.fillMaxSize().shell(RoundedCornerShape(40.dp)),
+        modifier = Modifier.fillMaxSize(),
     ) { welcomed ->
         if (!welcomed) {
             Box(Modifier.fillMaxSize().padding(32.dp)) { WelcomePanel() }
@@ -112,5 +114,6 @@ fun AttentionContent(
                 }
             }
         }
+    }
     }
 }
