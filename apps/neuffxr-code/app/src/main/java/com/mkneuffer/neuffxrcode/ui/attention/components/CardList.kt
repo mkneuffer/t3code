@@ -21,6 +21,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.mkneuffer.neuffxrcode.R
+import com.mkneuffer.neuffxrcode.data.demo.DemoScenario
 import com.mkneuffer.neuffxrcode.domain.usecase.AttentionCard
 import com.mkneuffer.neuffxrcode.domain.usecase.AttentionState
 import com.mkneuffer.neuffxrcode.domain.usecase.CardTone
@@ -64,12 +65,13 @@ fun ThreadList(state: AttentionState, onEvent: (Event) -> Unit, onOpenThread: (S
                 var index = 0
                 groups.forEach { (project, rows) ->
                     if (project != null && groups.size > 1) {
-                        Text(
-                            project,
-                            style = PicoTheme.typography.labelMedium,
-                            color = BrandColors.Steel,
-                            modifier = Modifier.padding(start = 8.dp, top = 8.dp),
-                        )
+                        Column(Modifier.padding(start = 8.dp, top = 8.dp)) {
+                            Text(project, style = PicoTheme.typography.labelMedium, color = BrandColors.Steel)
+                            // Demo projects say what they are; a real project's name is the user's own.
+                            DemoScenario.PROJECT_BLURBS[project]?.let {
+                                Text(it, style = PicoTheme.typography.bodyMedium, color = BrandColors.Body)
+                            }
+                        }
                     }
                     rows.forEach { row ->
                         key(row.threadId) {

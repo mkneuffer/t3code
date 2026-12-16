@@ -44,15 +44,17 @@ The app starts in demo mode. Nothing has to be set up: the app carries its own s
 
 When the build names a reply relay (see [relay/README.md](relay/README.md)), the demo agents write their answers with a frontier model, Claude Haiku 5.5, instead of fixed lines: say anything to an agent and it answers in character. The model's key lives only on the relay, never in the app. What is sent is the fictional thread and what you said to it. The Server tab has the switch, and with it off, or with no network, the agents use their scripted lines and demo mode makes no network call.
 
-The demo is fictional: two small projects, "Garden Planner app" and "Seed Shop website", worked on by two agents, "Agent A" and "Agent B". It opens with a guided tour, a strip at the top that says what to try next and moves on when you do it (Skip step and End tour are always there):
+The demo is fictional: two small projects worked on by two agents, "Agent A" and "Agent B". "Garden Planner app" is a phone app that tells gardeners what to plant and when; "Seed Shop website" is the online shop where people buy seeds. Each project's one-line description shows under its name in Threads.
 
-| Step | What you do | What it shows |
+It opens with a guided tour. A setup screen says what the demo is, names the projects and lists three chapters; each chapter shows one reason to use the app in a headset. A strip at the top says what to try next and moves on when you do it (Skip step and End tour are always there):
+
+| Chapter | What you do | What it shows |
 | --- | --- | --- |
-| 1, 2 | Open the card of the agent that stopped, then Approve or Deny | Answering an agent from the Workspace |
-| 3 | Press **Start HUD** | The windows step away; a small status stays in the corner of your view over passthrough |
-| 4, 5 | Wait a few seconds; a second agent asks a question and its card opens by itself. Pick a choice or press Speak | An agent reaching you while you do something else |
-| 6 | Press Open app | Back to the Workspace |
-| 7, 8 | In Threads, open "Design a raised bed in 3D", then press View in room | A thread in its own window, and the model the agent made, in the room |
+| 1. Answer from anywhere | Open the card of the agent that stopped, then Approve or Deny | Agents stop when they need you, and you answer from wherever you are |
+| 2. Get your room back | Press **Start HUD**, wait a few seconds until a second agent's question opens by itself, pick a choice or press Speak, then press Open app | The app shrinks to a small status over passthrough and reaches you only when an agent needs you |
+| 3. Work all around you | Open "Design a raised bed in 3D", which has just finished, press Open thread, then View in room | A thread in its own window, and the model the agent made, in the room |
+
+The tour ends with a recap of the three things you did.
 
 After the tour the whole demo is there to explore: a failed thread to follow up on, file changes and command output, and an agent whose text is still arriving. The Server tab has **Restart tour**.
 

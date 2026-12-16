@@ -31,6 +31,7 @@ import com.mkneuffer.neuffxrcode.ui.hud.HUD_STAGE
 import com.mkneuffer.neuffxrcode.ui.theme.Motion
 import com.mkneuffer.neuffxrcode.domain.usecase.TourEvent
 import com.mkneuffer.neuffxrcode.ui.theme.ScrollArea
+import com.mkneuffer.neuffxrcode.domain.usecase.TourStep
 import com.mkneuffer.neuffxrcode.ui.tour.TourStrip
 import com.mkneuffer.neuffxrcode.ui.theme.riseIn
 import com.mkneuffer.neuffxrcode.ui.theme.shell
@@ -87,8 +88,14 @@ fun AttentionContent(
                 verticalArrangement = Arrangement.spacedBy(20.dp),
             ) {
                 Box(Modifier.riseIn(0)) { AttentionHeader(state, onStartHud) }
+                // The tour's setup has the window to itself: nothing below it is part of the story yet.
+                val tour = state.tour
+                if (tour?.step == TourStep.Intro) {
+                    ScrollArea(Modifier.riseIn(1).weight(1f).fillMaxWidth()) { TourStrip(tour, onTour) }
+                    return@Column
+                }
                 // The guided demo says what to try next, above everything it points at.
-                state.tour?.takeIf { it.step?.onHud == false }?.let { TourStrip(it, onTour, Modifier.riseIn(1)) }
+                tour?.takeIf { it.step?.onHud == false }?.let { TourStrip(it, onTour, Modifier.riseIn(1)) }
                 var tab by rememberSaveable { mutableStateOf(WorkspaceTab.NeedsYou) }
                 Box(Modifier.riseIn(1)) {
                     WorkspaceTabs(tab, state.attention.model.askingCount) { selected ->

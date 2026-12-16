@@ -13,6 +13,12 @@ object DemoScenario {
 
     val PROJECTS = listOf(PROJECT_ID to PROJECT_TITLE, SHOP_PROJECT_ID to SHOP_PROJECT_TITLE)
 
+    /** What each demo project is, in one line, for someone who has never seen it. */
+    val PROJECT_BLURBS = mapOf(
+        PROJECT_TITLE to "A phone app that tells gardeners what to plant, and when.",
+        SHOP_PROJECT_TITLE to "The online shop where people buy seeds.",
+    )
+
     const val APPROVAL = "demo-approval"
     const val QUESTION = "demo-question"
     const val FAILED = "demo-failed"

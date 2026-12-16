@@ -30,7 +30,12 @@ import java.time.Instant
  * so demo mode runs the real client code with no network, account or key.
  */
 /** A part of the demo that a staged start holds back. */
-enum class DemoCue { Question, Failed }
+enum class DemoCue {
+    Question, Failed,
+
+    /** The 3D design finishes again now, so its card is the newest result when the tour points at it. */
+    ModelDone,
+}
 
 class DemoServer(
     private val scope: CoroutineScope,
@@ -74,6 +79,10 @@ class DemoServer(
         val id = when (cue) {
             DemoCue.Question -> DemoScenario.QUESTION
             DemoCue.Failed -> DemoScenario.FAILED
+            DemoCue.ModelDone -> {
+                if (DemoScenario.DONE in threads) updateShell(DemoScenario.DONE) { put("latestRunCompletedAt", now()) }
+                return@later
+            }
         }
         if (id !in threads) {
             seed(setOf(id), fresh = true)

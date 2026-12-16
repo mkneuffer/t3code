@@ -43,7 +43,10 @@ class DemoTourTest {
         runCurrent()
         // It opens small: nothing is asking but the one approval.
         assertEquals(setOf(DemoScenario.APPROVAL, DemoScenario.DONE, DemoScenario.RUNNING), demo.ids())
+        assertEquals(TourStep.Intro, demo.step)
+        demo.tour.on(TourEvent.Begin)
         assertEquals(TourStep.OpenCard, demo.step)
+        assertEquals(1 to 2, demo.tour.state.value.inChapter)
 
         demo.tour.on(TourEvent.CardOpened)
         assertEquals(TourStep.Approve, demo.step)
@@ -96,7 +99,7 @@ class DemoTourTest {
 
         demo.tour.on(TourEvent.Restart)
         runCurrent()
-        assertEquals(TourStep.OpenCard, demo.step)
+        assertEquals(TourStep.Intro, demo.step)
         assertEquals(setOf(DemoScenario.APPROVAL, DemoScenario.DONE, DemoScenario.RUNNING), demo.ids())
         assertEquals(DemoScenario.APPROVAL_REQUEST, demo.threads.value.first { it.id == DemoScenario.APPROVAL }.pendingRuntimeRequest?.id)
     }
@@ -118,6 +121,9 @@ class DemoTourTest {
         assertEquals(TourStep.OpenThread, Tours.reduce(TourState(TourStep.HudQuiet, hud = true), TourEvent.HudClosed).step)
         // An ended tour stays ended until it is restarted.
         assertNull(Tours.reduce(TourState(null), TourEvent.CardOpened).step)
-        assertEquals(TourStep.OpenCard, Tours.reduce(TourState(null), TourEvent.Restart).step)
+        assertEquals(TourStep.Intro, Tours.reduce(TourState(null), TourEvent.Restart).step)
+        // The setup moves on only when asked; skipping it lands on the first thing to do.
+        assertEquals(TourStep.Intro, Tours.reduce(TourState(TourStep.Intro), TourEvent.HudOpened).step)
+        assertEquals(TourStep.OpenCard, Tours.reduce(TourState(TourStep.Intro), TourEvent.Skip).step)
     }
 }
