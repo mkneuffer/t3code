@@ -36,6 +36,7 @@ import com.mkneuffer.neuffxrcode.ui.attention.components.ToneChip
 import com.mkneuffer.neuffxrcode.ui.theme.BrandColors
 import com.mkneuffer.neuffxrcode.ui.theme.RichTextView
 import com.mkneuffer.neuffxrcode.ui.theme.plate
+import com.mkneuffer.neuffxrcode.ui.theme.riseIn
 import com.mkneuffer.neuffxrcode.ui.theme.shell
 import com.pico.spatial.ui.design.PicoTheme
 import com.pico.spatial.ui.design.Text
@@ -101,7 +102,7 @@ private fun ThreadFrame(title: String, view: ThreadView?, onClose: () -> Unit, c
         modifier = Modifier.fillMaxSize().shell(RoundedCornerShape(40.dp)).padding(32.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.riseIn(0), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(title, style = PicoTheme.typography.titleLarge, color = BrandColors.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -112,7 +113,7 @@ private fun ThreadFrame(title: String, view: ThreadView?, onClose: () -> Unit, c
             AppButton(stringResource(R.string.thread_close), onClose, kind = ButtonKind.Quiet)
         }
         Column(
-            modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+            modifier = Modifier.riseIn(1).weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) { content() }
     }

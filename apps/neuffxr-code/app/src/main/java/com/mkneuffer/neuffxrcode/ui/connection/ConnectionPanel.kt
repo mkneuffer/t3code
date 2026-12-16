@@ -1,5 +1,6 @@
 package com.mkneuffer.neuffxrcode.ui.connection
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,12 +16,14 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -31,6 +34,7 @@ import com.mkneuffer.neuffxrcode.data.live.PairProblem
 import com.mkneuffer.neuffxrcode.ui.attention.components.AppButton
 import com.mkneuffer.neuffxrcode.ui.attention.components.ButtonKind
 import com.mkneuffer.neuffxrcode.ui.theme.BrandColors
+import com.mkneuffer.neuffxrcode.ui.theme.Motion
 import com.mkneuffer.neuffxrcode.ui.theme.plate
 import com.pico.spatial.ui.design.PicoTheme
 import com.pico.spatial.ui.design.Text
@@ -40,66 +44,77 @@ import com.pico.spatial.ui.design.Text
 fun ConnectionPanel() {
     val viewModel: ConnectionViewModel = viewModel(factory = ConnectionViewModel.Factory)
     val state by viewModel.state.collectAsStateWithLifecycle()
-    ConnectionContent(state, viewModel::onLinkChange, viewModel::connect, viewModel::useDemo, viewModel::setLiveReplies)
+    val actions = remember(viewModel) { PairActions(viewModel::onAddressChange, viewModel::onCodeChange, viewModel::paste, viewModel::connect) }
+    ConnectionContent(state, actions, viewModel::useDemo, viewModel::setLiveReplies)
 }
 
 @Composable
 fun ConnectionContent(
     state: ConnectionUiState,
-    onLinkChange: (String) -> Unit,
-    onConnect: () -> Unit,
+    actions: PairActions,
     onUseDemo: () -> Unit,
     onLiveReplies: (Boolean) -> Unit,
 ) {
-    Column(
-        modifier = Modifier.verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        when (val connection = state.connection) {
-            ConnectionState.Demo -> {
-                PairForm(state, onLinkChange, onConnect)
-                state.liveReplies?.let { LiveReplies(it, onLiveReplies) }
+    // Demo and paired swap in place; a change of status while paired only changes the words.
+    AnimatedContent(
+        targetState = state.connection == ConnectionState.Demo,
+        transitionSpec = { Motion.swap() },
+        label = "server",
+    ) { demo ->
+        Column(
+            modifier = Modifier.verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            val connection = state.connection
+            when {
+                demo -> {
+                    PairForm(state, actions)
+                    state.liveReplies?.let { LiveReplies(it, onLiveReplies) }
+                }
+                connection is ConnectionState.Connecting -> Paired(stringResource(R.string.server_connecting), connection.host, onUseDemo)
+                connection is ConnectionState.Live -> Paired(stringResource(R.string.server_live), connection.host, onUseDemo)
+                connection is ConnectionState.Reconnecting -> Paired(stringResource(R.string.server_reconnecting), connection.host, onUseDemo)
             }
-            is ConnectionState.Connecting -> Paired(stringResource(R.string.server_connecting), connection.host, onUseDemo)
-            is ConnectionState.Live -> Paired(stringResource(R.string.server_live), connection.host, onUseDemo)
-            is ConnectionState.Reconnecting -> Paired(stringResource(R.string.server_reconnecting), connection.host, onUseDemo)
         }
     }
 }
 
 @Composable
-private fun PairForm(state: ConnectionUiState, onLinkChange: (String) -> Unit, onConnect: () -> Unit) {
+private fun PairForm(state: ConnectionUiState, actions: PairActions) {
     Text(stringResource(R.string.server_demo_title), style = PicoTheme.typography.titleMedium, color = BrandColors.White)
     Text(stringResource(R.string.server_demo_body), style = PicoTheme.typography.bodyMedium, color = BrandColors.Body)
-    PairFields(state, onLinkChange, onConnect)
+    PairFields(state, actions)
     Text(stringResource(R.string.server_privacy), style = PicoTheme.typography.labelMedium, color = BrandColors.Steel)
 }
 
-/** The link field with Paste and Connect, shared by the Server tab and the first-launch welcome. */
+/** Address and code, with Paste and Connect; shared by the Server tab and the first-launch welcome. */
 @Composable
-internal fun PairFields(state: ConnectionUiState, onLinkChange: (String) -> Unit, onConnect: () -> Unit) {
+internal fun PairFields(state: ConnectionUiState, actions: PairActions) {
     val clipboard = LocalClipboardManager.current
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 56.dp)
-            .plate(RoundedCornerShape(18.dp))
-            .padding(horizontal = 20.dp, vertical = 16.dp),
-        contentAlignment = Alignment.CenterStart,
-    ) {
-        if (state.link.isEmpty()) {
-            Text(stringResource(R.string.server_link_hint), style = PicoTheme.typography.bodyMedium, color = BrandColors.Steel)
-        }
-        BasicTextField(
-            value = state.link,
-            onValueChange = onLinkChange,
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Field(
+            label = stringResource(R.string.server_address),
+            hint = stringResource(R.string.server_address_hint),
+            value = state.address,
+            onChange = actions.onAddress,
             enabled = !state.pairing,
-            textStyle = PicoTheme.typography.bodyMedium.copy(color = BrandColors.White),
-            cursorBrush = SolidColor(BrandColors.White),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go, autoCorrectEnabled = false),
-            keyboardActions = KeyboardActions(onGo = { onConnect() }),
+            options = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next, autoCorrectEnabled = false),
+            modifier = Modifier.weight(3f),
+        )
+        Field(
+            label = stringResource(R.string.server_code),
+            hint = stringResource(R.string.server_code_hint),
+            value = state.code,
+            onChange = actions.onCode,
+            enabled = !state.pairing,
+            options = KeyboardOptions(
+                capitalization = KeyboardCapitalization.Characters,
+                keyboardType = KeyboardType.Ascii,
+                imeAction = ImeAction.Go,
+                autoCorrectEnabled = false,
+            ),
+            onGo = actions.onConnect,
+            modifier = Modifier.weight(2f),
         )
     }
     state.problem?.let {
@@ -107,16 +122,63 @@ internal fun PairFields(state: ConnectionUiState, onLinkChange: (String) -> Unit
     }
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
         AppButton(
+            text = stringResource(if (state.pairing) R.string.server_connecting else R.string.server_connect),
+            onClick = actions.onConnect,
+            kind = ButtonKind.Primary,
+            enabled = !state.pairing && state.address.isNotBlank(),
+        )
+        // The fallback: a whole pairing link from the clipboard fills both fields.
+        AppButton(
             text = stringResource(R.string.server_paste),
-            onClick = { clipboard.getText()?.text?.let(onLinkChange) },
+            onClick = { clipboard.getText()?.text?.let(actions.onPaste) },
+            kind = ButtonKind.Quiet,
             enabled = !state.pairing,
         )
-        AppButton(
-            text = stringResource(if (state.pairing) R.string.server_connecting else R.string.server_connect),
-            onClick = onConnect,
-            kind = ButtonKind.Primary,
-            enabled = !state.pairing && state.link.isNotBlank(),
-        )
+    }
+}
+
+/** What the pairing fields can do. */
+class PairActions(
+    val onAddress: (String) -> Unit,
+    val onCode: (String) -> Unit,
+    val onPaste: (String) -> Unit,
+    val onConnect: () -> Unit,
+)
+
+@Composable
+private fun Field(
+    label: String,
+    hint: String,
+    value: String,
+    onChange: (String) -> Unit,
+    enabled: Boolean,
+    options: KeyboardOptions,
+    modifier: Modifier = Modifier,
+    onGo: (() -> Unit)? = null,
+) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(label, style = PicoTheme.typography.labelMedium, color = BrandColors.Steel)
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 56.dp)
+                .plate(RoundedCornerShape(18.dp))
+                .padding(horizontal = 20.dp, vertical = 16.dp),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            if (value.isEmpty()) Text(hint, style = PicoTheme.typography.bodyMedium, color = BrandColors.Steel, maxLines = 1)
+            BasicTextField(
+                value = value,
+                onValueChange = onChange,
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                enabled = enabled,
+                textStyle = PicoTheme.typography.bodyMedium.copy(color = BrandColors.White),
+                cursorBrush = SolidColor(BrandColors.White),
+                keyboardOptions = options,
+                keyboardActions = KeyboardActions(onGo = { onGo?.invoke() }),
+            )
+        }
     }
 }
 

@@ -9,6 +9,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.mkneuffer.neuffxrcode.data.live.ConnectionState
 import com.mkneuffer.neuffxrcode.data.live.PairProblem
 import com.mkneuffer.neuffxrcode.data.live.PairingFailed
+import com.mkneuffer.neuffxrcode.data.protocol.PairingTarget
 import com.mkneuffer.neuffxrcode.platform.ServerConnection
 import com.mkneuffer.neuffxrcode.platform.SpatialApplication
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,7 +22,10 @@ import kotlinx.coroutines.launch
 
 data class ConnectionUiState(
     val connection: ConnectionState = ConnectionState.Demo,
-    val link: String = "",
+    /** Where the server is: an address, or a whole pairing link. */
+    val address: String = "",
+    /** The pairing code the server shows. Not needed when the address is a whole link. */
+    val code: String = "",
     val pairing: Boolean = false,
     val problem: PairProblem? = null,
     /** Null when this build has no reply relay, so there is nothing to switch. */
@@ -29,36 +33,58 @@ data class ConnectionUiState(
 )
 
 class ConnectionViewModel(private val connection: ServerConnection) : ViewModel() {
-    private data class Form(val link: String = "", val pairing: Boolean = false, val problem: PairProblem? = null)
+    private data class Form(
+        val address: String = "",
+        val code: String = "",
+        val pairing: Boolean = false,
+        val problem: PairProblem? = null,
+    )
 
-    private val form = MutableStateFlow(Form())
+    // The address of the last server comes back, so pairing again needs only a new code.
+    private val form = MutableStateFlow(Form(address = connection.lastAddress))
 
     val state: StateFlow<ConnectionUiState> = combine(connection.state, form, connection.liveReplies) { server, form, live ->
-        ConnectionUiState(server, form.link, form.pairing, form.problem, live.takeIf { connection.liveRepliesAvailable })
+        ConnectionUiState(server, form.address, form.code, form.pairing, form.problem, live.takeIf { connection.liveRepliesAvailable })
     }.stateIn(viewModelScope, SharingStarted.Eagerly, ConnectionUiState(connection.state.value))
 
     init {
         viewModelScope.launch {
             connection.offeredLink.collect { offered ->
                 if (offered != null) {
-                    form.update { it.copy(link = offered, problem = null) }
+                    paste(offered)
                     connection.offeredLink.value = null
                 }
             }
         }
     }
 
-    fun onLinkChange(text: String) = form.update { it.copy(link = text, problem = null) }
+    fun onAddressChange(text: String) = form.update { it.copy(address = text, problem = null) }
+
+    fun onCodeChange(text: String) = form.update { it.copy(code = text.uppercase(), problem = null) }
+
+    /** Pasted text: a pairing link fills both fields; anything else is taken as the address. */
+    fun paste(text: String) {
+        val target = PairingTarget.parse(text)
+        form.update {
+            if (target != null) it.copy(address = target.baseUrl, code = target.token, problem = null)
+            else it.copy(address = text.trim(), problem = null)
+        }
+    }
 
     fun connect() {
-        val link = form.value.link.trim()
-        if (link.isEmpty() || form.value.pairing) return
+        val current = form.value
+        if (current.pairing) return
+        val link = PairingTarget.linkFor(current.address, current.code)
+        if (link == null) {
+            form.update { it.copy(problem = PairProblem.NotALink) }
+            return
+        }
         form.update { it.copy(pairing = true, problem = null) }
         viewModelScope.launch {
             try {
                 connection.pair(link)
-                // A pairing link works once, so it is not kept on screen.
-                form.value = Form()
+                // A code works once, so it is not kept on screen; the address is.
+                form.value = Form(address = connection.lastAddress)
             } catch (error: PairingFailed) {
                 form.update { it.copy(pairing = false, problem = error.problem) }
             }

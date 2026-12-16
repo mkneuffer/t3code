@@ -9,6 +9,7 @@ import com.mkneuffer.neuffxrcode.data.demo.DemoServer
 import com.mkneuffer.neuffxrcode.data.live.ConnectionManager
 import com.mkneuffer.neuffxrcode.data.live.ConnectionState
 import com.mkneuffer.neuffxrcode.data.live.LiveAuth
+import com.mkneuffer.neuffxrcode.data.protocol.PairingTarget
 import com.mkneuffer.neuffxrcode.data.protocol.RpcClient
 import com.mkneuffer.neuffxrcode.data.repository.AgentServer
 import com.mkneuffer.neuffxrcode.data.repository.RpcAgentServer
@@ -73,8 +74,12 @@ class ServerConnection(context: Context) {
         _welcomed.value = true
     }
 
+    /** The address of the server last paired with. Not a secret: the code is never kept. */
+    val lastAddress: String get() = settings.getString(LAST_ADDRESS, "").orEmpty()
+
     suspend fun pair(link: String) {
         manager.pair(link)
+        PairingTarget.parse(link)?.let { settings.edit().putString(LAST_ADDRESS, it.host).apply() }
         setWelcomed()
     }
 
@@ -94,5 +99,6 @@ class ServerConnection(context: Context) {
     private companion object {
         const val LIVE_REPLIES = "liveReplies"
         const val WELCOMED = "welcomed"
+        const val LAST_ADDRESS = "lastAddress"
     }
 }
