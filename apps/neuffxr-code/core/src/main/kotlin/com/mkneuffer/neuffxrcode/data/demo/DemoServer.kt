@@ -392,7 +392,8 @@ class DemoServer(
                 put("updatedAt", ago(minutesAgo))
                 put("archivedAt", JsonNull)
                 // Opened once before the latest run, so a finished run counts as new.
-                put("lastVisitedAt", ago(minutesAgo + 20))
+                // Always in the past, also for a thread that only just arrived, or its result would count as seen.
+                put("lastVisitedAt", start.minusSeconds((minutesAgo + 20) * 60).toString())
                 put("deletedAt", JsonNull)
                 more()
             }
