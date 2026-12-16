@@ -74,6 +74,10 @@ class DemoTourTest {
         // The rest of the demo is there to explore afterwards.
         runCurrent()
         assertEquals(true, DemoScenario.FAILED in demo.ids())
+        assertEquals(
+            com.mkneuffer.neuffxrcode.domain.usecase.CardTone.Failed,
+            com.mkneuffer.neuffxrcode.domain.usecase.AttentionRules.tone(demo.threads.value.first { it.id == DemoScenario.FAILED }),
+        )
 
         demo.tour.on(TourEvent.Skip)
         assertNull(demo.step)

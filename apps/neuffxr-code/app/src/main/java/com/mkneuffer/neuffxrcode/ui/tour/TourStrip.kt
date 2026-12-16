@@ -5,7 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -52,14 +51,12 @@ fun TourStrip(tour: TourState, onEvent: (TourEvent) -> Unit, modifier: Modifier 
                 )
                 Text(
                     stringResource(title(step)),
-                    style = if (compact) PicoTheme.typography.titleMedium else PicoTheme.typography.titleLarge,
+                    style = PicoTheme.typography.titleMedium,
                     color = BrandColors.White,
                     modifier = Modifier.weight(1f),
+                    maxLines = 1,
                 )
-            }
-            Text(stringResource(body(step)), style = PicoTheme.typography.bodyMedium, color = BrandColors.Body)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Spacer(Modifier.weight(1f))
+                // The ways out share the title's line, so the strip stays two lines tall.
                 if (step == TourStep.Finished) {
                     AppButton(stringResource(R.string.tour_restart), { onEvent(TourEvent.Restart) }, kind = ButtonKind.Quiet)
                     AppButton(stringResource(R.string.tour_done), { onEvent(TourEvent.End) }, kind = ButtonKind.Primary)
@@ -71,6 +68,7 @@ fun TourStrip(tour: TourState, onEvent: (TourEvent) -> Unit, modifier: Modifier 
                     }
                 }
             }
+            Text(stringResource(body(step)), style = PicoTheme.typography.bodyMedium, color = BrandColors.Body)
         }
     }
 }

@@ -80,7 +80,7 @@
     <string name="tour_open_app_title">Back to quiet</string>
     <string name="tour_open_app_body">Answered without stopping what you were doing. Press Open app to see what the agents made.</string>
     <string name="tour_open_thread_title">See the work</string>
-    <string name="tour_open_thread_body">Go to the Threads tab and open Design a raised bed in 3D. Every thread gets its own window that you can place anywhere around you.</string>
+    <string name="tour_open_thread_body">Open Design a raised bed in 3D below, then press Open thread. Each thread gets its own window that you can place anywhere around you.</string>
     <string name="tour_view_title">Put it in your room</string>
     <string name="tour_view_body">In the thread window, press View in room to see the 3D model the agent made, in front of you.</string>
     <string name="tour_finished_title">That is the tour</string>
