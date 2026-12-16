@@ -94,7 +94,7 @@ Layout:
 
 - `core/`: plain Kotlin, no Android or PICO dependency. The protocol client, the attention rules, pairing and reconnect rules, and the scripted demo server that the tests also use.
 - `app/`: the PICO app. Windows, the HUD Stage, voice, the model viewer, storage and networking.
-- `relay/`: the optional Cloudflare Worker that writes live demo replies. It holds the model key; the app never does.
+- `relay/`: the optional Cloudflare Pages function that writes live demo replies. It holds the model key; the app never does.
 - `branding/`: the mark, wordmark, icon and palette. See [docs/BRAND.md](docs/BRAND.md).
 - `docs/`: [build log](docs/BUILD_LOG.md), [plan](docs/PLAN.md), [submission notes](docs/SUBMISSION.md), screenshots.
 

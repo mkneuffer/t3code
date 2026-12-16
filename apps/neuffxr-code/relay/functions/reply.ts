@@ -1,16 +1,15 @@
 import Anthropic from "@anthropic-ai/sdk";
 
-// The reply relay for NeuffXR Code's demo mode. The app sends what the user said to a fictional
-// demo agent; this Worker asks the model for the agent's answer and returns the text. The API key
-// lives here as a secret and never ships in the app. The prompt is fixed here too, so the relay
-// cannot be used as a general-purpose model endpoint.
+// The reply relay for NeuffXR Code's demo mode, as a Cloudflare Pages Function at POST /reply.
+// The app sends what the user said to a fictional demo agent; this function asks the model for
+// the agent's answer and returns the text. The API key lives here as a secret and never ships in
+// the app. The prompt is fixed here too, so the relay cannot be used as a general model endpoint.
 
 interface Env {
-  ANTHROPIC_API_KEY: string;
-  PER_DEVICE: RateLimit;
-  EVERYONE: RateLimit;
+  ANTHROPIC_API_KEY?: string;
   USAGE: KVNamespace;
   DAILY_REPLY_CAP: string;
+  DAILY_REPLY_CAP_PER_DEVICE: string;
 }
 
 interface Turn {
@@ -93,62 +92,63 @@ ${EVENTS[request.event]}${said}
 Write your next message in the thread.`;
 }
 
-/** A soft ceiling on what one day can cost. KV counts are approximate, which is fine for a cap. */
-async function underDailyCap(env: Env): Promise<boolean> {
-  const cap = Number(env.DAILY_REPLY_CAP) || 0;
-  const key = `replies:${new Date().toISOString().slice(0, 10)}`;
-  const used = Number(await env.USAGE.get(key)) || 0;
-  if (used >= cap) return false;
-  await env.USAGE.put(key, String(used + 1), { expirationTtl: 60 * 60 * 48 });
-  return true;
+/**
+ * Counts one reply against a daily allowance and says whether it was still inside it. KV counts
+ * are approximate, which is fine for a cap. A failed write (the free plan allows 1,000 a day)
+ * counts as over the cap, so the relay stops instead of running uncounted.
+ */
+async function spend(env: Env, key: string, cap: number): Promise<boolean> {
+  try {
+    const used = Number(await env.USAGE.get(key)) || 0;
+    if (used >= cap) return false;
+    await env.USAGE.put(key, String(used + 1), { expirationTtl: 60 * 60 * 48 });
+    return true;
+  } catch {
+    return false;
+  }
 }
 
-export default {
-  async fetch(request, env): Promise<Response> {
-    const url = new URL(request.url);
-    if (request.method !== "POST" || url.pathname !== "/reply") return json(404, { error: "not_found" });
+export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
+  if (!env.ANTHROPIC_API_KEY) return json(503, { error: "relay_not_set_up" });
 
-    const device = request.headers.get("cf-connecting-ip") ?? "unknown";
-    const [mine, everyone] = await Promise.all([
-      env.PER_DEVICE.limit({ key: device }),
-      env.EVERYONE.limit({ key: "all" }),
-    ]);
-    if (!mine.success || !everyone.success) return json(429, { error: "slow_down" });
+  const raw = await request.text();
+  if (raw.length > MAX_BODY_BYTES) return json(413, { error: "too_large" });
+  let parsed: ReplyRequest | null = null;
+  try {
+    parsed = parse(JSON.parse(raw));
+  } catch {
+    parsed = null;
+  }
+  if (!parsed) return json(400, { error: "bad_request" });
 
-    const raw = await request.text();
-    if (raw.length > MAX_BODY_BYTES) return json(413, { error: "too_large" });
-    let parsed: ReplyRequest | null = null;
-    try {
-      parsed = parse(JSON.parse(raw));
-    } catch {
-      parsed = null;
-    }
-    if (!parsed) return json(400, { error: "bad_request" });
+  const day = new Date().toISOString().slice(0, 10);
+  const device = request.headers.get("cf-connecting-ip") ?? "unknown";
+  const perDevice = Number(env.DAILY_REPLY_CAP_PER_DEVICE) || 0;
+  const everyone = Number(env.DAILY_REPLY_CAP) || 0;
+  if (!(await spend(env, `device:${day}:${device}`, perDevice))) return json(429, { error: "device_cap" });
+  if (!(await spend(env, `all:${day}`, everyone))) return json(429, { error: "daily_cap" });
 
-    if (!(await underDailyCap(env))) return json(429, { error: "daily_cap" });
-
-    const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, maxRetries: 1, timeout: 20_000 });
-    try {
-      const response = await client.messages.create({
-        model: MODEL,
-        // Thinking is on by default on this model and shares this budget with the reply.
-        max_tokens: 2000,
-        output_config: { effort: "low" },
-        system: SYSTEM,
-        messages: [{ role: "user", content: prompt(parsed) }],
-      });
-      // A declined or cut-off reply is not shown; the app falls back to its scripted line.
-      if (response.stop_reason !== "end_turn") return json(502, { error: response.stop_reason ?? "no_reply" });
-      const text = response.content
-        .flatMap((block) => (block.type === "text" ? [block.text] : []))
-        .join("")
-        .trim();
-      return text ? json(200, { text }) : json(502, { error: "empty" });
-    } catch (error) {
-      if (error instanceof Anthropic.RateLimitError) return json(429, { error: "upstream_busy" });
-      if (error instanceof Anthropic.AuthenticationError) return json(500, { error: "relay_key" });
-      if (error instanceof Anthropic.APIError) return json(502, { error: "upstream" });
-      throw error;
-    }
-  },
-} satisfies ExportedHandler<Env>;
+  const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, maxRetries: 1, timeout: 20_000 });
+  try {
+    const response = await client.messages.create({
+      model: MODEL,
+      // Thinking is on by default on this model and shares this budget with the reply.
+      max_tokens: 2000,
+      output_config: { effort: "low" },
+      system: SYSTEM,
+      messages: [{ role: "user", content: prompt(parsed) }],
+    });
+    // A declined or cut-off reply is not shown; the app falls back to its scripted line.
+    if (response.stop_reason !== "end_turn") return json(502, { error: response.stop_reason ?? "no_reply" });
+    const text = response.content
+      .flatMap((block) => (block.type === "text" ? [block.text] : []))
+      .join("")
+      .trim();
+    return text ? json(200, { text }) : json(502, { error: "empty" });
+  } catch (error) {
+    if (error instanceof Anthropic.RateLimitError) return json(429, { error: "upstream_busy" });
+    if (error instanceof Anthropic.AuthenticationError) return json(500, { error: "relay_key" });
+    if (error instanceof Anthropic.APIError) return json(502, { error: "upstream" });
+    throw error;
+  }
+};
