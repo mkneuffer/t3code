@@ -110,8 +110,7 @@ abstract class FetchSpeechModel : DefaultTask() {
 val speechAssets = layout.buildDirectory.dir("generated/speech/assets")
 val fetchSpeechModel = tasks.register<FetchSpeechModel>("fetchSpeechModel") {
     url = "https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip"
-    // TODO(build host): the SHA-256 of the downloaded zip, filled in on first download.
-    sha256 = "FILL_IN_SHA256"
+    sha256 = "30f26242c4eb449f948e42cb302dd7a686cb29a3423a8367f99ff41780942498"
     rootFolder = "vosk-model-small-en-us-0.15"
     archive = layout.buildDirectory.file("downloads/speech-model.zip")
     assets = speechAssets
