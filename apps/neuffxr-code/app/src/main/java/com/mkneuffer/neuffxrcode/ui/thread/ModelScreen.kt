@@ -55,6 +55,11 @@ fun ModelScreen(uri: String?) {
     var pose by remember { mutableStateOf(ModelPose()) }
 
     LaunchedEffect(uri) {
+        // A window that is given another file shows only that one: the previous model leaves first.
+        model?.let(holder::removeChild)
+        model = null
+        pose = ModelPose()
+        load = if (uri == null) Load.Failed else Load.Loading
         if (uri == null) return@LaunchedEffect
         try {
             val loaded = Entity.loadSuspend(uri)
