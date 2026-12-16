@@ -15,14 +15,14 @@ class LaunchActivity : SpatialLaunchActivity() {
         offerLink(intent)
     }
 
-    // `adb shell am start -n <package>/.platform.LaunchActivity --es pair "<link>"` saves typing
+    // `adb shell am start -n <package>/.platform.PairActivity --es pair "<link>"` saves typing
     // a long link in the headset. The link is only placed in the Server tab's field.
     private fun offerLink(intent: Intent?) {
         val link = intent?.getStringExtra(PAIR_EXTRA)?.takeIf { it.isNotBlank() } ?: return
         (application as SpatialApplication).connection.offeredLink.value = link
     }
 
-    private companion object {
+    companion object {
         const val PAIR_EXTRA = "pair"
     }
 }

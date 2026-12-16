@@ -38,6 +38,12 @@
             <!-- 0 = no system glass; the app draws its own dark background -->
             <meta-data android:name="pico.spatial.windowcontainer.materialbackground" android:value="0" />
         </activity>
+        <activity
+            android:name=".platform.PairActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.NoDisplay" />
         <meta-data android:name="icon.3d.list" android:resource="@array/icon_3d_list" />
         <meta-data android:name="icon.sdf.list" android:resource="@array/icon_sdf_list" />
     </application>

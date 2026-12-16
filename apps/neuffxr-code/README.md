@@ -64,7 +64,7 @@ Live mode connects the app to your own server. It is not needed to judge the app
 2. In the app, open the **Server** tab, paste the link and press **Connect**. To avoid typing a long link in the headset, you can hand it over with adb, which only fills the field:
 
    ```
-   adb shell am start -n com.mkneuffer.neuffxrcode/.platform.LaunchActivity --es pair "https://your-server/pair#token=..."
+   adb shell am start -n com.mkneuffer.neuffxrcode/.platform.PairActivity --es pair "https://your-server/pair#token=..."
    ```
 
 3. The pill in the header shows the server's address. If the connection drops, the app reconnects by itself. **Back to demo** forgets the server.
