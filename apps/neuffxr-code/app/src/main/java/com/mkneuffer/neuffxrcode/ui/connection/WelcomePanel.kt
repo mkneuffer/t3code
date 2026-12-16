@@ -43,7 +43,7 @@ import com.pico.spatial.ui.design.PicoTheme
 import com.pico.spatial.ui.design.Text
 
 /** The welcome's screens, in the order the user walks them. */
-enum class WelcomeStep { Intro, Choose, Connect }
+enum class WelcomeStep { Intro, Choose, Guide, Connect }
 
 /** First launch: what the app is, then the two ways in. Connecting your own computer leads. */
 @Composable
@@ -74,11 +74,21 @@ fun WelcomeContent(
             WelcomeStep.Intro -> Intro(onNext = { step = WelcomeStep.Choose })
             WelcomeStep.Choose -> Choose(
                 liveDemo = state.liveReplies != null,
-                onConnect = { step = WelcomeStep.Connect },
+                onConnect = { step = WelcomeStep.Guide },
                 onTryDemo = onTryDemo,
                 onBack = { step = WelcomeStep.Intro },
             )
-            WelcomeStep.Connect -> Connect(state, actions, onBack = { step = WelcomeStep.Choose })
+            WelcomeStep.Guide -> ConnectGuide(
+                onDone = { step = WelcomeStep.Connect },
+                onSkip = { step = WelcomeStep.Connect },
+                onBack = { step = WelcomeStep.Choose },
+            )
+            WelcomeStep.Connect -> Connect(
+                state,
+                actions,
+                onGuide = { step = WelcomeStep.Guide },
+                onBack = { step = WelcomeStep.Choose },
+            )
         }
     }
 }
@@ -188,7 +198,7 @@ private fun Choose(liveDemo: Boolean, onConnect: () -> Unit, onTryDemo: () -> Un
 }
 
 @Composable
-private fun Connect(state: ConnectionUiState, actions: PairActions, onBack: () -> Unit) {
+private fun Connect(state: ConnectionUiState, actions: PairActions, onGuide: () -> Unit, onBack: () -> Unit) {
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -214,7 +224,10 @@ private fun Connect(state: ConnectionUiState, actions: PairActions, onBack: () -
             color = BrandColors.Steel,
             modifier = Modifier.riseIn(3),
         )
-        AppButton(stringResource(R.string.welcome_back), onBack, Modifier.riseIn(3), kind = ButtonKind.Quiet, enabled = !state.pairing)
+        Row(Modifier.riseIn(3), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            AppButton(stringResource(R.string.welcome_back), onBack, kind = ButtonKind.Quiet, enabled = !state.pairing)
+            AppButton(stringResource(R.string.guide_show), onGuide, kind = ButtonKind.Quiet, enabled = !state.pairing)
+        }
     }
 }
 
