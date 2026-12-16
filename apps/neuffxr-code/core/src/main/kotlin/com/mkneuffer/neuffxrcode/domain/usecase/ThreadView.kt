@@ -1,5 +1,10 @@
 package com.mkneuffer.neuffxrcode.domain.usecase
 
+import com.mkneuffer.neuffxrcode.data.protocol.RpcFrameCodec
+import com.mkneuffer.neuffxrcode.data.repository.Answer
+import com.mkneuffer.neuffxrcode.domain.model.Question
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.decodeFromJsonElement
 import com.mkneuffer.neuffxrcode.domain.model.Message
 import com.mkneuffer.neuffxrcode.domain.model.ThreadDetail
 import com.mkneuffer.neuffxrcode.domain.model.ThreadShell
@@ -18,9 +23,51 @@ data class ThreadView(
     val messages: List<Message>,
     val changes: List<FileChange>,
     val commands: List<CommandRun>,
+    /** An approval the thread is stopped on, if any. */
+    val approval: PendingApproval? = null,
+    /** Questions the thread is stopped on, if any. */
+    val ask: PendingAsk? = null,
 ) {
     /** Changed files that are 3D models the app can show in the room. */
     val models: List<FileChange> get() = changes.filter { it.isModel }
+}
+
+data class PendingApproval(val requestId: String, val body: String, val canRespond: Boolean)
+
+/** Every question of one request. They are answered together. */
+data class PendingAsk(val requestId: String, val questions: List<Question>, val canAnswer: Boolean)
+
+/** What the user has ticked and typed so far, by question id. */
+data class AnswerDraft(val chosen: Map<String, List<String>> = emptyMap(), val typed: Map<String, String> = emptyMap()) {
+    fun toggle(question: Question, value: String): AnswerDraft {
+        val now = chosen[question.id].orEmpty()
+        val next = when {
+            question.multiSelect != true -> listOf(value)
+            value in now -> now - value
+            else -> now + value
+        }
+        // Picking an option replaces typed words, as it does in the server's own clients.
+        return copy(chosen = chosen + (question.id to next), typed = typed - question.id)
+    }
+
+    fun type(question: Question, text: String): AnswerDraft =
+        copy(typed = typed + (question.id to text), chosen = if (text.isBlank()) chosen else chosen - question.id)
+
+    /** The answers to send, or null while any question still has none. */
+    fun answers(questions: List<Question>): Map<String, Answer>? {
+        val out = LinkedHashMap<String, Answer>()
+        for (question in questions) {
+            val words = typed[question.id]?.trim().orEmpty()
+            val picked = chosen[question.id].orEmpty()
+            out[question.id] = when {
+                words.isNotEmpty() && question.allowCustomAnswer != false -> Answer.Text(words)
+                picked.isEmpty() -> return null
+                question.multiSelect == true -> Answer.Chosen(picked)
+                else -> Answer.Text(picked.first())
+            }
+        }
+        return out.takeIf { it.isNotEmpty() }
+    }
 }
 
 data class FileChange(val id: String, val fileName: String, val additions: Int, val deletions: Int, val diff: String) {
@@ -45,7 +92,28 @@ object ThreadViews {
             commands = items.filter { it.type == "command_execution" }.map {
                 CommandRun(it.id, it.string("input").orEmpty(), it.string("output").orEmpty(), (it.json["exitCode"] as? JsonPrimitive)?.intOrNull)
             },
+            approval = detail?.let(::approval),
+            ask = detail?.let(::ask),
         )
+    }
+
+    private fun approval(detail: ThreadDetail): PendingApproval? {
+        val request = detail.runtimeRequests.firstOrNull {
+            it.status == "pending" && it.kind != "user_input" && it.kind != "auth_refresh" && it.kind != "dynamic_tool_call"
+        } ?: return null
+        val item = detail.turnItems.lastOrNull { it.type == "approval_request" && it.string("requestId") == request.id }
+        val body = listOf(item?.string("prompt"), item?.string("reason"), item?.string("requestKind"), request.kind)
+            .firstOrNull { !it.isNullOrBlank() }.orEmpty()
+        return PendingApproval(request.id, body, canRespond = request.responseCapability?.type == "live")
+    }
+
+    private fun ask(detail: ThreadDetail): PendingAsk? {
+        val request = detail.runtimeRequests.firstOrNull { it.status == "pending" && it.kind == "user_input" } ?: return null
+        val item = detail.turnItems.lastOrNull { it.type == "user_input_request" && it.string("requestId") == request.id }
+        val questions = (item?.json?.get("questions") as? JsonArray).orEmpty().mapNotNull {
+            runCatching { RpcFrameCodec.json.decodeFromJsonElement<Question>(it) }.getOrNull()
+        }
+        return PendingAsk(request.id, questions, canAnswer = questions.isNotEmpty() && request.responseCapability?.type != "not_resumable")
     }
 
     private fun com.mkneuffer.neuffxrcode.domain.model.TurnItem.int(key: String): Int =

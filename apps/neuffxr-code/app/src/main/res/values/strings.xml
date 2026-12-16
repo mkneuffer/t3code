@@ -24,7 +24,7 @@
     <string name="action_deny">Deny</string>
     <string name="action_dismiss">Dismiss</string>
     <string name="detail_loading">Loading…</string>
-    <string name="detail_open_thread">This one needs the full thread to answer.</string>
+    <string name="detail_open_thread">Open the thread to answer this one.</string>
     <string name="send_failed">Could not send. Try again.</string>
     <string name="hud_start">Start HUD</string>
     <string name="hud_hide">Hide</string>
@@ -60,6 +60,14 @@
     <string name="thread_no_changes">No file changes in this thread.</string>
     <string name="thread_no_output">No command output in this thread.</string>
     <string name="thread_output">Output</string>
+    <string name="thread_reply">Reply</string>
+    <string name="thread_reply_hint">Type a message to this thread</string>
+    <string name="thread_your_answer">Your answer</string>
+    <string name="thread_or_type">Or type your own</string>
+    <string name="thread_answer_hint">Type an answer</string>
+    <string name="thread_pick_many">Pick any that apply.</string>
+    <string name="thread_send_answer">Send answer</string>
+    <string name="thread_cannot_answer">This request can no longer be answered. Send a new message to carry on.</string>
     <string name="thread_changes_title">Changes · %1$s</string>
     <string name="thread_output_title">Output · %1$s</string>
     <string name="thread_exit_code">exit %1$d</string>

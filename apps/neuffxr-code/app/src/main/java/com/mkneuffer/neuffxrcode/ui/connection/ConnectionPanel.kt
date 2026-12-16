@@ -8,12 +8,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -35,6 +33,7 @@ import com.mkneuffer.neuffxrcode.ui.attention.components.AppButton
 import com.mkneuffer.neuffxrcode.ui.attention.components.ButtonKind
 import com.mkneuffer.neuffxrcode.ui.theme.BrandColors
 import com.mkneuffer.neuffxrcode.ui.theme.Motion
+import com.mkneuffer.neuffxrcode.ui.theme.ScrollArea
 import com.mkneuffer.neuffxrcode.ui.theme.plate
 import com.pico.spatial.ui.design.PicoTheme
 import com.pico.spatial.ui.design.Text
@@ -61,10 +60,7 @@ fun ConnectionContent(
         transitionSpec = { Motion.swap() },
         label = "server",
     ) { demo ->
-        Column(
-            modifier = Modifier.verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
+        ScrollArea(spacing = 16.dp) {
             val connection = state.connection
             when {
                 demo -> {
@@ -146,7 +142,7 @@ class PairActions(
 )
 
 @Composable
-private fun Field(
+internal fun Field(
     label: String,
     hint: String,
     value: String,

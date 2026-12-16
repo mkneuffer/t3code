@@ -43,6 +43,9 @@ class SwitchingAgentServer(
     override suspend fun answerQuestion(threadId: String, requestId: String, questionId: String, answer: String) =
         current.value.answerQuestion(threadId, requestId, questionId, answer)
 
+    override suspend fun answerQuestions(threadId: String, requestId: String, answers: Map<String, Answer>) =
+        current.value.answerQuestions(threadId, requestId, answers)
+
     override suspend fun markVisited(threadId: String) = current.value.markVisited(threadId)
 
     override suspend fun sendMessage(thread: ThreadShell, text: String) = current.value.sendMessage(thread, text)

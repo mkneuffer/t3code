@@ -8,6 +8,7 @@ import com.mkneuffer.neuffxrcode.domain.model.ThreadShell
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
@@ -15,6 +16,12 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
 import java.time.Instant
 import java.util.UUID
+
+/** One question's answer: words, or the options ticked on a question that takes several. */
+sealed interface Answer {
+    data class Text(val text: String) : Answer
+    data class Chosen(val values: List<String>) : Answer
+}
 
 /** Everything the UI asks of a server. Demo mode and live mode are the same code behind it. */
 interface AgentServer {
@@ -26,6 +33,9 @@ interface AgentServer {
 
     suspend fun respondToApproval(threadId: String, requestId: String, approve: Boolean)
     suspend fun answerQuestion(threadId: String, requestId: String, questionId: String, answer: String)
+
+    /** Answers every question of one request together, as the server expects when it asked several. */
+    suspend fun answerQuestions(threadId: String, requestId: String, answers: Map<String, Answer>)
     suspend fun markVisited(threadId: String)
     suspend fun sendMessage(thread: ThreadShell, text: String)
 }
@@ -60,6 +70,19 @@ class RpcAgentServer(
         dispatch("runtime-request.respond", threadId) {
             put("requestId", requestId)
             putJsonObject("answers") { put(questionId, answer) }
+        }
+
+    override suspend fun answerQuestions(threadId: String, requestId: String, answers: Map<String, Answer>) =
+        dispatch("runtime-request.respond", threadId) {
+            put("requestId", requestId)
+            putJsonObject("answers") {
+                answers.forEach { (questionId, answer) ->
+                    when (answer) {
+                        is Answer.Text -> put(questionId, answer.text)
+                        is Answer.Chosen -> put(questionId, buildJsonArray { answer.values.forEach { add(JsonPrimitive(it)) } })
+                    }
+                }
+            }
         }
 
     override suspend fun markVisited(threadId: String) =

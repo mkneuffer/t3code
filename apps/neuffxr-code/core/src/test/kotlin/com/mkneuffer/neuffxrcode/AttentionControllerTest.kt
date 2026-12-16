@@ -135,9 +135,10 @@ class AttentionControllerTest {
         assertNull(controller.state.value.expanded)
         val model = controller.state.value.model
         assertEquals(1, model.askingCount)
-        // The stream's result is the fifth card: off the window's queue, still a row on the HUD.
+        // Newest results come first, so the oldest one is the fifth card: off the window's queue,
+        // still a row on the HUD.
         assertEquals(1, model.moreCount)
-        assertEquals(DemoScenario.RUNNING, model.statusRows().last().threadId)
+        assertEquals(DemoScenario.DONE, model.statusRows().last().threadId)
         assertEquals(0, model.statusMoreCount())
     }
 

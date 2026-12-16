@@ -38,7 +38,7 @@ data class Choice(val label: String, val answer: String)
 
 object CardDetails {
     /** More choices than this do not fit a card at a readable size; the thread window takes over. */
-    const val MAX_CHOICES = 3
+    const val MAX_CHOICES = 6
 
     fun build(card: AttentionCard, thread: ThreadShell, detail: ThreadDetail?): CardDetail {
         if (card.tone == CardTone.Working) {

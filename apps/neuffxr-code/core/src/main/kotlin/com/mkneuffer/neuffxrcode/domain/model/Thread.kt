@@ -27,11 +27,19 @@ data class ThreadShell(
     val latestVisibleMessage: VisibleMessage? = null,
     val updatedAt: String? = null,
     val archivedAt: String? = null,
+    /** "settled" when the user, or the server on their behalf, has put the thread away. */
+    val settledOverride: String? = null,
     val snoozedUntil: String? = null,
     val snoozedAt: String? = null,
     val lastVisitedAt: String? = null,
     val deletedAt: String? = null,
-)
+) {
+    /** Put away: archived, deleted or settled. Such a thread is in no list. */
+    val isPutAway: Boolean get() = archivedAt != null || deletedAt != null || settledOverride == "settled"
+
+    /** When something last happened on the thread, as the server wrote it. */
+    val lastActiveAt: String get() = listOfNotNull(latestRunRequestedAt, latestRunCompletedAt, updatedAt).maxOrNull().orEmpty()
+}
 
 @Serializable
 data class Lineage(
