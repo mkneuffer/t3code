@@ -21,6 +21,8 @@ import androidx.compose.ui.unit.dp
 import com.mkneuffer.neuffxrcode.R
 import com.mkneuffer.neuffxrcode.domain.usecase.CardDetail
 import com.mkneuffer.neuffxrcode.domain.usecase.ExpandedCard
+import com.mkneuffer.neuffxrcode.domain.usecase.VoiceDraft
+import com.mkneuffer.neuffxrcode.domain.usecase.VoiceDrafts
 import com.mkneuffer.neuffxrcode.ui.attention.Event
 import com.mkneuffer.neuffxrcode.ui.theme.BrandColors
 import com.pico.spatial.ui.design.Button
@@ -62,8 +64,19 @@ fun CardDetailPanel(expanded: ExpandedCard, onEvent: (Event) -> Unit, bodyMaxHei
             modifier = Modifier.heightIn(max = bodyMaxHeight).verticalScroll(rememberScrollState(), reverseScrolling = true),
         )
 
-        expanded.error?.let {
-            Text(stringResource(R.string.send_failed), style = PicoTheme.typography.bodyMedium, color = BrandColors.Failed)
+        expanded.error?.let { error ->
+            Text(
+                stringResource(if (error == VoiceDrafts.MIC_FAILED) R.string.voice_mic_failed else R.string.send_failed),
+                style = PicoTheme.typography.bodyMedium,
+                color = BrandColors.Failed,
+            )
+        }
+
+        val voice = expanded.voice
+        if (voice !is VoiceDraft.Idle) {
+            // A spoken reply takes over the card's actions until it is sent or cancelled.
+            VoiceReply(voice, onEvent)
+            return@Column
         }
 
         val enabled = !expanded.busy
@@ -84,6 +97,10 @@ fun CardDetailPanel(expanded: ExpandedCard, onEvent: (Event) -> Unit, bodyMaxHei
             }
             if (detail is CardDetail.Result) {
                 Button(onClick = { onEvent(Event.Dismiss) }, enabled = enabled) { Text(stringResource(R.string.action_dismiss)) }
+            }
+            if (expanded.canSpeak) {
+                val speak = rememberSpeak(onEvent)
+                Button(onClick = speak, enabled = enabled) { Text(stringResource(R.string.voice_speak)) }
             }
         }
     }

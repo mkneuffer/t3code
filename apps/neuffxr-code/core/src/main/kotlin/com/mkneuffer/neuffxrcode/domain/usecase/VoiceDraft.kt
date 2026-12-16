@@ -22,6 +22,7 @@ sealed interface VoiceEvent {
 }
 
 object VoiceDrafts {
+    const val MIC_FAILED = "The microphone could not start."
     const val SEND_FAILED = "Could not send. Open the thread to answer."
 
     /** Events that do not fit the current state are ignored, so a late callback cannot corrupt it. */

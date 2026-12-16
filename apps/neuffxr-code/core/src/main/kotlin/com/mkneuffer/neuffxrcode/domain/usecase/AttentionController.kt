@@ -25,6 +25,9 @@ data class ExpandedCard(
     val detail: CardDetail,
     val busy: Boolean = false,
     val error: String? = null,
+    /** Whether a spoken reply can be sent from this card. */
+    val canSpeak: Boolean = false,
+    val voice: VoiceDraft = VoiceDraft.Idle,
 )
 
 data class AttentionState(
@@ -48,12 +51,15 @@ class AttentionController(
      * with [back] keeps it closed until it asks for something new. Results never open themselves.
      */
     private val autoExpand: Boolean = false,
+    /** Null where speech is not available; cards then offer no Speak. */
+    private val dictation: Dictation? = null,
 ) {
     private data class Action(val busy: Boolean = false, val error: String? = null)
 
     private val threads = MutableStateFlow<List<ThreadShell>?>(null)
     private val expandedId = MutableStateFlow<String?>(null)
     private val action = MutableStateFlow(Action())
+    private val voice = MutableStateFlow<VoiceDraft>(VoiceDraft.Idle)
 
     /** Calls for attention that were already shown or put away, so they do not open again. */
     private val offered = HashSet<String>()
@@ -63,7 +69,7 @@ class AttentionController(
         else server.thread(id).map<ThreadDetail, ThreadDetail?> { it }.onStart { emit(null) }.catch { emit(null) }
     }
 
-    val state: StateFlow<AttentionState> = combine(threads, expandedId, detail, action) { list, id, detail, action ->
+    val state: StateFlow<AttentionState> = combine(threads, expandedId, detail, action, voice) { list, id, detail, action, voice ->
         val shells = list.orEmpty()
         val thread = shells.firstOrNull { it.id == id }
         val tone = thread?.let(AttentionRules::status)
@@ -73,7 +79,8 @@ class AttentionController(
             expanded = if (thread == null || tone == null) null else {
                 val card = AttentionCard(thread.id, thread.title, thread.providerInstanceId, tone)
                 val matching = detail?.takeIf { it.threadId == thread.id }
-                ExpandedCard(card, CardDetails.build(card, thread, matching), action.busy, action.error)
+                val built = CardDetails.build(card, thread, matching)
+                ExpandedCard(card, built, action.busy, action.error, dictation != null && canSpeak(built), voice)
             },
         )
     }.stateIn(scope, SharingStarted.Eagerly, AttentionState())
@@ -105,13 +112,82 @@ class AttentionController(
         listOf(card.threadId, card.tone.name, thread.pendingRuntimeRequest?.id ?: thread.latestRunId.orEmpty()).joinToString("|")
 
     fun expand(threadId: String) {
+        cancelVoice()
         action.value = Action()
         expandedId.value = threadId
     }
 
     fun back() {
+        cancelVoice()
         expandedId.value = null
         action.value = Action()
+    }
+
+    // A question takes the words as its answer; a finished or failed thread takes them as a new message.
+    private fun canSpeak(detail: CardDetail): Boolean =
+        (detail is CardDetail.Ask && detail.canSpeak && detail.questionId != null) || detail is CardDetail.Result
+
+    /** Starts a spoken reply, or starts it over from a transcript. */
+    fun speak() {
+        val dictation = dictation ?: return
+        if (state.value.expanded?.canSpeak != true) return
+        val before = voice.value
+        val listening = VoiceDrafts.reduce(before, if (before is VoiceDraft.Ready) VoiceEvent.Redo else VoiceEvent.Start)
+        if (listening == before) return
+        voice.value = listening
+        scope.launch {
+            try {
+                dictation.start { heard -> voice.update { VoiceDrafts.reduce(it, VoiceEvent.Partial(heard)) } }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                voice.value = VoiceDraft.Idle
+                action.value = Action(error = VoiceDrafts.MIC_FAILED)
+            }
+        }
+    }
+
+    fun stopSpeaking() {
+        val dictation = dictation ?: return
+        if (voice.value !is VoiceDraft.Listening) return
+        voice.update { VoiceDrafts.reduce(it, VoiceEvent.Stop) }
+        scope.launch {
+            val text = try {
+                dictation.stop()
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                ""
+            }
+            voice.update { VoiceDrafts.reduce(it, VoiceEvent.Transcript(text)) }
+        }
+    }
+
+    fun cancelVoice() {
+        if (voice.value is VoiceDraft.Listening || voice.value is VoiceDraft.Transcribing) dictation?.cancel()
+        voice.value = VoiceDraft.Idle
+    }
+
+    fun sendVoice() {
+        val open = state.value.expanded ?: return
+        val ready = voice.value as? VoiceDraft.Ready ?: return
+        val thread = threads.value?.firstOrNull { it.id == open.card.threadId } ?: return
+        voice.value = VoiceDrafts.reduce(ready, VoiceEvent.Send)
+        scope.launch {
+            try {
+                when (val detail = open.detail) {
+                    is CardDetail.Ask -> server.answerQuestion(thread.id, detail.requestId, detail.questionId!!, ready.text)
+                    else -> server.sendMessage(thread, ready.text)
+                }
+                voice.update { VoiceDrafts.reduce(it, VoiceEvent.Sent) }
+                back()
+                if (autoExpand) threads.value?.let(::offerNext)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                voice.update { VoiceDrafts.reduce(it, VoiceEvent.SendFailed) }
+            }
+        }
     }
 
     fun approve() = respond(approve = true)

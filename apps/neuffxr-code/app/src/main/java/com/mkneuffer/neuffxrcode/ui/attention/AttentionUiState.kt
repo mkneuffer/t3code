@@ -14,4 +14,10 @@ sealed interface Event {
     data object Deny : Event
     data class Choose(val index: Int) : Event
     data object Dismiss : Event
+
+    /** Start a spoken reply, or start it over. */
+    data object Speak : Event
+    data object StopSpeaking : Event
+    data object CancelVoice : Event
+    data object SendVoice : Event
 }

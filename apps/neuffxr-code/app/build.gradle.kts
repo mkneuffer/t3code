@@ -64,8 +64,62 @@ val copyNotice = tasks.register<Copy>("copyNotice") {
 android.sourceSets["main"].res.srcDir(noticeRes)
 tasks.named("preBuild") { dependsOn(copyNotice) }
 
+// Voice replies are transcribed on the device. The speech model is data, not source: it is
+// fetched once at build time, checked against its hash, and packaged as an asset.
+abstract class FetchSpeechModel : DefaultTask() {
+    @get:Input abstract val url: Property<String>
+    @get:Input abstract val sha256: Property<String>
+    @get:Input abstract val rootFolder: Property<String>
+    @get:OutputDirectory abstract val assets: DirectoryProperty
+    @get:Internal abstract val archive: RegularFileProperty
+    @get:Inject abstract val files: FileSystemOperations
+    @get:Inject abstract val archives: ArchiveOperations
+
+    @TaskAction
+    fun fetch() {
+        val zip = archive.get().asFile
+        if (!zip.exists()) {
+            zip.parentFile.mkdirs()
+            java.net.URI(url.get()).toURL().openStream().use { input -> zip.outputStream().use(input::copyTo) }
+        }
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+        zip.inputStream().use { input ->
+            val buffer = ByteArray(1 shl 16)
+            while (true) {
+                val read = input.read(buffer)
+                if (read < 0) break
+                digest.update(buffer, 0, read)
+            }
+        }
+        val actual = digest.digest().joinToString("") { "%02x".format(it) }
+        if (actual != sha256.get()) {
+            zip.delete()
+            throw GradleException("Speech model hash mismatch: expected ${sha256.get()}, got $actual")
+        }
+        val root = rootFolder.get()
+        files.sync {
+            from(archives.zipTree(zip)) { eachFile { path = path.removePrefix("$root/") } }
+            includeEmptyDirs = false
+            into(assets.dir("speech-model"))
+        }
+    }
+}
+
+val speechAssets = layout.buildDirectory.dir("generated/speech/assets")
+val fetchSpeechModel = tasks.register<FetchSpeechModel>("fetchSpeechModel") {
+    url = "https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip"
+    // TODO(build host): the SHA-256 of the downloaded zip, filled in on first download.
+    sha256 = "FILL_IN_SHA256"
+    rootFolder = "vosk-model-small-en-us-0.15"
+    archive = layout.buildDirectory.file("downloads/speech-model.zip")
+    assets = speechAssets
+}
+android.sourceSets["main"].assets.srcDir(speechAssets)
+tasks.named("preBuild") { dependsOn(fetchSpeechModel) }
+
 dependencies {
     implementation(project(":core"))
+    implementation(libs.vosk.android)
     implementation(libs.coroutines.android)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.annotation)

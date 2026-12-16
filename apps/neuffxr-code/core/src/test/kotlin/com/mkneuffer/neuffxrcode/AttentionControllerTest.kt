@@ -8,6 +8,8 @@ import com.mkneuffer.neuffxrcode.data.repository.RpcAgentServer
 import com.mkneuffer.neuffxrcode.domain.usecase.AttentionController
 import com.mkneuffer.neuffxrcode.domain.usecase.CardDetail
 import com.mkneuffer.neuffxrcode.domain.usecase.CardTone
+import com.mkneuffer.neuffxrcode.domain.usecase.Dictation
+import com.mkneuffer.neuffxrcode.domain.usecase.VoiceDraft
 import com.mkneuffer.neuffxrcode.domain.usecase.VoiceDrafts
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
@@ -27,9 +29,31 @@ class AttentionControllerTest {
         return RpcAgentServer(RpcClient(DemoServer(backgroundScope, clock, stepMillis = 1_000), backgroundScope), clock)
     }
 
-    private fun TestScope.controller(server: AgentServer = server(), autoExpand: Boolean = false): AttentionController {
+    private fun TestScope.controller(
+        server: AgentServer = server(),
+        autoExpand: Boolean = false,
+        dictation: Dictation? = null,
+    ): AttentionController {
         val clock = { Instant.parse("2027-01-10T12:00:00Z").plusMillis(testScheduler.currentTime) }
-        return AttentionController(server, backgroundScope, clock, autoExpand).also { runCurrent() }
+        return AttentionController(server, backgroundScope, clock, autoExpand, dictation).also { runCurrent() }
+    }
+
+    /** Hears [words], one more with each call to [hear]. */
+    private class ScriptedDictation(private val words: String) : Dictation {
+        private var onPartial: ((String) -> Unit)? = null
+        var cancelled = false
+
+        override suspend fun start(onPartial: (String) -> Unit) {
+            this.onPartial = onPartial
+        }
+
+        fun hear(partial: String) = onPartial?.invoke(partial)
+
+        override suspend fun stop(): String = words
+
+        override fun cancel() {
+            cancelled = true
+        }
     }
 
     @Test
@@ -140,5 +164,68 @@ class AttentionControllerTest {
         advanceTimeBy(120_000)
         // It finished while open: the same card now shows the result.
         assertEquals(CardTone.Done, controller.state.value.expanded?.card?.tone)
+    }
+
+    @Test
+    fun aSpokenAnswerIsShownBeforeItIsSent() = runTest {
+        val dictation = ScriptedDictation("use the long form please")
+        val controller = controller(dictation = dictation)
+        controller.expand(DemoScenario.QUESTION)
+        runCurrent()
+        assertEquals(true, controller.state.value.expanded?.canSpeak)
+
+        controller.speak()
+        runCurrent()
+        dictation.hear("use the")
+        runCurrent()
+        assertEquals(VoiceDraft.Listening("use the"), controller.state.value.expanded?.voice)
+
+        controller.stopSpeaking()
+        runCurrent()
+        // Nothing has been sent: the question is still open with the words to check.
+        assertEquals(VoiceDraft.Ready("use the long form please"), controller.state.value.expanded?.voice)
+
+        controller.sendVoice()
+        advanceTimeBy(2_500)
+        assertNull(controller.state.value.expanded)
+        assertEquals(CardTone.Done, controller.state.value.model.threads.single { it.threadId == DemoScenario.QUESTION }.tone)
+    }
+
+    @Test
+    fun aSpokenReplyToAFinishedThreadStartsItAgainAndBackDropsADraft() = runTest {
+        val dictation = ScriptedDictation("also update the readme")
+        val controller = controller(dictation = dictation)
+        controller.expand(DemoScenario.APPROVAL)
+        runCurrent()
+        // An approval is a yes or a no; there is nothing to say.
+        assertEquals(false, controller.state.value.expanded?.canSpeak)
+
+        controller.expand(DemoScenario.DONE)
+        runCurrent()
+        controller.speak()
+        runCurrent()
+        controller.back()
+        assertEquals(true, dictation.cancelled)
+
+        controller.expand(DemoScenario.DONE)
+        runCurrent()
+        assertEquals(VoiceDraft.Idle, controller.state.value.expanded?.voice)
+        controller.speak()
+        runCurrent()
+        controller.stopSpeaking()
+        runCurrent()
+        controller.sendVoice()
+        runCurrent()
+        assertEquals(CardTone.Working, controller.state.value.model.threads.single { it.threadId == DemoScenario.DONE }.tone)
+    }
+
+    @Test
+    fun withoutSpeechNoCardOffersSpeak() = runTest {
+        val controller = controller()
+        controller.expand(DemoScenario.QUESTION)
+        runCurrent()
+        assertEquals(false, controller.state.value.expanded?.canSpeak)
+        controller.speak()
+        assertEquals(VoiceDraft.Idle, controller.state.value.expanded?.voice)
     }
 }

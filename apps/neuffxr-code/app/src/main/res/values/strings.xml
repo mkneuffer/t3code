@@ -41,4 +41,14 @@
     <string name="about_summary">NeuffXR Code keeps your coding agents around your room: see what they are doing, approve, answer and reply without leaving what you are working on.</string>
     <string name="about_unofficial">Unofficial. Not affiliated with, endorsed by or maintained by T3 Tools, Inc. Connects to servers running the open-source T3 Code project (MIT).</string>
     <string name="about_license">NeuffXR Code is MIT licensed. Copyright (c) 2026 Matthew Neuffer. Licenses and notices follow.</string>
+    <string name="voice_speak">Speak</string>
+    <string name="voice_listening">Listening…</string>
+    <string name="voice_transcribing">Finishing…</string>
+    <string name="voice_ready">You said</string>
+    <string name="voice_sending">Sending…</string>
+    <string name="voice_done">Done</string>
+    <string name="voice_send">Send</string>
+    <string name="voice_redo">Redo</string>
+    <string name="voice_cancel">Cancel</string>
+    <string name="voice_mic_failed">The microphone could not start.</string>
 </resources>

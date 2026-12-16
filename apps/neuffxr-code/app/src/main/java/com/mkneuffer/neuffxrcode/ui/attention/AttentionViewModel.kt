@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.mkneuffer.neuffxrcode.domain.usecase.AttentionController
+import com.mkneuffer.neuffxrcode.domain.usecase.Dictation
 import com.mkneuffer.neuffxrcode.platform.ServerConnection
 import com.mkneuffer.neuffxrcode.platform.SpatialApplication
 import kotlinx.coroutines.flow.SharingStarted
@@ -14,8 +15,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
-class AttentionViewModel(connection: ServerConnection, autoExpand: Boolean = false) : ViewModel() {
-    private val controller = AttentionController(connection.server, viewModelScope, autoExpand = autoExpand)
+class AttentionViewModel(
+    connection: ServerConnection,
+    dictation: Dictation? = null,
+    autoExpand: Boolean = false,
+) : ViewModel() {
+    private val controller = AttentionController(connection.server, viewModelScope, autoExpand = autoExpand, dictation = dictation)
 
     val state: StateFlow<AttentionUiState> = controller.state
         .map { AttentionUiState(it, connection.isDemo) }
@@ -28,19 +33,25 @@ class AttentionViewModel(connection: ServerConnection, autoExpand: Boolean = fal
         Event.Deny -> controller.deny()
         is Event.Choose -> controller.choose(event.index)
         Event.Dismiss -> controller.dismiss()
+        Event.Speak -> controller.speak()
+        Event.StopSpeaking -> controller.stopSpeaking()
+        Event.CancelVoice -> controller.cancelVoice()
+        Event.SendVoice -> controller.sendVoice()
     }
 
     companion object {
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
-                AttentionViewModel((this[APPLICATION_KEY] as SpatialApplication).connection)
+                val app = this[APPLICATION_KEY] as SpatialApplication
+                AttentionViewModel(app.connection, app.dictation)
             }
         }
 
         /** For the HUD: a thread that starts asking for the user opens by itself. */
         val HudFactory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
-                AttentionViewModel((this[APPLICATION_KEY] as SpatialApplication).connection, autoExpand = true)
+                val app = this[APPLICATION_KEY] as SpatialApplication
+                AttentionViewModel(app.connection, app.dictation, autoExpand = true)
             }
         }
     }
