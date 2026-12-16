@@ -41,8 +41,11 @@ class ShellReducer {
         return true
     }
 
-    fun threads(): List<ThreadShell> = rows.values.mapNotNull {
-        runCatching { RpcFrameCodec.json.decodeFromJsonElement<ThreadShell>(it) }.getOrNull()
+    fun threads(): List<ThreadShell> = rows.values.mapNotNull { row ->
+        runCatching { RpcFrameCodec.json.decodeFromJsonElement<ThreadShell>(row) }.getOrElse {
+            // A row from a server that shapes some field differently still shows, by its name alone.
+            row.text("id")?.let { id -> ThreadShell(id = id, title = row.text("title").orEmpty()) }
+        }
     }.filter { it.deletedAt == null }
 
     private fun put(thread: JsonElement?) {

@@ -89,6 +89,7 @@ class LivePairingTest {
         override fun thread(threadId: String): Flow<ThreadDetail> = emptyFlow()
         override suspend fun respondToApproval(threadId: String, requestId: String, approve: Boolean) = Unit
         override suspend fun answerQuestion(threadId: String, requestId: String, questionId: String, answer: String) = Unit
+        override suspend fun answerQuestions(threadId: String, requestId: String, answers: Map<String, com.mkneuffer.neuffxrcode.data.repository.Answer>) = Unit
         override suspend fun markVisited(threadId: String) = Unit
         override suspend fun sendMessage(thread: ThreadShell, text: String) = Unit
     }

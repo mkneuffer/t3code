@@ -55,8 +55,9 @@ object AttentionRules {
         val cards = mutableListOf<AttentionCard>()
         val working = mutableListOf<AttentionCard>()
         val all = mutableListOf<ThreadRow>()
-        for (thread in threads) {
-            if (thread.archivedAt != null || thread.deletedAt != null || !thread.lineage.isListed) continue
+        // Newest first, so within each kind of row the thread in use is at the top.
+        for (thread in threads.sortedByDescending { it.lastActiveAt }) {
+            if (thread.isPutAway || !thread.lineage.isListed) continue
             all += ThreadRow(thread.id, thread.title, thread.providerInstanceId, status(thread))
             if (isSnoozed(thread, now)) continue
             val tone = tone(thread)

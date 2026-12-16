@@ -1,7 +1,11 @@
 package com.mkneuffer.neuffxrcode
 
 import com.mkneuffer.neuffxrcode.domain.model.Lineage
+import com.mkneuffer.neuffxrcode.data.repository.Answer
 import com.mkneuffer.neuffxrcode.domain.model.PendingRequestSummary
+import com.mkneuffer.neuffxrcode.domain.model.Question
+import com.mkneuffer.neuffxrcode.domain.model.QuestionOption
+import com.mkneuffer.neuffxrcode.domain.usecase.AnswerDraft
 import com.mkneuffer.neuffxrcode.domain.model.ThreadShell
 import com.mkneuffer.neuffxrcode.domain.usecase.AttentionRules
 import com.mkneuffer.neuffxrcode.domain.usecase.CardTone
@@ -56,6 +60,38 @@ class AttentionRulesTest {
             done.copy(id = "fork", lineage = Lineage(relationshipToParent = "fork")),
         )
         assertEquals(listOf("woke", "fork"), AttentionRules.build(threads, now).cards.map { it.threadId })
+    }
+
+    @Test
+    fun settledThreadsAreLeftOutAndTheNewestComesFirst() {
+        val threads = listOf(
+            done.copy(id = "old", latestRunCompletedAt = "2027-01-09T09:00:00Z", lastVisitedAt = "2027-01-09T08:00:00Z"),
+            done.copy(id = "settled", settledOverride = "settled"),
+            done.copy(id = "kept", settledOverride = "active"),
+            done.copy(id = "current", latestRunCompletedAt = "2027-01-10T11:59:00Z"),
+        )
+        val model = AttentionRules.build(threads, now)
+        assertEquals(listOf("current", "kept", "old"), model.cards.map { it.threadId })
+        assertEquals(listOf("current", "kept", "old"), model.threads.map { it.threadId })
+    }
+
+    @Test
+    fun anAnswerDraftIsReadyOnlyWhenEveryQuestionHasAnAnswer() {
+        val one = Question("one", options = listOf(QuestionOption("Red"), QuestionOption("Blue", value = "blue")))
+        val many = Question("many", options = listOf(QuestionOption("A"), QuestionOption("B")), multiSelect = true)
+        val open = Question("open", allowCustomAnswer = true)
+        val all = listOf(one, many, open)
+
+        var draft = AnswerDraft().toggle(one, "Red").toggle(one, "blue")
+        assertNull(draft.answers(all))
+        draft = draft.toggle(many, "A").toggle(many, "B").toggle(many, "A").type(open, " anything ")
+        assertEquals(
+            mapOf("one" to Answer.Text("blue"), "many" to Answer.Chosen(listOf("B")), "open" to Answer.Text("anything")),
+            draft.answers(all),
+        )
+        // Typed words take the place of a picked option, and the other way round.
+        assertEquals(Answer.Text("green"), draft.type(one, "green").answers(all)?.get("one"))
+        assertEquals(Answer.Text("Red"), draft.type(one, "green").toggle(one, "Red").answers(all)?.get("one"))
     }
 
     @Test

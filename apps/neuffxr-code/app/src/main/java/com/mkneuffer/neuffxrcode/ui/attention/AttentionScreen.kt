@@ -7,9 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,6 +29,7 @@ import com.mkneuffer.neuffxrcode.ui.connection.ConnectionPanel
 import com.mkneuffer.neuffxrcode.ui.connection.WelcomePanel
 import com.mkneuffer.neuffxrcode.ui.hud.HUD_STAGE
 import com.mkneuffer.neuffxrcode.ui.theme.Motion
+import com.mkneuffer.neuffxrcode.ui.theme.ScrollArea
 import com.mkneuffer.neuffxrcode.ui.theme.riseIn
 import com.mkneuffer.neuffxrcode.ui.theme.shell
 import com.mkneuffer.neuffxrcode.ui.thread.closeThreadWindows
@@ -103,10 +102,10 @@ fun AttentionContent(
                         when (shown) {
                             // Only the list scrolls, so an opened card always starts at the top.
                             WorkspaceTab.NeedsYou -> AttentionBody(state.attention, onEvent, onOpenThread) {
-                                Column(Modifier.verticalScroll(rememberScrollState())) { CardList(state.attention, onEvent) }
+                                ScrollArea { CardList(state.attention, onEvent) }
                             }
                             WorkspaceTab.Threads -> AttentionBody(state.attention, onEvent, onOpenThread) {
-                                Column(Modifier.verticalScroll(rememberScrollState())) { ThreadList(state.attention, onEvent, onOpenThread) }
+                                ScrollArea { ThreadList(state.attention, onEvent, onOpenThread) }
                             }
                             WorkspaceTab.Server -> ConnectionPanel()
                             WorkspaceTab.About -> AboutPanel()
