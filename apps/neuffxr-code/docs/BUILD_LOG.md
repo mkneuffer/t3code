@@ -103,3 +103,46 @@ Matthew, by voice after the first build: "for the Pico version, it needs to be m
 ## Refinement: two modes (2026-12-15)
 
 Matthew, by voice: the panels and the HUD felt mixed together; it has to be "one fluid experience" where the menu with tabs and windows is one thing for when he is using the app, and the HUD is a separate thing where passthrough is the focus and he tracks status while working in the real world. He also asked for an all-dark look and for smooth card opening. PLAN.md section 0 was rewritten as Workspace mode, HUD mode and the handoff between them. Directed by Matthew; written by the agent.
+
+## Phase 1, part 2: app module on the emulator (2026-12-15)
+
+Where it ran: Matthew's Windows PC, driven by a Claude Code session through Remote Control, because the cloud session cannot reach Google's or PICO's download hosts. Matthew chose the PC, chose to reinstall the emulator in place, and approved pushes from it.
+
+PICO CLI commands used there (`npx --yes @picoxr/pico-cli@1.0.0`, telemetry off):
+
+| Command | Used for |
+| --- | --- |
+| `pico-cli project create` | The official template, read for the build setup (SDK 6.3.4, AGP 8.13.2, Kotlin 2.1.20). |
+| `pico-cli project icon create` | Launcher and 3D icon resources from `branding/icon-layers`. |
+| `pico-cli emulator install 6.3.1 --yes` | Reinstall of the emulator (this accepts PICO's SDK license; Matthew was told). |
+| `pico-cli emulator start --avd NeuffXR_Code` | Start the emulator. |
+| `pico-cli interact query` / `perform` / `act` | Find and press controls through accessibility. |
+| `pico-cli emulator input tap --source eye_hand` | Gaze and pinch simulation. |
+| `pico-cli capture screenshot`, `pico-cli capture camera move` | Screenshots, head turns. |
+
+Plus `gradlew :app:assembleDebug`, `adb install -r`, `adb shell monkey` to launch, and `javap` on the SDK jars to confirm API signatures before use.
+
+Seen on the emulator: the app starts in demo mode with no crash; Approve, a three-choice answer and Dismiss work; the launcher shows the icon and name. Screenshots: `docs/screens/phase1`.
+
+Matthew's feedback from this build, by voice: the window looked white behind dark cards (fixed by turning off the system's glass and drawing a dark background), and opening a card was jittery (fixed with one short cross-fade and height ease).
+
+## Phase 2: two modes, tabs, look, voice (2026-12-15)
+
+Directed by Matthew:
+
+- HUD behaviour: "it should show status like as it's like passive mode. And then like if one is actively asking like a question or wants an update, then it brings up those expands to those options. Or you can like click on it to see more about that thread or like have like shortcuts."
+- "Improve the pico design to make it more sleek and professional".
+- Voice: he chose to bundle an offline speech model after the emulator was found to have no speech recognizer, and approved the model download.
+
+Built by the agent (cloud session writes and unit-tests `core`; the PC session compiles, runs, fixes what only a compiler or the emulator shows, and takes screenshots):
+
+- HUD: a Stage in mixed passthrough with one panel on a camera anchor. Passive status rows; a thread that needs an approval or an answer opens by itself; results never do. Found on the emulator and fixed there: the system does not hide the window when a Stage opens (the app minimizes it by id and restores it on return), and the panel jumped when it shrank (fixed frame anchored at its top-right corner).
+- Workspace window: tabs for Needs you, Threads and About. About shows the unofficial notice and the NOTICE file packaged from the repository.
+- Look: own buttons with one white primary action per card, status chips, hairline edges. PICO's hover effect was added to the custom controls after the emulator showed they had lost the gaze highlight.
+- Voice reply: Speak, live words, transcript, Send or Redo. Speech to text runs on the device with the Vosk library 0.3.75 and its small English model, both Apache 2.0; the model is fetched at build time and checked by SHA-256. The library's API was confirmed with `javap` on the published AAR before it was used.
+
+Tests: `core` has 33 unit tests (protocol, attention rules, demo server, controller including HUD auto-open and voice).
+
+Seen on the emulator: handoff in both directions, HUD auto-open and answer by eye-hand taps, tabs, the restyle (`docs/screens/design`, before and after), and the voice flow in the window and in the HUD (`docs/screens/phase2`). Not established: smoothness and edge shimmer (the emulator draws 8 to 10 frames a second) and speech accuracy with a real voice (the test played speech from speakers into the PC microphone and the words came out wrong).
+
+Models: Claude Fable 5.2 in the cloud session; Claude Opus 5.5 in the PC session (per its commit trailers).
