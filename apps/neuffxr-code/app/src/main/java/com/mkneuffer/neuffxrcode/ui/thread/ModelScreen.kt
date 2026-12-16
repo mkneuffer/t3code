@@ -12,6 +12,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.mkneuffer.neuffxrcode.R
@@ -20,10 +22,22 @@ import com.mkneuffer.neuffxrcode.domain.usecase.ModelPoses
 import com.mkneuffer.neuffxrcode.ui.theme.BrandColors
 import com.mkneuffer.neuffxrcode.ui.theme.PillShape
 import com.mkneuffer.neuffxrcode.ui.theme.shell
+import com.pico.spatial.core.ecs.CollisionComponent
 import com.pico.spatial.core.ecs.Entity
+import com.pico.spatial.core.ecs.InteractableComponent
+import com.pico.spatial.core.ecs.TransformComponent
+import com.pico.spatial.core.ecs.resource.PhysicsMaterialResource
 import com.pico.spatial.core.ecs.resource.ResourceLoadingException
+import com.pico.spatial.core.ecs.resource.ShapeResource
+import com.pico.spatial.core.math.EulerAngles
+import com.pico.spatial.core.math.Vector3
 import com.pico.spatial.ui.design.PicoTheme
 import com.pico.spatial.ui.design.Text
+import com.pico.spatial.ui.foundation.content.SpatialView
+import com.pico.spatial.ui.foundation.gesture.TargetEntity
+import com.pico.spatial.ui.foundation.gesture.detectSpatialTransformGesture
+import com.pico.spatial.ui.platform.LengthUnit
+import com.pico.spatial.ui.platform.LocalPhysicalLengthConverter
 
 private enum class Load { Loading, Ready, Failed }
 
@@ -46,8 +60,13 @@ fun ModelScreen(uri: String?) {
             val loaded = Entity.loadSuspend(uri)
             val size = loaded.getVisualBounds(null).size
             fit = ModelPoses.fitScale(maxOf(size.x, size.y, size.z))
-            // BUILD HOST: give `loaded` a CollisionComponent (box of its bounds) and an
-            // InteractableComponent so the gesture below can hit it, as in probe-room.
+            loaded.components.set(
+                CollisionComponent(
+                    collisionShape = listOf(ShapeResource.createBox(size)),
+                    physicsMaterial = PhysicsMaterialResource(),
+                )
+            )
+            loaded.components.set(InteractableComponent())
             holder.addChild(loaded)
             model = loaded
             load = Load.Ready
@@ -56,14 +75,36 @@ fun ModelScreen(uri: String?) {
         }
     }
 
-    // BUILD HOST: apply `pose` and `fit` to `model` through its TransformComponent
-    // (position = pose.x/y/z, uniform scale = fit * pose.scale, rotation about Y = pose.yawDegrees).
-    LaunchedEffect(model, pose, fit) { }
+    // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- pushes the pose into the PICO scene graph
+    LaunchedEffect(model, pose, fit) {
+        val scale = fit * pose.scale
+        model?.components?.get(TransformComponent::class.java)
+            ?.setPosition(Vector3(pose.x, pose.y, pose.z))
+            ?.setScaleVector(Vector3(scale, scale, scale))
+            ?.setEulerAngles(EulerAngles(pitch = 0f, yaw = pose.yawDegrees, roll = 0f))
+    }
+
+    val context = LocalContext.current
+    val density = LocalDensity.current
+    val lengths = LocalPhysicalLengthConverter.current
+    fun metres(px: Float) = with(density) { lengths.dpToLength(px.toDp(), LengthUnit.Meters) }
 
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-        // BUILD HOST: SpatialView hosting `holder`, with
-        // Modifier.pointerInput(Unit) { detectSpatialTransformGesture(...) { v -> pose = ModelPoses.move(pose, dx, dy, dz, scaleBy, yawByDegrees) } }
-        // converting dragAmount from pixels to metres as PICO's sample does.
+        SpatialView(
+            modifier = Modifier.fillMaxSize().pointerInput(Unit) {
+                detectSpatialTransformGesture(context, targetedToEntity = TargetEntity.hit(holder)) { v ->
+                    pose = ModelPoses.move(
+                        pose,
+                        dx = metres(v.dragAmount.x),
+                        dy = metres(-v.dragAmount.y),
+                        dz = metres(v.dragAmount.z),
+                        scaleBy = v.scaleValue,
+                        yawByDegrees = v.rotation.degree * v.rotation.axis.y,
+                    )
+                }
+            },
+            initial = { content, _ -> content.addEntity(holder) },
+        )
         if (load != Load.Ready) {
             Text(
                 stringResource(if (load == Load.Loading) R.string.model_loading else R.string.model_failed),
