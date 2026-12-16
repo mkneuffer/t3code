@@ -45,12 +45,19 @@ class ShellReducer {
         return true
     }
 
-    fun threads(): List<ThreadShell> = rows.values.mapNotNull { row ->
-        runCatching { RpcFrameCodec.json.decodeFromJsonElement<ThreadShell>(row) }.getOrElse {
-            // A row from a server that shapes some field differently still shows, by its name alone.
-            row.text("id")?.let { id -> ThreadShell(id = id, title = row.text("title").orEmpty()) }
-        }
-    }.filter { it.deletedAt == null }.map { it.copy(projectTitle = projects[it.projectId]) }
+    fun threads(): List<ThreadShell> = rows.values.mapNotNull(::decodeRow)
+        .filter { it.deletedAt == null }.map { it.copy(projectTitle = projects[it.projectId]) }
+
+    private fun decodeRow(row: JsonObject): ThreadShell? = decode(row) ?: run {
+        // A field shaped differently from what this app expects is dropped alone, so the row
+        // keeps the rest: whether it is settled or archived, and when it was last active.
+        val id = row["id"] ?: return null
+        val kept = row.filter { (key, value) -> key == "id" || decode(JsonObject(mapOf("id" to id, key to value))) != null }
+        decode(JsonObject(kept))
+    }
+
+    private fun decode(row: JsonObject): ThreadShell? =
+        runCatching { RpcFrameCodec.json.decodeFromJsonElement<ThreadShell>(row) }.getOrNull()
 
     private fun putProject(project: JsonElement?) {
         val obj = project as? JsonObject ?: return

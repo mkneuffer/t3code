@@ -107,4 +107,16 @@ class ProtocolTest {
         reducer.apply(Json.parseToJsonElement("""{"kind":"thread.removed","sequence":3,"threadId":"t1"}"""))
         assertEquals(emptyList(), reducer.threads())
     }
+
+    @Test
+    fun aMisshapenFieldCostsOnlyThatField() {
+        val reducer = ShellReducer()
+        reducer.apply(Json.parseToJsonElement(
+            """{"kind":"snapshot","snapshot":{"threads":[{"id":"t1","title":"Old","settledOverride":"settled","updatedAt":"2026-01-02T00:00:00Z","latestVisibleMessage":{"oops":true}}]}}""",
+        ))
+        val thread = reducer.threads().single()
+        assertEquals("settled", thread.settledOverride)
+        assertEquals("2026-01-02T00:00:00Z", thread.lastActiveAt)
+        assertEquals(null, thread.latestVisibleMessage)
+    }
 }
