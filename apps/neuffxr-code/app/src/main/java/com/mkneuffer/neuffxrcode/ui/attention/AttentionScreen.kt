@@ -19,8 +19,12 @@ import com.mkneuffer.neuffxrcode.ui.attention.components.AttentionBody
 import com.mkneuffer.neuffxrcode.ui.hud.HUD_STAGE
 import com.mkneuffer.neuffxrcode.ui.theme.BrandColors
 import com.pico.spatial.ui.platform.containers.LocalSpatialNavigator
+import com.pico.spatial.ui.platform.containers.OpenStageResult
 import com.pico.spatial.ui.platform.containers.StageStyle
 import kotlinx.coroutines.launch
+
+/** The Workspace window, as the manifest names it (pico.spatial.windowcontainer.id). */
+const val WORKSPACE_WINDOW = "attention"
 
 @Composable
 fun AttentionScreen() {
@@ -31,7 +35,14 @@ fun AttentionScreen() {
     AttentionContent(
         state = state,
         onEvent = viewModel::onEvent,
-        onStartHud = { scope.launch { navigator.openStage(HUD_STAGE, StageStyle.Mixed) } },
+        onStartHud = {
+            scope.launch {
+                // Two modes, never side by side: the Workspace steps away while the HUD is up.
+                if (navigator.openStage(HUD_STAGE, StageStyle.Mixed) is OpenStageResult.Allowed) {
+                    navigator.minimizeWindowContainer(WORKSPACE_WINDOW)
+                }
+            }
+        },
     )
 }
 
