@@ -54,6 +54,16 @@ android {
     }
 }
 
+// About shows the repository's NOTICE, so the APK always carries the same text.
+val noticeRes = layout.buildDirectory.dir("generated/notice/res")
+val copyNotice = tasks.register<Copy>("copyNotice") {
+    from(rootProject.file("NOTICE"))
+    into(noticeRes.map { it.dir("raw") })
+    rename { "notice.txt" }
+}
+android.sourceSets["main"].res.srcDir(noticeRes)
+tasks.named("preBuild") { dependsOn(copyNotice) }
+
 dependencies {
     implementation(project(":core"))
     implementation(libs.coroutines.android)

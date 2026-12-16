@@ -33,4 +33,12 @@
         <item quantity="one">%d needs you</item>
         <item quantity="other">%d need you</item>
     </plurals>
+    <string name="tab_needs_you">Needs you</string>
+    <string name="tab_threads">Threads</string>
+    <string name="tab_about">About</string>
+    <string name="tone_idle">Idle</string>
+    <string name="no_threads">No threads yet.</string>
+    <string name="about_summary">NeuffXR Code keeps your coding agents around your room: see what they are doing, approve, answer and reply without leaving what you are working on.</string>
+    <string name="about_unofficial">Unofficial. Not affiliated with, endorsed by or maintained by T3 Tools, Inc. Connects to servers running the open-source T3 Code project (MIT).</string>
+    <string name="about_license">NeuffXR Code is MIT licensed. Copyright (c) 2026 Matthew Neuffer. Licenses and notices follow.</string>
 </resources>

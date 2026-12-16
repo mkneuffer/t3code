@@ -44,6 +44,48 @@ fun CardList(state: AttentionState, onEvent: (Event) -> Unit) {
     }
 }
 
+/** Every thread, whatever its state. Only a thread with something to show opens. */
+@Composable
+fun ThreadList(state: AttentionState, onEvent: (Event) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        when {
+            !state.loaded -> Notice(stringResource(R.string.loading))
+            state.model.threads.isEmpty() -> Notice(stringResource(R.string.no_threads))
+            else -> state.model.threads.forEach { row ->
+                val tone = row.tone
+                if (tone == null) {
+                    QuietRow(row.title, listOfNotNull(stringResource(R.string.tone_idle), row.agent).joinToString("  ·  "))
+                } else {
+                    CardRow(
+                        AttentionCard(row.threadId, row.title, row.agent, tone),
+                        onClick = { onEvent(Event.Expand(row.threadId)) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun QuietRow(title: String, status: String) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 88.dp)
+            .clip(RoundedCornerShape(24.dp))
+            .background(BrandColors.Plate)
+            .padding(horizontal = 24.dp, vertical = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Box(Modifier.size(14.dp).background(BrandColors.PlateRaised, CircleShape))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(title, style = PicoTheme.typography.titleMedium, color = BrandColors.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(status, style = PicoTheme.typography.bodyMedium, color = BrandColors.Steel)
+        }
+    }
+}
+
 @Composable
 private fun Notice(text: String) {
     Text(text, style = PicoTheme.typography.bodyMedium, color = BrandColors.Steel, modifier = Modifier.padding(8.dp))

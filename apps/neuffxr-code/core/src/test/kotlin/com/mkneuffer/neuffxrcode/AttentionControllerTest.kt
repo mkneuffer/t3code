@@ -121,6 +121,8 @@ class AttentionControllerTest {
         )
         assertEquals(0, model.statusMoreCount())
         assertEquals(2, model.askingCount)
+        assertEquals(5, model.threads.size)
+        assertEquals(CardTone.Working, model.threads.single { it.threadId == DemoScenario.RUNNING }.tone)
     }
 
     @Test

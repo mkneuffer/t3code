@@ -20,7 +20,11 @@ private const val FADE_OUT_MS = 90
  * the height easing to its new value, so nothing jumps. It runs once per change and then stops.
  */
 @Composable
-fun AttentionBody(state: AttentionState, onEvent: (Event) -> Unit) {
+fun AttentionBody(
+    state: AttentionState,
+    onEvent: (Event) -> Unit,
+    list: @Composable () -> Unit = { CardList(state, onEvent) },
+) {
     // The closing card keeps drawing its last content while it fades out.
     val lastOpen = remember { arrayOfNulls<ExpandedCard>(1) }
     state.expanded?.let { lastOpen[0] = it }
@@ -34,6 +38,6 @@ fun AttentionBody(state: AttentionState, onEvent: (Event) -> Unit) {
         label = "attention-body",
     ) { openId ->
         val open = if (openId == null) null else state.expanded ?: lastOpen[0]
-        if (open != null) CardDetailPanel(open, onEvent) else CardList(state, onEvent)
+        if (open != null) CardDetailPanel(open, onEvent) else list()
     }
 }

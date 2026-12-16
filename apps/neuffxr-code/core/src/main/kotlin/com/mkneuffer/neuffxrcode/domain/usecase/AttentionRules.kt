@@ -13,6 +13,9 @@ enum class CardTone {
 
 data class AttentionCard(val threadId: String, val title: String, val agent: String?, val tone: CardTone)
 
+/** A row in the list of every thread. [tone] is null for a thread that is idle and seen. */
+data class ThreadRow(val threadId: String, val title: String, val agent: String?, val tone: CardTone?)
+
 data class AttentionModel(
     val cards: List<AttentionCard> = emptyList(),
     /** Cards that did not fit. */
@@ -22,6 +25,8 @@ data class AttentionModel(
     val working: List<AttentionCard> = emptyList(),
     /** Threads waiting on an approval or an answer, shown or not. */
     val askingCount: Int = 0,
+    /** Every listed thread, the ones with something to show first. */
+    val threads: List<ThreadRow> = emptyList(),
 ) {
     /**
      * Rows for a passive status list: what asks first, then what is busy, then results, so a busy
@@ -46,8 +51,10 @@ object AttentionRules {
     fun build(threads: List<ThreadShell>, now: Instant): AttentionModel {
         val cards = mutableListOf<AttentionCard>()
         val working = mutableListOf<AttentionCard>()
+        val all = mutableListOf<ThreadRow>()
         for (thread in threads) {
             if (thread.archivedAt != null || thread.deletedAt != null || !thread.lineage.isListed) continue
+            all += ThreadRow(thread.id, thread.title, thread.providerInstanceId, status(thread))
             if (isSnoozed(thread, now)) continue
             val tone = tone(thread)
             if (tone != null) {
@@ -57,7 +64,10 @@ object AttentionRules {
             }
         }
         cards.sortBy { it.tone.ordinal }
-        return AttentionModel(cards.take(MAX_CARDS), maxOf(0, cards.size - MAX_CARDS), working.size, working, cards.count { it.tone.asks })
+        return AttentionModel(
+            cards.take(MAX_CARDS), maxOf(0, cards.size - MAX_CARDS), working.size, working, cards.count { it.tone.asks },
+            all.sortedBy { it.tone?.ordinal ?: Int.MAX_VALUE },
+        )
     }
 
     fun tone(thread: ThreadShell): CardTone? {
