@@ -76,7 +76,9 @@ private const val SAMPLE_CODE = "K7M2Q9XR4TBN"
 @Composable
 internal fun ConnectGuide(state: ConnectionUiState, actions: PairActions, onSkip: () -> Unit, onBack: () -> Unit) {
     var index by rememberSaveable { mutableIntStateOf(0) }
-    ScrollArea(Modifier.fillMaxSize(), spacing = 16.dp) {
+    // Back and Next stay in view below the step, however long it is.
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    ScrollArea(Modifier.weight(1f).fillMaxWidth(), spacing = 16.dp) {
         Row(Modifier.riseIn(0), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(stringResource(R.string.welcome_connect_title), style = PicoTheme.typography.titleLarge, color = BrandColors.White)
@@ -96,6 +98,39 @@ internal fun ConnectGuide(state: ConnectionUiState, actions: PairActions, onSkip
             modifier = Modifier.riseIn(1).fillMaxWidth(),
         ) { shown ->
             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                // What to do comes first and the picture after it, so the step reads before it plays.
+                Text(
+                    stringResource(
+                        when (shown) {
+                            0 -> R.string.guide_title_start
+                            1 -> R.string.guide_title_open
+                            2 -> R.string.guide_title_network
+                            3 -> R.string.guide_title_link
+                            else -> R.string.guide_title_connect
+                        },
+                    ),
+                    style = PicoTheme.typography.titleMedium,
+                    color = BrandColors.White,
+                )
+                Text(
+                    text = stringResource(
+                        when (shown) {
+                            0 -> R.string.guide_start_body
+                            1 -> R.string.welcome_step_open
+                            2 -> R.string.welcome_step_network
+                            3 -> R.string.welcome_step_link
+                            else -> R.string.welcome_step_connect
+                        },
+                    ),
+                    style = PicoTheme.typography.bodyMedium,
+                    color = BrandColors.Body,
+                )
+                if (shown == 0) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Choice(stringResource(R.string.guide_have_title), stringResource(R.string.guide_have_body), Modifier.weight(1f))
+                        Choice(stringResource(R.string.guide_new_title), stringResource(R.string.guide_new_body), Modifier.weight(1f))
+                    }
+                }
                 // The last step has the real fields, so a drawing of them would only repeat them.
                 if (shown < STEPS - 1) {
                     Box(
@@ -111,19 +146,6 @@ internal fun ConnectGuide(state: ConnectionUiState, actions: PairActions, onSkip
                         }
                     }
                 }
-                Text(
-                    text = stringResource(
-                        when (shown) {
-                            0 -> R.string.guide_start_body
-                            1 -> R.string.welcome_step_open
-                            2 -> R.string.welcome_step_network
-                            3 -> R.string.welcome_step_link
-                            else -> R.string.welcome_step_connect
-                        },
-                    ),
-                    style = PicoTheme.typography.bodyMedium,
-                    color = BrandColors.Body,
-                )
                 when (shown) {
                     0 -> Text(stringResource(R.string.about_unofficial), style = PicoTheme.typography.labelMedium, color = BrandColors.Steel)
                     2 -> AddressField(state, actions, Modifier.fillMaxWidth())
@@ -135,6 +157,7 @@ internal fun ConnectGuide(state: ConnectionUiState, actions: PairActions, onSkip
                 }
             }
         }
+    }
 
         Row(Modifier.riseIn(2), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             AppButton(
@@ -186,6 +209,18 @@ private val Pane = Color(0xFF18191C)
  * A drawing of the desktop app's window, laid out like the real one: a sidebar on the left and
  * a page on the right. Plain text and shapes only; nothing is copied from the app's screens.
  */
+/** One of the two ways into step one: with T3 Code already installed, or not yet. */
+@Composable
+private fun Choice(title: String, body: String, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier.plate(RoundedCornerShape(18.dp)).padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(title, style = PicoTheme.typography.labelMedium, color = BrandColors.White)
+        Text(body, style = PicoTheme.typography.bodyMedium, color = BrandColors.Body)
+    }
+}
+
 @Composable
 private fun MockWindow(title: String, sidebar: @Composable ColumnScope.() -> Unit, page: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxWidth().background(Window, RoundedCornerShape(14.dp)).border(1.dp, BrandColors.Hairline, RoundedCornerShape(14.dp))) {
