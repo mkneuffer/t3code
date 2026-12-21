@@ -88,10 +88,17 @@ class AttentionController(
     init {
         scope.launch {
             server.threads().collect { list ->
+                val before = threads.value
                 threads.value = list
                 // A card answered somewhere else closes here too, and its detail stream with it.
+                // An answer being sent from here closes its own card once it is through.
                 val open = expandedId.value
-                if (open != null && list.firstOrNull { it.id == open }?.let(AttentionRules::status) == null) back()
+                if (open != null) {
+                    val tone = list.firstOrNull { it.id == open }?.let(AttentionRules::status)
+                    val asked = before?.firstOrNull { it.id == open }?.let(AttentionRules::status)?.asks == true
+                    val sending = action.value.busy || voice.value is VoiceDraft.Sending
+                    if (tone == null || (asked && !tone.asks && !sending)) back()
+                }
                 if (autoExpand) offerNext(list)
             }
         }
@@ -125,7 +132,7 @@ class AttentionController(
 
     // A question takes the words as its answer; a finished or failed thread takes them as a new message.
     private fun canSpeak(detail: CardDetail): Boolean =
-        (detail is CardDetail.Ask && detail.canSpeak && detail.questionId != null) || detail is CardDetail.Result
+        (detail is CardDetail.Ask && detail.canSpeak && (detail.byMessage || detail.questionId != null)) || detail is CardDetail.Result
 
     /** Starts a spoken reply, or starts it over from a transcript. */
     fun speak() {

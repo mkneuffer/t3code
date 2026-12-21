@@ -61,16 +61,26 @@ fun CardDetailPanel(
         val detail = expanded.detail
         val body = when {
             detail is CardDetail.Loading -> stringResource(R.string.detail_loading)
-            detail is CardDetail.Ask && detail.choices.isEmpty() ->
+            (detail is CardDetail.Ask && detail.choices.isEmpty()) || (detail is CardDetail.Approval && !detail.canRespond) ->
                 detail.body + "\n\n" + stringResource(R.string.detail_open_thread)
             else -> detail.body
         }
-        // A long reply scrolls in place so the buttons below it stay in reach, pinned to its newest line.
-        // A plain scroll, not the railed one: the rail fills its height, which would push the buttons out of the card.
-        RichTextView(
-            body,
-            modifier = Modifier.heightIn(max = bodyMaxHeight).verticalScroll(rememberScrollState(), reverseScrolling = true),
-        )
+        val enabled = !expanded.busy
+        val choices = (detail as? CardDetail.Ask)?.choices.orEmpty().takeIf { expanded.voice is VoiceDraft.Idle }.orEmpty()
+        // The text and choices take what height is left and scroll in it, so the buttons below never leave the card.
+        // A plain scroll, not the railed one, whose rail always fills its height. Work in progress shows its newest line.
+        Column(
+            modifier = Modifier
+                .weight(1f, fill = false)
+                .then(if (choices.isEmpty()) Modifier.heightIn(max = bodyMaxHeight) else Modifier)
+                .verticalScroll(rememberScrollState(), reverseScrolling = detail is CardDetail.Progress),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            RichTextView(body)
+            choices.forEachIndexed { index, choice ->
+                AppButton(choice.label, { onEvent(Event.Choose(index)) }, Modifier.fillMaxWidth(), enabled = enabled)
+            }
+        }
 
         expanded.error?.let { error ->
             Text(
@@ -87,14 +97,6 @@ fun CardDetailPanel(
             return@Column
         }
 
-        val enabled = !expanded.busy
-        if (detail is CardDetail.Ask && detail.choices.isNotEmpty()) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                detail.choices.forEachIndexed { index, choice ->
-                    AppButton(choice.label, { onEvent(Event.Choose(index)) }, Modifier.fillMaxWidth(), enabled = enabled)
-                }
-            }
-        }
         // Ways out on the left, the answer the card is waiting for on the right.
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             AppButton(stringResource(R.string.action_back), { onEvent(Event.Back) }, kind = ButtonKind.Quiet)

@@ -108,7 +108,7 @@ internal fun PairFields(state: ConnectionUiState, actions: PairActions) {
             text = stringResource(if (state.pairing) R.string.server_connecting else R.string.server_connect),
             onClick = actions.onConnect,
             kind = ButtonKind.Primary,
-            enabled = !state.pairing && state.address.isNotBlank(),
+            enabled = !state.pairing && (state.address.isNotBlank() || state.link.isNotBlank()),
         )
     }
 }

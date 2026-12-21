@@ -59,7 +59,11 @@ fun AttentionScreen() {
             navigator.closeThreadWindows()
             scope.launch { navigator.openStage(HUD_STAGE, StageStyle.Mixed) }
         },
-        onOpenThread = { navigator.openThread(it) },
+        onOpenThread = {
+            // Told from here too: a window that is already open only comes forward.
+            viewModel.onTour(TourEvent.ThreadOpened(it))
+            navigator.openThread(it)
+        },
     )
 }
 
@@ -87,16 +91,32 @@ fun AttentionContent(
                 modifier = Modifier.fillMaxSize().padding(32.dp),
                 verticalArrangement = Arrangement.spacedBy(20.dp),
             ) {
-                Box(Modifier.riseIn(0)) { AttentionHeader(state, onStartHud) }
-                // The tour's setup has the window to itself: nothing below it is part of the story yet.
+                var tab by rememberSaveable { mutableStateOf(WorkspaceTab.NeedsYou) }
+                // The tour's setup and recap have the window to themselves, with their own ways on.
                 val tour = state.tour
-                if (tour?.step == TourStep.Intro) {
-                    ScrollArea(Modifier.riseIn(1).weight(1f).fillMaxWidth()) { TourStrip(tour, onTour) }
+                val alone = tour?.step == TourStep.Intro || tour?.step == TourStep.Finished
+                Box(Modifier.riseIn(0)) { AttentionHeader(state, onStartHud.takeIf { !alone }) }
+                if (tour != null && alone) {
+                    ScrollArea(Modifier.riseIn(1).weight(1f).fillMaxWidth()) {
+                        TourStrip(
+                            tour,
+                            onEvent = {
+                                // Both ways on start from the list, with no card left open from before.
+                                onEvent(Event.Back)
+                                tab = WorkspaceTab.NeedsYou
+                                onTour(it)
+                            },
+                            onConnect = {
+                                onEvent(Event.Back)
+                                tab = WorkspaceTab.Server
+                                onTour(TourEvent.End)
+                            },
+                        )
+                    }
                     return@Column
                 }
                 // The guided demo says what to try next, above everything it points at.
                 tour?.takeIf { it.step?.onHud == false }?.let { TourStrip(it, onTour, Modifier.riseIn(1)) }
-                var tab by rememberSaveable { mutableStateOf(WorkspaceTab.NeedsYou) }
                 Box(Modifier.riseIn(1)) {
                     WorkspaceTabs(tab, state.attention.model.askingCount) { selected ->
                         // Leaving a tab puts its open card away, so the tabs never show a stale card.

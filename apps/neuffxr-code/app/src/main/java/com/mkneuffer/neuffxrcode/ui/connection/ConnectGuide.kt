@@ -76,9 +76,8 @@ private const val SAMPLE_CODE = "K7M2Q9XR4TBN"
 @Composable
 internal fun ConnectGuide(state: ConnectionUiState, actions: PairActions, onSkip: () -> Unit, onBack: () -> Unit) {
     var index by rememberSaveable { mutableIntStateOf(0) }
-    // Back and Next stay in view below the step, however long it is.
+    // The heading and Back and Next stay in view; only the step between them scrolls, each from its own top.
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-    ScrollArea(Modifier.weight(1f).fillMaxWidth(), spacing = 16.dp) {
         Row(Modifier.riseIn(0), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(stringResource(R.string.welcome_connect_title), style = PicoTheme.typography.titleLarge, color = BrandColors.White)
@@ -88,16 +87,17 @@ internal fun ConnectGuide(state: ConnectionUiState, actions: PairActions, onSkip
                     color = BrandColors.Steel,
                 )
             }
-            AppButton(stringResource(R.string.guide_skip), onSkip, kind = ButtonKind.Quiet)
+            // The last step has those fields itself.
+            if (index < STEPS - 1) AppButton(stringResource(R.string.guide_skip), onSkip, kind = ButtonKind.Quiet)
         }
 
         AnimatedContent(
             targetState = index,
             transitionSpec = { Motion.between(initialState, targetState) },
             label = "guide-step",
-            modifier = Modifier.riseIn(1).fillMaxWidth(),
+            modifier = Modifier.riseIn(1).weight(1f).fillMaxWidth(),
         ) { shown ->
-            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            ScrollArea(Modifier.fillMaxSize(), spacing = 14.dp) {
                 // What to do comes first and the picture after it, so the step reads before it plays.
                 Text(
                     stringResource(
@@ -158,7 +158,6 @@ internal fun ConnectGuide(state: ConnectionUiState, actions: PairActions, onSkip
                 }
             }
         }
-    }
 
         Row(Modifier.riseIn(2), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             AppButton(
@@ -206,10 +205,6 @@ private val T3Accent = Color(0xFF3B82F6)
 private val Window = Color(0xFF111214)
 private val Pane = Color(0xFF18191C)
 
-/**
- * A drawing of the desktop app's window, laid out like the real one: a sidebar on the left and
- * a page on the right. Plain text and shapes only; nothing is copied from the app's screens.
- */
 /** One of the two ways into step one: with T3 Code already installed, or not yet. */
 @Composable
 private fun Choice(title: String, body: String, modifier: Modifier = Modifier) {
@@ -222,6 +217,10 @@ private fun Choice(title: String, body: String, modifier: Modifier = Modifier) {
     }
 }
 
+/**
+ * A drawing of the desktop app's window, laid out like the real one: a sidebar on the left and
+ * a page on the right. Plain text and shapes only; nothing is copied from the app's screens.
+ */
 @Composable
 private fun MockWindow(title: String, sidebar: @Composable ColumnScope.() -> Unit, page: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxWidth().background(Window, RoundedCornerShape(14.dp)).border(1.dp, BrandColors.Hairline, RoundedCornerShape(14.dp))) {

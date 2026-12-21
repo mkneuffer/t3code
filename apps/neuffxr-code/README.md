@@ -54,7 +54,7 @@ It opens with a guided tour. A setup screen says what the demo is, names the pro
 | 2. Get your room back | Press **Start HUD**, wait a few seconds until a second agent's question opens by itself, pick a choice or press Speak, then press Open app | The app shrinks to a small status over passthrough and reaches you only when an agent needs you |
 | 3. Work all around you | Open "Design a raised bed in 3D", which has just finished, press Open thread, then View in room | A thread in its own window, and the model the agent made, in the room |
 
-The tour ends with a recap of the three things you did.
+Skip step does the step for you, so nothing is left waiting. The tour ends with a recap and a button to connect your own computer.
 
 After the tour the whole demo is there to explore: a failed thread to follow up on, file changes and command output, and an agent whose text is still arriving. The Server tab has **Restart tour**.
 

@@ -57,6 +57,21 @@ class AttentionControllerTest {
     }
 
     @Test
+    fun aRequestAnsweredOnTheComputerMakesRoomForTheNextOne() = runTest {
+        val server = server()
+        val hud = controller(server, autoExpand = true)
+        val first = hud.state.value.expanded!!.card
+        when (first.threadId) {
+            DemoScenario.APPROVAL -> server.respondToApproval(DemoScenario.APPROVAL, DemoScenario.APPROVAL_REQUEST, approve = true)
+            else -> server.answerQuestion(DemoScenario.QUESTION, DemoScenario.QUESTION_REQUEST, DemoScenario.QUESTION_ID, "Year-Month-Day")
+        }
+        runCurrent()
+        val next = hud.state.value.expanded!!.card
+        assertEquals(setOf(DemoScenario.APPROVAL, DemoScenario.QUESTION), setOf(first.threadId, next.threadId))
+        assertEquals(true, next.tone.asks)
+    }
+
+    @Test
     fun expandingACardLoadsItsDetailAndBackClosesIt() = runTest {
         val controller = controller()
         assertEquals(4, controller.state.value.model.cards.size)

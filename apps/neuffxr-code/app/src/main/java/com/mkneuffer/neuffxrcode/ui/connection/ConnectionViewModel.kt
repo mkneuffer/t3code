@@ -93,7 +93,8 @@ class ConnectionViewModel(private val connection: ServerConnection) : ViewModel(
     fun connect() {
         val current = form.value
         if (current.pairing) return
-        val link = PairingTarget.linkFor(current.address, current.code)
+        // The link box is tried as it is when the two fields do not make a link; words that are not one get told so.
+        val link = PairingTarget.linkFor(current.address, current.code) ?: PairingTarget.linkFor(current.link, "")
         if (link == null) {
             form.update { it.copy(problem = PairProblem.NotALink) }
             return

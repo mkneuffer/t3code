@@ -35,6 +35,9 @@ enum class DemoCue {
 
     /** The 3D design finishes again now, so its card is the newest result when the tour points at it. */
     ModelDone,
+
+    /** The approval and the question are answered for the user; nothing happens when they already were. */
+    Approve, Answer,
 }
 
 class DemoServer(
@@ -81,6 +84,20 @@ class DemoServer(
             DemoCue.Failed -> DemoScenario.FAILED
             DemoCue.ModelDone -> {
                 if (DemoScenario.DONE in threads) updateShell(DemoScenario.DONE) { put("latestRunCompletedAt", now()) }
+                return@later
+            }
+            DemoCue.Approve -> {
+                respond(DemoScenario.APPROVAL, buildJsonObject {
+                    put("requestId", DemoScenario.APPROVAL_REQUEST)
+                    put("decision", "accept")
+                }, live = false)
+                return@later
+            }
+            DemoCue.Answer -> {
+                respond(DemoScenario.QUESTION, buildJsonObject {
+                    put("requestId", DemoScenario.QUESTION_REQUEST)
+                    putJsonObject("answers") { put(DemoScenario.QUESTION_ID, DemoScenario.DATE_FORMATS.first().first) }
+                }, live = false)
                 return@later
             }
         }
@@ -191,7 +208,8 @@ class DemoServer(
         }
     }
 
-    private suspend fun respond(threadId: String, command: JsonObject): Boolean {
+    /** [live] false keeps the reply scripted: an answer the user did not give is not worth a call to the relay. */
+    private suspend fun respond(threadId: String, command: JsonObject, live: Boolean = true): Boolean {
         val requestId = command.text("requestId") ?: return false
         val request = requests[threadId]?.get(requestId) ?: return false
         if (request.text("status") != "pending") return false
@@ -199,11 +217,12 @@ class DemoServer(
         val answers = command["answers"] as? JsonObject
         val answer = (answers?.values?.firstOrNull() as? JsonPrimitive)?.content.orEmpty()
         val shown = DemoScenario.DATE_FORMATS.firstOrNull { it.first == answer }?.second ?: answer
+        fun ask(event: ReplyEvent, said: String) = if (live) replyRequest(threadId, event, said) else null
         val accepted = command.text("decision") in setOf("accept", "acceptForSession", "acceptAlways")
         when {
-            answers != null -> agentReplies(threadId, DemoScenario.answeredReply(shown), replyRequest(threadId, ReplyEvent.Answer, shown))
-            accepted -> agentReplies(threadId, DemoScenario.APPROVED_REPLY, replyRequest(threadId, ReplyEvent.Approved, ""))
-            else -> agentReplies(threadId, DemoScenario.DECLINED_REPLY, replyRequest(threadId, ReplyEvent.Declined, ""))
+            answers != null -> agentReplies(threadId, DemoScenario.answeredReply(shown), ask(ReplyEvent.Answer, shown))
+            accepted -> agentReplies(threadId, DemoScenario.APPROVED_REPLY, ask(ReplyEvent.Approved, ""))
+            else -> agentReplies(threadId, DemoScenario.DECLINED_REPLY, ask(ReplyEvent.Declined, ""))
         }
         return true
     }
@@ -226,7 +245,7 @@ class DemoServer(
     }
 
     /** The agent picks the thread back up, says its reply, and finishes. */
-    private suspend fun agentReplies(threadId: String, scripted: String, ask: ReplyRequest) {
+    private suspend fun agentReplies(threadId: String, scripted: String, ask: ReplyRequest?) {
         updateShell(threadId) {
             put("pendingRuntimeRequest", JsonNull)
             put("status", "running")
@@ -236,7 +255,8 @@ class DemoServer(
         val mine = generation
         scope.launch {
             val live = async {
-                replier?.let { withTimeoutOrNull(LIVE_REPLY_TIMEOUT_MILLIS) { runCatching { it.reply(ask) }.getOrNull() } }
+                if (ask == null) null
+                else replier?.let { withTimeoutOrNull(LIVE_REPLY_TIMEOUT_MILLIS) { runCatching { it.reply(ask) }.getOrNull() } }
             }
             // The agent is seen working for a moment either way.
             delay(stepMillis * 2)

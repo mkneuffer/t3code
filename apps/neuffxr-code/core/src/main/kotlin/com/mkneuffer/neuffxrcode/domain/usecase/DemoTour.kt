@@ -37,7 +37,7 @@ enum class TourChapter { AnswerAnywhere, RoomBack, WorkAround }
 sealed interface TourEvent {
     /** On from the setup. */
     data object Begin : TourEvent
-    data object CardOpened : TourEvent
+    data class CardOpened(val threadId: String) : TourEvent
     data object HudOpened : TourEvent
     data object HudClosed : TourEvent
     data class ThreadOpened(val threadId: String) : TourEvent
@@ -53,14 +53,7 @@ sealed interface TourEvent {
 }
 
 /** [step] is null once the tour has ended. [hud] is tracked either way. */
-data class TourState(val step: TourStep? = TourStep.Intro, val hud: Boolean = false) {
-    /** 1-based place of the step within its chapter, and how many steps the chapter has. */
-    val inChapter: Pair<Int, Int>? get() {
-        val chapter = step?.chapter ?: return null
-        val steps = TourStep.entries.filter { it.chapter == chapter }
-        return steps.indexOf(step) + 1 to steps.size
-    }
-}
+data class TourState(val step: TourStep? = TourStep.Intro, val hud: Boolean = false)
 
 object Tours {
     fun reduce(state: TourState, event: TourEvent): TourState {
@@ -73,7 +66,8 @@ object Tours {
         val step = state.step ?: return state.copy(hud = hud)
         val next: TourStep? = when (event) {
             TourEvent.Begin -> if (step == TourStep.Intro) TourStep.OpenCard else step
-            TourEvent.CardOpened -> if (step == TourStep.OpenCard) TourStep.Approve else step
+            is TourEvent.CardOpened ->
+                if (step == TourStep.OpenCard && event.threadId == DemoScenario.APPROVAL) TourStep.Approve else step
             is TourEvent.Threads -> when {
                 step in TourStep.OpenCard..TourStep.Approve && !event.approvalPending -> if (hud) TourStep.HudQuiet else TourStep.StartHud
                 (step == TourStep.HudQuiet || step == TourStep.HudAnswer) && event.questionAnswered -> TourStep.OpenApp
@@ -91,6 +85,8 @@ object Tours {
                 // The HUD steps make no sense outside it.
                 step == TourStep.StartHud && !hud -> TourStep.OpenThread
                 step == TourStep.OpenApp && hud -> step
+                // Without the thread's window there is no View in room to point at.
+                step == TourStep.OpenThread -> TourStep.Finished
                 else -> TourStep.entries[step.ordinal + 1]
             }
             TourEvent.End -> null
@@ -142,8 +138,15 @@ class DemoTour(
         _state.value = after
         if (after.step == before.step) return
         when (after.step) {
+            // Skipped or passed over, a request is answered for the user, or its card would sit in the way of what comes next.
+            TourStep.StartHud -> cue(DemoCue.Approve, 0)
             // The question arrives a little after the HUD goes quiet, so it is seen to open by itself.
-            TourStep.HudQuiet -> cue(DemoCue.Question, QUIET_STEPS)
+            TourStep.HudQuiet -> {
+                cue(DemoCue.Approve, 0)
+                cue(DemoCue.Question, QUIET_STEPS)
+            }
+            TourStep.HudAnswer -> cue(DemoCue.Question, 0)
+            TourStep.OpenApp -> cue(DemoCue.Answer, 0)
             // What the tour points at next comes to the top of the list.
             TourStep.OpenThread -> cue(DemoCue.ModelDone, 0)
             TourStep.Finished, null -> {

@@ -25,7 +25,7 @@ import com.pico.spatial.ui.design.PicoTheme
 import com.pico.spatial.ui.design.Text
 
 @Composable
-fun AttentionHeader(state: AttentionUiState, onStartHud: () -> Unit) {
+fun AttentionHeader(state: AttentionUiState, onStartHud: (() -> Unit)?) {
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(stringResource(R.string.app_name), style = PicoTheme.typography.titleLarge, color = BrandColors.White)
@@ -54,7 +54,9 @@ fun AttentionHeader(state: AttentionUiState, onStartHud: () -> Unit) {
                 .border(1.dp, BrandColors.HairlineStrong, PillShape)
                 .padding(horizontal = 14.dp, vertical = 7.dp),
         )
-        Spacer(Modifier.width(12.dp))
-        AppButton(stringResource(R.string.hud_start), onStartHud, kind = ButtonKind.Primary)
+        if (onStartHud != null) {
+            Spacer(Modifier.width(12.dp))
+            AppButton(stringResource(R.string.hud_start), onStartHud, kind = ButtonKind.Primary)
+        }
     }
 }

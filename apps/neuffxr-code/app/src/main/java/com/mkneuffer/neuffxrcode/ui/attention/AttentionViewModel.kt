@@ -36,7 +36,7 @@ class AttentionViewModel(
 
     fun onEvent(event: Event) = when (event) {
         is Event.Expand -> {
-            connection.tourEvent(TourEvent.CardOpened)
+            connection.tourEvent(TourEvent.CardOpened(event.threadId))
             controller.expand(event.threadId)
         }
         Event.Back -> controller.back()

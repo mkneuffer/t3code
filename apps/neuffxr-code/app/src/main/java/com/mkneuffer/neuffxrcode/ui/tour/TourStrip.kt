@@ -35,7 +35,14 @@ import com.pico.spatial.ui.design.Text
  * is for the HUD, where it must stay small. Each step swaps in with the app's usual short transition.
  */
 @Composable
-fun TourStrip(tour: TourState, onEvent: (TourEvent) -> Unit, modifier: Modifier = Modifier, compact: Boolean = false) {
+fun TourStrip(
+    tour: TourState,
+    onEvent: (TourEvent) -> Unit,
+    modifier: Modifier = Modifier,
+    compact: Boolean = false,
+    /** From the recap to pairing the user's own computer. */
+    onConnect: () -> Unit = {},
+) {
     val shown = tour.step ?: return
     AnimatedContent(targetState = shown, transitionSpec = { Motion.swap() }, label = "tour", modifier = modifier) { step ->
         Column(
@@ -47,7 +54,7 @@ fun TourStrip(tour: TourState, onEvent: (TourEvent) -> Unit, modifier: Modifier 
         ) {
             when (step) {
                 TourStep.Intro -> Intro(onEvent)
-                TourStep.Finished -> Finished(onEvent)
+                TourStep.Finished -> Finished(onEvent, onConnect)
                 else -> Step(step, compact, onEvent)
             }
         }
@@ -95,22 +102,31 @@ private fun Intro(onEvent: (TourEvent) -> Unit) {
 }
 
 @Composable
-private fun Finished(onEvent: (TourEvent) -> Unit) {
+private fun Finished(onEvent: (TourEvent) -> Unit, onConnect: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Pill(stringResource(R.string.tour_label))
         Text(
             stringResource(R.string.tour_finished_title),
             style = PicoTheme.typography.titleMedium,
             color = BrandColors.White,
-            modifier = Modifier.weight(1f),
         )
-        WaysOut(TourStep.Finished, onEvent)
     }
     Heading(stringResource(R.string.tour_finished_recap))
     listOf(R.string.tour_finished_anywhere, R.string.tour_finished_room, R.string.tour_finished_around).forEach {
         Text("\u2713  " + stringResource(it), style = PicoTheme.typography.bodyMedium, color = BrandColors.White)
     }
-    Text(stringResource(R.string.tour_finished_body), style = PicoTheme.typography.bodyMedium, color = BrandColors.Body)
+    Text(
+        stringResource(R.string.tour_finished_body),
+        style = PicoTheme.typography.bodyMedium,
+        color = BrandColors.Body,
+        modifier = Modifier.padding(top = 6.dp),
+    )
+    Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        AppButton(stringResource(R.string.tour_restart), { onEvent(TourEvent.Restart) }, kind = ButtonKind.Quiet)
+        Spacer(Modifier.weight(1f))
+        AppButton(stringResource(R.string.tour_explore), { onEvent(TourEvent.End) })
+        AppButton(stringResource(R.string.welcome_connect_button), onConnect, kind = ButtonKind.Primary)
+    }
 }
 
 @Composable
@@ -138,15 +154,10 @@ private fun Line(name: String, detail: String) {
 
 @Composable
 private fun WaysOut(step: TourStep, onEvent: (TourEvent) -> Unit) {
-    if (step == TourStep.Finished) {
-        AppButton(stringResource(R.string.tour_restart), { onEvent(TourEvent.Restart) }, kind = ButtonKind.Quiet)
-        AppButton(stringResource(R.string.tour_done), { onEvent(TourEvent.End) }, kind = ButtonKind.Primary)
-    } else {
-        AppButton(stringResource(R.string.tour_end), { onEvent(TourEvent.End) }, kind = ButtonKind.Quiet)
-        // Opening the app is the only way on from that step, so there is nothing to skip to.
-        if (step != TourStep.OpenApp) {
-            AppButton(stringResource(R.string.tour_skip), { onEvent(TourEvent.Skip) }, kind = ButtonKind.Quiet)
-        }
+    AppButton(stringResource(R.string.tour_end), { onEvent(TourEvent.End) }, kind = ButtonKind.Quiet)
+    // Opening the app is the only way on from that step, so there is nothing to skip to.
+    if (step != TourStep.OpenApp) {
+        AppButton(stringResource(R.string.tour_skip), { onEvent(TourEvent.Skip) }, kind = ButtonKind.Quiet)
     }
 }
 

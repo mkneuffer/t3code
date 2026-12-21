@@ -46,9 +46,11 @@ class DemoTourTest {
         assertEquals(TourStep.Intro, demo.step)
         demo.tour.on(TourEvent.Begin)
         assertEquals(TourStep.OpenCard, demo.step)
-        assertEquals(1 to 2, demo.tour.state.value.inChapter)
 
-        demo.tour.on(TourEvent.CardOpened)
+        // Another card is not the one the step is about.
+        demo.tour.on(TourEvent.CardOpened(DemoScenario.DONE))
+        assertEquals(TourStep.OpenCard, demo.step)
+        demo.tour.on(TourEvent.CardOpened(DemoScenario.APPROVAL))
         assertEquals(TourStep.Approve, demo.step)
         demo.server.respondToApproval(DemoScenario.APPROVAL, DemoScenario.APPROVAL_REQUEST, approve = true)
         runCurrent()
@@ -113,14 +115,38 @@ class DemoTourTest {
     }
 
     @Test
+    fun aSkippedRequestDoesNotStayInTheWay() = runTest {
+        val demo = Staged(this, start)
+        runCurrent()
+        fun pending(id: String) = demo.threads.value.first { it.id == id }.pendingRuntimeRequest
+        demo.tour.on(TourEvent.Begin)
+        // Straight to the HUD, with the approval never answered.
+        demo.tour.on(TourEvent.HudOpened)
+        runCurrent()
+        assertNull(pending(DemoScenario.APPROVAL))
+        demo.tour.on(TourEvent.Skip)
+        runCurrent()
+        assertEquals(TourStep.HudAnswer, demo.step)
+        assertEquals(DemoScenario.QUESTION_REQUEST, pending(DemoScenario.QUESTION)?.id)
+        demo.tour.on(TourEvent.Skip)
+        runCurrent()
+        assertEquals(TourStep.OpenApp, demo.step)
+        assertNull(pending(DemoScenario.QUESTION))
+        // The question's own timer, still running, does not bring it back.
+        advanceTimeBy(10_000)
+        assertNull(pending(DemoScenario.QUESTION))
+    }
+
+    @Test
     fun skippingNeverLeavesTheUserOnAStepTheyCannotDo() {
         // Skipping "start the HUD" from the Workspace jumps past the steps that only exist on the HUD.
         assertEquals(TourStep.OpenThread, Tours.reduce(TourState(TourStep.StartHud), TourEvent.Skip).step)
         // On the HUD, the way on from "open the app" is to open the app.
         assertEquals(TourStep.OpenApp, Tours.reduce(TourState(TourStep.OpenApp, hud = true), TourEvent.Skip).step)
         assertEquals(TourStep.OpenThread, Tours.reduce(TourState(TourStep.HudQuiet, hud = true), TourEvent.HudClosed).step)
+        assertEquals(TourStep.Finished, Tours.reduce(TourState(TourStep.OpenThread), TourEvent.Skip).step)
         // An ended tour stays ended until it is restarted.
-        assertNull(Tours.reduce(TourState(null), TourEvent.CardOpened).step)
+        assertNull(Tours.reduce(TourState(null), TourEvent.CardOpened(DemoScenario.APPROVAL)).step)
         assertEquals(TourStep.Intro, Tours.reduce(TourState(null), TourEvent.Restart).step)
         // The setup moves on only when asked; skipping it lands on the first thing to do.
         assertEquals(TourStep.Intro, Tours.reduce(TourState(TourStep.Intro), TourEvent.HudOpened).step)
