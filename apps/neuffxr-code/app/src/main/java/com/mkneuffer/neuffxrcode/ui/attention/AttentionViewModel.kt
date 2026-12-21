@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.mkneuffer.neuffxrcode.domain.usecase.AttentionController
+import com.mkneuffer.neuffxrcode.domain.usecase.AttentionState
 import com.mkneuffer.neuffxrcode.data.live.ConnectionState
 import com.mkneuffer.neuffxrcode.domain.usecase.Dictation
 import com.mkneuffer.neuffxrcode.domain.usecase.TourEvent
@@ -25,8 +26,15 @@ class AttentionViewModel(
     private val controller = AttentionController(connection.server, viewModelScope, autoExpand = autoExpand, dictation = dictation)
 
     val state: StateFlow<AttentionUiState> =
-        combine(controller.state, connection.state, connection.welcomed, connection.tourState) { attention, server, welcomed, tour ->
-            AttentionUiState(attention, server, welcomed, tour.takeIf { server == ConnectionState.Demo })
+        combine(controller.state, connection.state, connection.welcomed, connection.tourState, connection.ended) { attention, server, welcomed, tour, ended ->
+            AttentionUiState(
+                // Until the paired server first answers, the list still holds the demo's threads.
+                attention = if (server is ConnectionState.Connecting) AttentionState() else attention,
+                connection = server,
+                welcomed = welcomed,
+                tour = tour.takeIf { server == ConnectionState.Demo },
+                ended = ended,
+            )
         }
         .stateIn(
             viewModelScope,
@@ -39,6 +47,7 @@ class AttentionViewModel(
             connection.tourEvent(TourEvent.CardOpened(event.threadId))
             controller.expand(event.threadId)
         }
+        Event.DismissEnded -> connection.acknowledgeEnded()
         Event.Back -> controller.back()
         Event.Approve -> controller.approve()
         Event.Deny -> controller.deny()
@@ -50,7 +59,11 @@ class AttentionViewModel(
         Event.SendVoice -> controller.sendVoice()
     }
 
-    fun onTour(event: TourEvent) = connection.tourEvent(event)
+    fun onTour(event: TourEvent) {
+        // The first chapter starts from the list, not from a card left open earlier.
+        if (event == TourEvent.Begin) controller.back()
+        connection.tourEvent(event)
+    }
 
     companion object {
         val Factory: ViewModelProvider.Factory = viewModelFactory {

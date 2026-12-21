@@ -6,10 +6,12 @@ import com.mkneuffer.neuffxrcode.domain.model.ThreadShell
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -18,6 +20,7 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.Duration
 import java.time.Instant
 
 data class ExpandedCard(
@@ -57,6 +60,8 @@ class AttentionController(
     private data class Action(val busy: Boolean = false, val error: String? = null)
 
     private val threads = MutableStateFlow<List<ThreadShell>?>(null)
+    /** Moves when a snoozed thread comes back, which changes the queue although the list is the same. */
+    private val woken = MutableStateFlow(0)
     private val expandedId = MutableStateFlow<String?>(null)
     private val action = MutableStateFlow(Action())
     private val voice = MutableStateFlow<VoiceDraft>(VoiceDraft.Idle)
@@ -69,7 +74,7 @@ class AttentionController(
         else server.thread(id).map<ThreadDetail, ThreadDetail?> { it }.onStart { emit(null) }.catch { emit(null) }
     }
 
-    val state: StateFlow<AttentionState> = combine(threads, expandedId, detail, action, voice) { list, id, detail, action, voice ->
+    val state: StateFlow<AttentionState> = combine(combine(threads, woken) { list, _ -> list }, expandedId, detail, action, voice) { list, id, detail, action, voice ->
         val shells = list.orEmpty()
         val thread = shells.firstOrNull { it.id == id }
         val tone = thread?.let(AttentionRules::status)
@@ -101,6 +106,16 @@ class AttentionController(
                 }
                 if (autoExpand) offerNext(list)
             }
+        }
+        scope.launch { threads.collectLatest { list -> list?.let { wakeSnoozed(it) } } }
+    }
+
+    private suspend fun wakeSnoozed(list: List<ThreadShell>) {
+        while (true) {
+            val at = AttentionRules.nextWake(list, now()) ?: return
+            delay(Duration.between(now(), at).toMillis().coerceAtLeast(0) + 1)
+            woken.update { it + 1 }
+            if (autoExpand) offerNext(list)
         }
     }
 
@@ -189,7 +204,8 @@ class AttentionController(
                     server.sendMessage(thread, ready.text)
                 }
                 voice.update { VoiceDrafts.reduce(it, VoiceEvent.Sent) }
-                back()
+                // As in act: another card may be open by now.
+                if (expandedId.value == open.card.threadId) back()
                 if (autoExpand) threads.value?.let(::offerNext)
             } catch (error: CancellationException) {
                 throw error
@@ -237,7 +253,8 @@ class AttentionController(
             try {
                 val sent = block(open)
                 if (sent) {
-                    back()
+                    // Another card may have been opened while this answer was on its way.
+                    if (expandedId.value == open.card.threadId) back() else action.value = Action()
                     // The answer is in; bring up whatever else is asking.
                     if (autoExpand) threads.value?.let(::offerNext)
                 } else {
@@ -246,7 +263,7 @@ class AttentionController(
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
-                action.value = Action(error = VoiceDrafts.SEND_FAILED)
+                action.value = Action(error = VoiceDrafts.SEND_FAILED.takeIf { expandedId.value == open.card.threadId })
             }
         }
     }

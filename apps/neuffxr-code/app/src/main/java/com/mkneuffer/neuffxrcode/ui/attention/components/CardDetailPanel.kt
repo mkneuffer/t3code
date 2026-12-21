@@ -13,8 +13,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -61,6 +63,7 @@ fun CardDetailPanel(
         val detail = expanded.detail
         val body = when {
             detail is CardDetail.Loading -> stringResource(R.string.detail_loading)
+            detail is CardDetail.Unavailable -> stringResource(R.string.detail_unavailable)
             (detail is CardDetail.Ask && detail.choices.isEmpty()) || (detail is CardDetail.Approval && !detail.canRespond) ->
                 detail.body + "\n\n" + stringResource(R.string.detail_open_thread)
             else -> detail.body
@@ -68,18 +71,30 @@ fun CardDetailPanel(
         val enabled = !expanded.busy
         val choices = (detail as? CardDetail.Ask)?.choices.orEmpty().takeIf { expanded.voice is VoiceDraft.Idle }.orEmpty()
         // The text and choices take what height is left and scroll in it, so the buttons below never leave the card.
-        // A plain scroll, not the railed one, whose rail always fills its height. Work in progress shows its newest line.
+        // It opens at its first line, except while the agent is still writing: then the newest line stays in view.
+        // A plain scroll, not the railed one, whose rail always fills its height.
+        val growing = detail is CardDetail.Progress
+        val scroll = key(growing) { rememberScrollState() }
         Column(
             modifier = Modifier
                 .weight(1f, fill = false)
                 .then(if (choices.isEmpty()) Modifier.heightIn(max = bodyMaxHeight) else Modifier)
-                .verticalScroll(rememberScrollState(), reverseScrolling = detail is CardDetail.Progress),
+                .verticalScroll(scroll, reverseScrolling = growing),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             RichTextView(body)
             choices.forEachIndexed { index, choice ->
                 AppButton(choice.label, { onEvent(Event.Choose(index)) }, Modifier.fillMaxWidth(), enabled = enabled)
             }
+        }
+        // Nothing else shows that there is more. It keeps its line at the end, so the buttons do not move.
+        if (!growing && scroll.maxValue in 1 until Int.MAX_VALUE) {
+            Text(
+                stringResource(R.string.detail_more_below),
+                style = PicoTheme.typography.labelMedium,
+                color = BrandColors.Steel,
+                modifier = Modifier.alpha(if (scroll.canScrollForward) 1f else 0f),
+            )
         }
 
         expanded.error?.let { error ->

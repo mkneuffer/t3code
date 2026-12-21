@@ -36,10 +36,10 @@ import com.pico.spatial.ui.design.Text
 import com.pico.spatial.ui.foundation.hover.spatialHoverEffect
 
 @Composable
-fun CardList(state: AttentionState, onEvent: (Event) -> Unit) {
+fun CardList(state: AttentionState, onEvent: (Event) -> Unit, loading: String = stringResource(R.string.loading)) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         when {
-            !state.loaded -> Notice(stringResource(R.string.loading))
+            !state.loaded -> Notice(loading)
             state.model.cards.isEmpty() -> Notice(stringResource(R.string.all_clear))
             else -> state.model.cards.forEachIndexed { index, card ->
                 key(card.threadId) {
@@ -54,10 +54,15 @@ fun CardList(state: AttentionState, onEvent: (Event) -> Unit) {
 
 /** Every thread, whatever its state. One with something to show opens in place; a quiet one opens its window. */
 @Composable
-fun ThreadList(state: AttentionState, onEvent: (Event) -> Unit, onOpenThread: (String) -> Unit) {
+fun ThreadList(
+    state: AttentionState,
+    onEvent: (Event) -> Unit,
+    onOpenThread: (String) -> Unit,
+    loading: String = stringResource(R.string.loading),
+) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         when {
-            !state.loaded -> Notice(stringResource(R.string.loading))
+            !state.loaded -> Notice(loading)
             state.model.threads.isEmpty() -> Notice(stringResource(R.string.no_threads))
             else -> {
                 // Grouped by project, in the order each project first appears, so what needs you stays on top.

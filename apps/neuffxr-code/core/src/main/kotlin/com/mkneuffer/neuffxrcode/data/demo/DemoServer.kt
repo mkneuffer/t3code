@@ -25,13 +25,12 @@ import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 import java.time.Instant
 
-/**
- * A scripted server that lives inside the app. It answers the same frames a real server does,
- * so demo mode runs the real client code with no network, account or key.
- */
 /** A part of the demo that a staged start holds back. */
 enum class DemoCue {
     Question, Failed,
+
+    /** The busy agent starts writing now, so it is still at work while the tour points at it. */
+    Work,
 
     /** The 3D design finishes again now, so its card is the newest result when the tour points at it. */
     ModelDone,
@@ -40,6 +39,10 @@ enum class DemoCue {
     Approve, Answer,
 }
 
+/**
+ * A scripted server that lives inside the app. It answers the same frames a real server does,
+ * so demo mode runs the real client code with no network, account or key.
+ */
 class DemoServer(
     private val scope: CoroutineScope,
     private val clock: () -> Instant = Instant::now,
@@ -65,6 +68,7 @@ class DemoServer(
     private var sequence = 0
     private var counter = 0
     private var started = false
+    private var streaming = false
 
     /** Bumped by [restart]; timers from before it do nothing. */
     @Volatile private var generation = 0
@@ -82,6 +86,10 @@ class DemoServer(
         val id = when (cue) {
             DemoCue.Question -> DemoScenario.QUESTION
             DemoCue.Failed -> DemoScenario.FAILED
+            DemoCue.Work -> {
+                streamRunningThread()
+                return@later
+            }
             DemoCue.ModelDone -> {
                 if (DemoScenario.DONE in threads) updateShell(DemoScenario.DONE) { put("latestRunCompletedAt", now()) }
                 return@later
@@ -116,7 +124,8 @@ class DemoServer(
             sequence += 1
             shellSubscribers.forEach { chunk(it, shellSnapshot()) }
             threadSubscribers.forEach { (id, threadId) -> threadSnapshot(threadId)?.let { chunk(id, it) } }
-            if (started) streamRunningThread()
+            streaming = false
+            if (started && !staged) streamRunningThread()
         }
     }
 
@@ -142,7 +151,7 @@ class DemoServer(
                 chunk(id, shellSnapshot(), buildJsonObject { put("kind", "synchronized") })
                 if (!started) {
                     started = true
-                    streamRunningThread()
+                    if (!staged) streamRunningThread()
                 }
             }
             RpcAgentServer.SUBSCRIBE_THREAD -> {
@@ -265,7 +274,10 @@ class DemoServer(
         }
     }
 
+    /** Once per start; asking again changes nothing. */
     private fun streamRunningThread() {
+        if (streaming) return
+        streaming = true
         val messageId = nextId("message")
         val mine = generation
         scope.launch {
@@ -462,15 +474,19 @@ class DemoServer(
             }
         }
 
-        fun said(threadId: String, text: String) {
-            val id = "$threadId-message"
-            messages.getOrPut(threadId, ::LinkedHashMap)[id] = message(threadId, id, "assistant", text, false)
+        fun said(threadId: String, text: String, role: String = "assistant") {
+            val id = if (role == "user") "$threadId-request" else "$threadId-message"
+            messages.getOrPut(threadId, ::LinkedHashMap)[id] = message(threadId, id, role, text, false)
         }
+
+        // Every thread opens with what the user asked for, so its window reads as a conversation.
+        ids.forEach { id -> said(id, DemoScenario.REQUESTS.getValue(id), role = "user") }
 
         if (DemoScenario.APPROVAL in ids) {
             thread(DemoScenario.APPROVAL, DemoScenario.APPROVAL_TITLE, DemoScenario.AGENT_A, "waiting", 2) {
                 pending(DemoScenario.APPROVAL_REQUEST, "command", 2)
             }
+            said(DemoScenario.APPROVAL, DemoScenario.APPROVAL_TEXT)
             request(DemoScenario.APPROVAL, DemoScenario.APPROVAL_REQUEST, "command", 2)
             item(DemoScenario.APPROVAL, "approval_request") {
                 put("requestId", DemoScenario.APPROVAL_REQUEST)
@@ -484,6 +500,7 @@ class DemoServer(
             thread(DemoScenario.QUESTION, DemoScenario.QUESTION_TITLE, DemoScenario.AGENT_B, "waiting", 5) {
                 pending(DemoScenario.QUESTION_REQUEST, "user_input", 5)
             }
+            said(DemoScenario.QUESTION, DemoScenario.QUESTION_LEAD)
             request(DemoScenario.QUESTION, DemoScenario.QUESTION_REQUEST, "user_input", 5)
             item(DemoScenario.QUESTION, "user_input_request") {
                 put("requestId", DemoScenario.QUESTION_REQUEST)

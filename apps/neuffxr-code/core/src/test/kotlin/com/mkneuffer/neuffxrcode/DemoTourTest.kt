@@ -47,7 +47,7 @@ class DemoTourTest {
         demo.tour.on(TourEvent.Begin)
         assertEquals(TourStep.OpenCard, demo.step)
 
-        // Another card is not the one the step is about.
+        // Looking at another card first is fine; the tour waits for the one it points at.
         demo.tour.on(TourEvent.CardOpened(DemoScenario.DONE))
         assertEquals(TourStep.OpenCard, demo.step)
         demo.tour.on(TourEvent.CardOpened(DemoScenario.APPROVAL))
@@ -87,6 +87,25 @@ class DemoTourTest {
         demo.tour.on(TourEvent.Skip)
         assertNull(demo.step)
         assertEquals(true, demo.ended)
+    }
+
+    @Test
+    fun theBusyAgentWaitsForTheTourToBegin() = runTest {
+        val demo = Staged(this, start)
+        runCurrent()
+        fun status() = demo.threads.value.first { it.id == DemoScenario.RUNNING }.status
+        // Reading the setup for a long time costs nothing.
+        advanceTimeBy(600_000)
+        assertEquals("running", status())
+        demo.tour.on(TourEvent.Begin)
+        advanceTimeBy(60_000)
+        assertEquals("running", status())
+        advanceTimeBy(120_000)
+        assertEquals("completed", status())
+
+        demo.tour.on(TourEvent.Restart)
+        advanceTimeBy(600_000)
+        assertEquals("running", status())
     }
 
     @Test

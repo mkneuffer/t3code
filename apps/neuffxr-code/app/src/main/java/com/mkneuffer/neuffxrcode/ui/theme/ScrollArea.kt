@@ -48,8 +48,8 @@ private val MinThumb = 48.dp
 /**
  * A scrolling column with a rail beside it. Dragging the list still works; the rail adds two
  * arrows that move most of a page and a thumb to grab, which are easier to hit with a pinch than
- * a drag that starts on a button. The rail's space is always kept, so the content never changes
- * width when it starts to overflow.
+ * a drag that starts on a button. The rail is there only while something is out of view, so short
+ * content lines up with everything above it. Narrower content is never shorter, so it cannot flicker.
  *
  * [startAtEnd] opens at the newest line and stays there while new lines arrive, for a conversation.
  */
@@ -80,8 +80,8 @@ fun ScrollArea(
             verticalArrangement = Arrangement.spacedBy(spacing),
             content = content,
         )
-        Column(
-            modifier = Modifier.width(RailWidth).fillMaxHeight().padding(start = 4.dp).alpha(if (max > 0) 1f else 0f),
+        if (max > 0) Column(
+            modifier = Modifier.width(RailWidth).fillMaxHeight().padding(start = 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             val page = viewport * 0.8f

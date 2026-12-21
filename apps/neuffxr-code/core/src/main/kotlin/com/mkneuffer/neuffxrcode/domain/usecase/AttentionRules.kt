@@ -133,6 +133,10 @@ object AttentionRules {
         return !raisedHandWhileSnoozed(thread)
     }
 
+    /** When the next snoozed thread comes back by itself, or null when none will. */
+    fun nextWake(threads: List<ThreadShell>, now: Instant): Instant? =
+        threads.filter { !it.isPutAway && isSnoozed(it, now) }.mapNotNull { parse(it.snoozedUntil) }.minOrNull()
+
     // An approval, a question asked after the snooze, a waiting guest or a new failure wakes a thread early.
     private fun raisedHandWhileSnoozed(thread: ThreadShell): Boolean {
         val request = thread.pendingRuntimeRequest

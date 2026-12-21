@@ -11,6 +11,7 @@ import com.mkneuffer.neuffxrcode.data.live.LiveAuth
 import com.mkneuffer.neuffxrcode.data.live.LiveCredentials
 import com.mkneuffer.neuffxrcode.data.live.PairProblem
 import com.mkneuffer.neuffxrcode.data.live.PairingFailed
+import com.mkneuffer.neuffxrcode.data.protocol.PairingTarget
 import com.mkneuffer.neuffxrcode.data.protocol.RpcTransport
 import com.mkneuffer.neuffxrcode.data.repository.AgentServer
 import com.mkneuffer.neuffxrcode.domain.model.ThreadDetail
@@ -251,6 +252,65 @@ class LivePairingTest {
 
         assertEquals(ConnectionState.Demo, rig.manager.state.value)
         assertNull(rig.store.saved)
+        // The user is told why the app is in the demo, until they act on it.
+        assertEquals("desk.example.ts.net", rig.manager.ended.value)
+        rig.manager.useDemo()
+        assertNull(rig.manager.ended.value)
+    }
+
+    @Test
+    fun aSavedServerThatIsOffNeverShowsTheDemoAsItsOwn() = runTest {
+        val rig = Rig(this, Store(LiveCredentials("https://desk.example.ts.net", "access-1", start.plusSeconds(60))))
+        rig.socketsDown = true
+        rig.manager.start()
+        val lists = mutableListOf<List<ThreadShell>>()
+        backgroundScope.launch { rig.manager.server.threads().collect { lists += it } }
+        advanceTimeBy(60_000)
+        assertEquals(ConnectionState.Connecting("desk.example.ts.net"), rig.manager.state.value)
+        assertTrue(lists.isEmpty())
+
+        rig.socketsDown = false
+        advanceTimeBy(31_000)
+        assertEquals(ConnectionState.Live("desk.example.ts.net"), rig.manager.state.value)
+        assertTrue(lists.last().any { it.id == DemoScenario.APPROVAL })
+    }
+
+    @Test
+    fun oneThreadTheServerRefusesDoesNotCostTheConnection() = runTest {
+        val rig = Rig(this)
+        rig.manager.pair(link)
+        runCurrent()
+        val details = mutableListOf<ThreadDetail>()
+        backgroundScope.launch { rig.manager.server.thread("gone").collect { details += it } }
+        advanceTimeBy(30_000)
+        assertEquals(listOf(ThreadDetail("gone", unavailable = true)), details)
+        assertEquals(ConnectionState.Live("desk.example.ts.net"), rig.manager.state.value)
+        assertEquals(1, rig.sockets.size)
+    }
+
+    @Test
+    fun aServerThatKeepsDroppingIsTriedLessAndLessOften() = runTest {
+        val rig = Rig(this)
+        rig.manager.pair(link)
+        runCurrent()
+        val drops = backgroundScope.launch {
+            while (true) {
+                rig.sockets.last().open.value = false
+                kotlinx.coroutines.delay(100)
+            }
+        }
+        advanceTimeBy(60_000)
+        assertTrue(rig.sockets.size in 3..7, "${rig.sockets.size} connections in a minute")
+        drops.cancel()
+    }
+
+    @Test
+    fun anAddressIsShownTheWayItWouldBeTyped() {
+        fun typed(link: String) = PairingTarget.parse(link)!!.typedAddress
+        assertEquals("192.168.1.20:3773", typed("http://192.168.1.20:3773/pair#token=t"))
+        assertEquals("desk.example.ts.net", typed("https://desk.example.ts.net/pair#token=t"))
+        // Leaving the scheme off here would change what it connects to.
+        assertEquals("https://192.168.1.20:3773", typed("https://192.168.1.20:3773/pair#token=t"))
     }
 
     @Test

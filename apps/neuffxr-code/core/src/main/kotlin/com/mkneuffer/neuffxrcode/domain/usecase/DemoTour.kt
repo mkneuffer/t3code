@@ -137,6 +137,7 @@ class DemoTour(
         if (after == before) return
         _state.value = after
         if (after.step == before.step) return
+        if (before.step == TourStep.Intro) cue(DemoCue.Work, 0)
         when (after.step) {
             // Skipped or passed over, a request is answered for the user, or its card would sit in the way of what comes next.
             TourStep.StartHud -> cue(DemoCue.Approve, 0)
@@ -158,6 +159,7 @@ class DemoTour(
     }
 
     private fun everything() {
+        cue(DemoCue.Work, 0)
         cue(DemoCue.Question, 0)
         cue(DemoCue.Failed, 0)
     }

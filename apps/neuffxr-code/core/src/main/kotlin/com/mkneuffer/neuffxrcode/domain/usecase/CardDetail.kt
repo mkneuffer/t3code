@@ -30,6 +30,11 @@ sealed interface CardDetail {
     /** A busy thread looked at from the status list. Nothing to answer. */
     data class Progress(override val body: String) : CardDetail
 
+    /** The server would not show the thread, so there is nothing to read or answer here. */
+    data object Unavailable : CardDetail {
+        override val body: String = ""
+    }
+
     /** The thread's detail has not arrived yet. */
     data object Loading : CardDetail {
         override val body: String = ""
@@ -45,6 +50,16 @@ data class Choice(val label: String, val answer: String)
 internal fun answersByMessage(request: com.mkneuffer.neuffxrcode.domain.model.RuntimeRequest, item: com.mkneuffer.neuffxrcode.domain.model.TurnItem?): Boolean =
     request.responseCapability?.type == "message" || request.responseCapability?.type == "not_resumable" ||
         item?.string("responseMode") == "message"
+
+/** The approval the thread is stopped on. A tool call the app cannot run is shown, but not answered here. */
+internal fun pendingApproval(detail: ThreadDetail): PendingApproval? {
+    val request = detail.runtimeRequests.firstOrNull { it.status == "pending" && it.kind != "user_input" && it.kind != "auth_refresh" } ?: return null
+    val item = detail.turnItems.lastOrNull { it.type == "approval_request" && it.string("requestId") == request.id }
+    // What is asked and why belong together: an answer needs both.
+    val said = listOfNotNull(item?.string("prompt"), item?.string("reason")).map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+    val body = said.joinToString("\n\n").ifEmpty { item?.string("requestKind")?.ifBlank { null } ?: request.kind }
+    return PendingApproval(request.id, body, canRespond = request.responseCapability?.type == "live" && request.kind != "dynamic_tool_call")
+}
 
 object CardDetails {
     /** More choices than this do not fit a card at a readable size; the thread window takes over. */
@@ -65,14 +80,11 @@ object CardDetails {
             return CardDetail.Result(text.trim(), failed = card.tone == CardTone.Failed)
         }
         detail ?: return CardDetail.Loading
+        if (detail.unavailable) return CardDetail.Unavailable
         val pending = detail.runtimeRequests.filter { it.status == "pending" }
         if (card.tone == CardTone.Approval) {
-            val request = pending.firstOrNull { it.kind != "user_input" && it.kind != "auth_refresh" && it.kind != "dynamic_tool_call" }
-                ?: return CardDetail.Loading
-            val item = detail.turnItems.lastOrNull { it.type == "approval_request" && it.string("requestId") == request.id }
-            val body = listOf(item?.string("prompt"), item?.string("reason"), item?.string("requestKind"), request.kind)
-                .firstOrNull { !it.isNullOrBlank() }.orEmpty()
-            return CardDetail.Approval(body, request.id, canRespond = request.responseCapability?.type == "live")
+            val approval = pendingApproval(detail) ?: return CardDetail.Loading
+            return CardDetail.Approval(approval.body, approval.requestId, approval.canRespond)
         }
         val request = pending.firstOrNull { it.kind == "user_input" } ?: return CardDetail.Loading
         val item = detail.turnItems.lastOrNull { it.type == "user_input_request" && it.string("requestId") == request.id }
@@ -87,7 +99,7 @@ object CardDetails {
             question.options.map { Choice(it.label, it.answer) }
         } else emptyList()
         return CardDetail.Ask(
-            body = question?.question?.ifBlank { question.header } ?: "${questions.size} questions",
+            body = questions.joinToString("\n") { it.question.ifBlank { it.header } },
             requestId = request.id,
             questionId = question?.id,
             choices = choices,

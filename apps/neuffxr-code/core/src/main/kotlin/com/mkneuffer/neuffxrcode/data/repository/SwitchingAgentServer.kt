@@ -1,13 +1,16 @@
 package com.mkneuffer.neuffxrcode.data.repository
 
+import com.mkneuffer.neuffxrcode.data.protocol.RpcException
 import com.mkneuffer.neuffxrcode.domain.model.ThreadDetail
 import com.mkneuffer.neuffxrcode.domain.model.ThreadShell
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.retryWhen
 
 /**
  * The server the UI talks to, whichever one that currently is. Screens keep one reference while
@@ -35,7 +38,18 @@ class SwitchingAgentServer(
 
     override fun threads(): Flow<List<ThreadShell>> = following { it.threads() }
 
-    override fun thread(threadId: String): Flow<ThreadDetail> = following { it.thread(threadId) }
+    // The server refusing one thread says nothing about the connection, so it must not cost the
+    // whole app its socket. It is asked a few more times, then the thread is reported as unavailable.
+    override fun thread(threadId: String): Flow<ThreadDetail> = following { server ->
+        server.thread(threadId)
+            .retryWhen { error, attempt ->
+                (error is RpcException && attempt < THREAD_RETRIES).also { if (it) delay(FIRST_RETRY_MILLIS shl attempt.toInt()) }
+            }
+            .catch { error ->
+                if (error !is RpcException) throw error
+                emit(ThreadDetail(threadId, unavailable = true))
+            }
+    }
 
     override suspend fun respondToApproval(threadId: String, requestId: String, approve: Boolean) =
         current.value.respondToApproval(threadId, requestId, approve)
@@ -49,4 +63,9 @@ class SwitchingAgentServer(
     override suspend fun markVisited(threadId: String) = current.value.markVisited(threadId)
 
     override suspend fun sendMessage(thread: ThreadShell, text: String) = current.value.sendMessage(thread, text)
+
+    private companion object {
+        const val THREAD_RETRIES = 3L
+        const val FIRST_RETRY_MILLIS = 1_000L
+    }
 }

@@ -22,7 +22,9 @@ import com.mkneuffer.neuffxrcode.ui.attention.components.AttentionHeader
 import com.mkneuffer.neuffxrcode.ui.attention.components.AboutPanel
 import com.mkneuffer.neuffxrcode.ui.attention.components.AttentionBody
 import com.mkneuffer.neuffxrcode.ui.attention.components.CardList
+import com.mkneuffer.neuffxrcode.ui.attention.components.SessionEnded
 import com.mkneuffer.neuffxrcode.ui.attention.components.ThreadList
+import com.mkneuffer.neuffxrcode.ui.attention.components.loadingText
 import com.mkneuffer.neuffxrcode.ui.attention.components.WorkspaceTab
 import com.mkneuffer.neuffxrcode.ui.attention.components.WorkspaceTabs
 import com.mkneuffer.neuffxrcode.ui.connection.ConnectionPanel
@@ -96,6 +98,7 @@ fun AttentionContent(
                 val tour = state.tour
                 val alone = tour?.step == TourStep.Intro || tour?.step == TourStep.Finished
                 Box(Modifier.riseIn(0)) { AttentionHeader(state, onStartHud.takeIf { !alone }) }
+                state.ended?.let { SessionEnded(it, onOk = { onEvent(Event.DismissEnded) }) }
                 if (tour != null && alone) {
                     ScrollArea(Modifier.riseIn(1).weight(1f).fillMaxWidth()) {
                         TourStrip(
@@ -135,10 +138,10 @@ fun AttentionContent(
                         when (shown) {
                             // Only the list scrolls, so an opened card always starts at the top.
                             WorkspaceTab.NeedsYou -> AttentionBody(state.attention, onEvent, onOpenThread) {
-                                ScrollArea { CardList(state.attention, onEvent) }
+                                ScrollArea { CardList(state.attention, onEvent, loadingText(state.connection)) }
                             }
                             WorkspaceTab.Threads -> AttentionBody(state.attention, onEvent, onOpenThread) {
-                                ScrollArea { ThreadList(state.attention, onEvent, onOpenThread) }
+                                ScrollArea { ThreadList(state.attention, onEvent, onOpenThread, loadingText(state.connection)) }
                             }
                             WorkspaceTab.Server -> ConnectionPanel()
                             WorkspaceTab.About -> AboutPanel()

@@ -1,6 +1,6 @@
 # Reply relay
 
-A small Cloudflare Pages project that lets the demo agents in NeuffXR Code answer with a real model. The app sends the fictional thread and what the user said; a server-side function (`functions/reply.ts`, served at `POST /reply`) asks Claude Haiku 5.5 for the agent's next message and returns the text.
+A small Cloudflare Pages project that lets the demo agents in NeuffXR Code answer with a real model. The app sends the fictional thread and what the user said; a server-side function (`functions/reply.ts`, served at `POST /reply`) asks Claude Sonnet 5.6 for the agent's next message and returns the text.
 
 Why it exists: the model's API key must never be inside the APK, where anyone could extract it. The key lives only here, as a secret of the Pages project. The prompt is fixed in the function, so the address cannot be used as a general model endpoint.
 

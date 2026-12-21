@@ -69,9 +69,11 @@ fun ThreadScreen(threadId: String?, part: ThreadPart) {
     val viewModel: ThreadViewModel = viewModel(key = "thread-$threadId", factory = ThreadViewModel.factory(threadId))
     val view by viewModel.state.collectAsStateWithLifecycle()
     val current = view
+    val gone by viewModel.gone.collectAsStateWithLifecycle()
+    val waiting = stringResource(if (gone) R.string.thread_gone else R.string.loading)
     val composer by viewModel.composer.collectAsStateWithLifecycle()
     val title = when (part) {
-        ThreadPart.Conversation -> current?.title ?: stringResource(R.string.loading)
+        ThreadPart.Conversation -> current?.title ?: waiting
         ThreadPart.Changes -> stringResource(R.string.thread_changes_title, current?.title.orEmpty())
         ThreadPart.Output -> stringResource(R.string.thread_output_title, current?.title.orEmpty())
     }
@@ -91,7 +93,7 @@ fun ThreadScreen(threadId: String?, part: ThreadPart) {
             onDispose { owner.lifecycle.removeObserver(observer) }
         }
     }
-    val loaded = current != null && current.loaded
+    val loaded = current != null && current.loaded && !current.unavailable
     ThreadFrame(
         title, current, onClose = close,
         startAtEnd = part == ThreadPart.Conversation,
@@ -102,7 +104,10 @@ fun ThreadScreen(threadId: String?, part: ThreadPart) {
         } else null,
     ) {
         when {
-            current == null || !current.loaded -> Note(stringResource(R.string.loading))
+            // A gone thread's title already says so.
+            current == null -> if (!gone) Note(waiting)
+            !current.loaded -> Note(stringResource(R.string.loading))
+            current.unavailable -> Note(stringResource(R.string.detail_unavailable))
             part == ThreadPart.Conversation -> Conversation(
                 current,
                 onChanges = { navigator.openChanges(threadId) },
@@ -161,7 +166,7 @@ private fun Conversation(
     composer: ComposerState,
     actions: ThreadViewModel,
 ) {
-    if (view.messages.isEmpty()) Note(stringResource(R.string.thread_no_messages))
+    if (view.messages.isEmpty() && view.approval == null && view.ask == null) Note(stringResource(R.string.thread_no_messages))
     view.messages.forEach { message ->
         val mine = message.role == "user"
         Column(

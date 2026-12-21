@@ -195,3 +195,24 @@ Built by the agent:
 Tests: `core` has 59 unit tests, run in the cloud session after each change. The app side of this round was written in the cloud session, which cannot build Android, and compiled and checked on the emulator by the PC session afterwards.
 
 A correction the agent made to itself: while matching the tutorial pictures to the real settings page, the PC session recorded short loops of Matthew's own settings page and began to place them in the tutorial. Matthew had chosen drawn pictures and said "none of my real info should be used", so the cloud session stopped it before anything was committed; the tutorial stays drawn, with made-up values.
+
+## Review round and model change (2026-12-21)
+
+Directed by Matthew: "Review and improve", then "update api to use 5.6".
+
+Reviewed by the agent: every screen in docs/screens/phase6 and the code behind it. Found and changed:
+
+- One thread the server refused made the app drop its whole connection and retry forever. It now retries that thread three times and says it could not be loaded.
+- With a paired computer switched off, the app started with the demo's threads on screen as if they were the user's. It now says it is connecting and shows nothing else.
+- When a session ended, the app went back to the demo without a word. It now says so. A connection that keeps dropping is retried less and less often.
+- The HUD says when it is reconnecting, so old status is not read as current.
+- Approvals show the agent's reason as well as its question. Requests the app cannot answer are shown instead of "Loading…". Long card text opens at its first line and says when there is more.
+- Snoozed threads come back on time without news from the server.
+- Guided demo: the busy agent starts working when the tour begins, not while the setup is being read; the first step waits for the right card; the recap has the window to itself; every demo thread opens with the user's request.
+- Tutorial: step 1 shortened to fit, no Skip on the last step. Lists use the full width when nothing is out of view.
+
+The relay's model moved from `claude-haiku-5-5` to `claude-sonnet-5-6` (there is no Haiku 5.6; Sonnet is the agent's reading of the request), and its fixed prompt now names both demo projects.
+
+Tests: `core` has 68 unit tests. The app side was written in the cloud session, which cannot build Android.
+
+Models: Claude Opus 5.6 in the cloud session.

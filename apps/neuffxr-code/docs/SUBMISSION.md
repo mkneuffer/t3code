@@ -33,7 +33,7 @@ Recording rules for this video: PICO emulator footage only; no AI-generated foot
 | --- | --- | --- |
 | App runs on the official PICO emulator | Demo mode, README "Install on the PICO emulator" | Seen on emulator 6.3.1 |
 | Demo needs no account or key, and works with no network | Bundled scripted server; live replies fall back to scripted lines | Seen for scripted; live replies not yet run |
-| Frontier model inside the spatial experience | Demo agents answer through the reply relay with Claude Haiku 5.5; in live mode the user's own agents | Seen on emulator 6.3.1 (docs/screens/phase4/09, 10): approval and question replies written by the model, 1.5 to 1.9 s each |
+| Frontier model inside the spatial experience | Demo agents answer through the reply relay with Claude Sonnet 5.6; in live mode the user's own agents | Seen on emulator 6.3.1 (docs/screens/phase4/09, 10): approval and question replies written by the model, 1.5 to 1.9 s each. Those runs used Claude Haiku 5.5; the move to Sonnet 5.6 (2026-12-21) is to be seen again after the relay is redeployed |
 | License shown in the app | About tab shows the NOTICE file packaged at build time | Seen |
 | Unofficial notice | Top of README, NOTICE, About | Done |
 | No third-party brands, ads, real people or copyrighted media | Demo content is fictional ("Agent A", "Agent B", "Garden Planner app", "Seed Shop website"); original branding in `branding/` | Check again on the final APK |
