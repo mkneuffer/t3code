@@ -213,6 +213,15 @@ Reviewed by the agent: every screen in docs/screens/phase6 and the code behind i
 
 The relay's model moved from `claude-haiku-5-5` to `claude-sonnet-5-6` (there is no Haiku 5.6; Sonnet is the agent's reading of the request), and its fixed prompt now names both demo projects.
 
-Tests: `core` has 68 unit tests. The app side was written in the cloud session, which cannot build Android.
+The PC session reviewed the same code at the same time, and its fixes were merged with the ones above:
+
+- An open card keeps its buttons in view however little height it gets. On the tour's recap they had been pushed out, which an earlier round had missed.
+- Skip step answers the request it skips, so no card is left in the way of the next step. The recap offers to connect a computer.
+- A HUD card answered on the computer closes, so the next request can open. A request with several questions can be answered by voice.
+- A pairing link the app cannot read is reported instead of leaving Connect greyed out.
+
+The relay was redeployed with the new model; three fictional replies came back in 1.9 to 2.5 seconds.
+
+Tests: `core` has 70 unit tests, all passing. Debug and release builds compile. This round has not been looked at on the emulator or a headset, so docs/screens/phase6 shows the screens from before it.
 
 Models: Claude Opus 5.6 in the cloud session.
