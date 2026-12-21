@@ -47,6 +47,18 @@ object DemoScenario {
         "Year-Month-Day" to "2027-03-14",
     )
 
+    /** What the user asked for at the start of each thread. */
+    val REQUESTS = mapOf(
+        APPROVAL to "Add a calendar that shows what to plant each month.",
+        RUNNING to "Searching for a plant feels slow. Can you speed it up?",
+        DONE to "Design a raised bed in 3D so people can see it before they build it.",
+        QUESTION to "Show customers when their seeds will arrive.",
+        FAILED to "The order export mixes up its columns. Please fix it.",
+    )
+
+    const val APPROVAL_TEXT = "The calendar screen is ready. It still needs a place to keep the planting dates."
+    const val QUESTION_LEAD = "Checkout can now work out the delivery date. One thing is up to you before I finish."
+
     const val APPROVAL_PROMPT = "May I add a new table to the app's database for the planting calendar?"
     const val APPROVAL_REASON = "I stopped to ask because it changes the database. It only adds one table; nothing that is already there is changed or removed."
     const val APPROVED_REPLY = "Done. The planting calendar is in the app and all 48 checks pass."
@@ -66,7 +78,7 @@ object DemoScenario {
     const val REPLY_TEXT = "Got it. I will pick that up now and report back when it is done."
 
     /** Steps between two pieces of [STREAM]. */
-    const val STREAM_PACE = 8L
+    const val STREAM_PACE = 12L
 
     val STREAM = listOf(
         "Reading the plant search module. ",
@@ -87,22 +99,18 @@ object DemoScenario {
 
     val DONE_CHANGES = listOf(
         FileChange(
-            "build/release.config", 2, 1,
-            "@@ -1,4 +1,5 @@\n name = garden-planner\n-version = 1.3.0\n+version = 1.4.0\n+minify = true\n target = release\n",
+            "src/preview/raised-bed.kt", 6, 1,
+            "@@ -4,4 +4,9 @@\n val raisedBed = Bed(\n-    shape = Shape.Flat,\n+    shape = Shape.Raised,\n+    lengthCm = 200,\n+    widthCm = 80,\n+    heightCm = 45,\n+    plants = listOf(Plant.Thyme, Plant.Sage, Plant.Rosemary),\n+    model = \"garden-bed.glb\",\n )\n",
         ),
         FileChange(
-            "src/calendar/season.kt", 6, 2,
-            "@@ -10,6 +10,10 @@\n fun seasonFor(month: Int): Season = when (month) {\n-    in 3..5 -> Season.Spring\n-    in 6..8 -> Season.Summer\n+    in 3..5 -> Season.Spring\n+    in 6..8 -> Season.Summer\n+    in 9..11 -> Season.Autumn\n+    else -> Season.Winter\n+}\n+\n+fun isGrowingSeason(month: Int) = month in 3..10\n",
-        ),
-        FileChange(
-            "CHANGELOG.md", 4, 0,
-            "@@ -1,3 +1,7 @@\n # Changelog\n \n+## 1.4.0\n+- Planting calendar knows all four seasons\n+- Smaller release bundle\n+\n ## 1.3.0\n",
+            "CHANGELOG.md", 3, 0,
+            "@@ -1,3 +1,6 @@\n # Changelog\n \n+## 1.4.0\n+- See a raised bed in 3D before you build it\n+\n ## 1.3.0\n",
         ),
         // A binary file: no text diff. The thread window offers to view it in the room.
         FileChange(MODEL_FILE, 0, 0, ""),
     )
 
-    const val DONE_COMMAND = "./build release"
+    const val DONE_COMMAND = "./build preview"
     const val DONE_COMMAND_OUTPUT =
-        "Compiling garden-planner 1.4.0\nRunning 48 tests\n48 passed, 0 failed\nBundle written to build/out/garden-planner-1.4.0.zip (412 KB)\n"
+        "Compiling garden-planner 1.4.0\nChecking preview/garden-bed.glb: 200 x 80 x 45 cm, ok\nRunning 48 tests\n48 passed, 0 failed\n"
 }

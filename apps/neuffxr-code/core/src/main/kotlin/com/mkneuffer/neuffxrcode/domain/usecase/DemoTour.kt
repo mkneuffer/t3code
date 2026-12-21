@@ -37,7 +37,7 @@ enum class TourChapter { AnswerAnywhere, RoomBack, WorkAround }
 sealed interface TourEvent {
     /** On from the setup. */
     data object Begin : TourEvent
-    data object CardOpened : TourEvent
+    data class CardOpened(val threadId: String) : TourEvent
     data object HudOpened : TourEvent
     data object HudClosed : TourEvent
     data class ThreadOpened(val threadId: String) : TourEvent
@@ -73,7 +73,7 @@ object Tours {
         val step = state.step ?: return state.copy(hud = hud)
         val next: TourStep? = when (event) {
             TourEvent.Begin -> if (step == TourStep.Intro) TourStep.OpenCard else step
-            TourEvent.CardOpened -> if (step == TourStep.OpenCard) TourStep.Approve else step
+            is TourEvent.CardOpened -> if (step == TourStep.OpenCard && event.threadId == DemoScenario.APPROVAL) TourStep.Approve else step
             is TourEvent.Threads -> when {
                 step in TourStep.OpenCard..TourStep.Approve && !event.approvalPending -> if (hud) TourStep.HudQuiet else TourStep.StartHud
                 (step == TourStep.HudQuiet || step == TourStep.HudAnswer) && event.questionAnswered -> TourStep.OpenApp
@@ -141,6 +141,7 @@ class DemoTour(
         if (after == before) return
         _state.value = after
         if (after.step == before.step) return
+        if (before.step == TourStep.Intro) cue(DemoCue.Work, 0)
         when (after.step) {
             // The question arrives a little after the HUD goes quiet, so it is seen to open by itself.
             TourStep.HudQuiet -> cue(DemoCue.Question, QUIET_STEPS)
@@ -155,6 +156,7 @@ class DemoTour(
     }
 
     private fun everything() {
+        cue(DemoCue.Work, 0)
         cue(DemoCue.Question, 0)
         cue(DemoCue.Failed, 0)
     }

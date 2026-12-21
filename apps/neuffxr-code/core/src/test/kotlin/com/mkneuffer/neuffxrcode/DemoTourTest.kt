@@ -48,7 +48,10 @@ class DemoTourTest {
         assertEquals(TourStep.OpenCard, demo.step)
         assertEquals(1 to 2, demo.tour.state.value.inChapter)
 
-        demo.tour.on(TourEvent.CardOpened)
+        // Looking at another card first is fine; the tour waits for the one it points at.
+        demo.tour.on(TourEvent.CardOpened(DemoScenario.DONE))
+        assertEquals(TourStep.OpenCard, demo.step)
+        demo.tour.on(TourEvent.CardOpened(DemoScenario.APPROVAL))
         assertEquals(TourStep.Approve, demo.step)
         demo.server.respondToApproval(DemoScenario.APPROVAL, DemoScenario.APPROVAL_REQUEST, approve = true)
         runCurrent()
@@ -88,6 +91,25 @@ class DemoTourTest {
     }
 
     @Test
+    fun theBusyAgentWaitsForTheTourToBegin() = runTest {
+        val demo = Staged(this, start)
+        runCurrent()
+        fun status() = demo.threads.value.first { it.id == DemoScenario.RUNNING }.status
+        // Reading the setup for a long time costs nothing.
+        advanceTimeBy(600_000)
+        assertEquals("running", status())
+        demo.tour.on(TourEvent.Begin)
+        advanceTimeBy(60_000)
+        assertEquals("running", status())
+        advanceTimeBy(120_000)
+        assertEquals("completed", status())
+
+        demo.tour.on(TourEvent.Restart)
+        advanceTimeBy(600_000)
+        assertEquals("running", status())
+    }
+
+    @Test
     fun restartingPutsTheDemoBackToItsOpening() = runTest {
         val demo = Staged(this, start)
         runCurrent()
@@ -120,7 +142,7 @@ class DemoTourTest {
         assertEquals(TourStep.OpenApp, Tours.reduce(TourState(TourStep.OpenApp, hud = true), TourEvent.Skip).step)
         assertEquals(TourStep.OpenThread, Tours.reduce(TourState(TourStep.HudQuiet, hud = true), TourEvent.HudClosed).step)
         // An ended tour stays ended until it is restarted.
-        assertNull(Tours.reduce(TourState(null), TourEvent.CardOpened).step)
+        assertNull(Tours.reduce(TourState(null), TourEvent.CardOpened(DemoScenario.APPROVAL)).step)
         assertEquals(TourStep.Intro, Tours.reduce(TourState(null), TourEvent.Restart).step)
         // The setup moves on only when asked; skipping it lands on the first thing to do.
         assertEquals(TourStep.Intro, Tours.reduce(TourState(TourStep.Intro), TourEvent.HudOpened).step)

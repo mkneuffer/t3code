@@ -25,6 +25,13 @@
     <string name="action_dismiss">Dismiss</string>
     <string name="detail_loading">Loading…</string>
     <string name="detail_open_thread">Open the thread to answer this one.</string>
+    <string name="detail_unavailable">This thread could not be loaded.</string>
+    <string name="detail_more_below">More below, scroll to read</string>
+    <string name="connecting_to">Connecting to %1$s… If this takes long, check that the computer is on, that its app is open, and that this headset is on the same Wi-Fi. The Server tab has the way back to the demo.</string>
+    <string name="session_ended">Your session with %1$s has ended, so this is the demo again. To go back to your own agents, pair again in the Server tab.</string>
+    <string name="session_ended_ok">OK</string>
+    <string name="hud_reconnecting">Reconnecting… this may be out of date</string>
+    <string name="hud_session_ended">Session ended. This is the demo.</string>
     <string name="send_failed">Could not send. Try again.</string>
     <string name="hud_start">Start HUD</string>
     <string name="hud_hide">Hide</string>
@@ -122,7 +129,7 @@
     <string name="model_failed">This model could not be loaded.</string>
     <string name="tab_server">Server</string>
     <string name="server_demo_title">You are in demo mode</string>
-    <string name="server_demo_body">Everything here is a fictional example project inside the app. To use your own agents: on your computer open Settings, then Sharing &amp; access. Switch on Network access (the app restarts once) and type the address it shows after Reachable at. Then press Create link and type the 12 characters after token= as the code. Keep this headset on the same Wi-Fi.</string>
+    <string name="server_demo_body">Everything here is a fictional example project inside the app. To use your own agents: in T3 Code on your computer open Settings, then Sharing &amp; access. Switch on Network access (the app restarts once) and type the address it shows after Reachable at. Then press Create link and type the 12 characters after token= as the code. Keep this headset on the same Wi-Fi.</string>
     <string name="server_address">Address</string>
     <string name="server_address_hint">For example 192.168.1.20:3773</string>
     <string name="server_code">Code</string>

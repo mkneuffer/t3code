@@ -12,6 +12,7 @@ import com.mkneuffer.neuffxrcode.domain.usecase.Dictation
 import com.mkneuffer.neuffxrcode.domain.usecase.VoiceDraft
 import com.mkneuffer.neuffxrcode.domain.usecase.VoiceDrafts
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -64,7 +65,7 @@ class AttentionControllerTest {
 
         controller.expand(DemoScenario.APPROVAL)
         runCurrent()
-        assertEquals(DemoScenario.APPROVAL_PROMPT, controller.state.value.expanded?.detail?.body)
+        assertEquals(DemoScenario.APPROVAL_PROMPT + "\n\n" + DemoScenario.APPROVAL_REASON, controller.state.value.expanded?.detail?.body)
 
         controller.back()
         runCurrent()
@@ -140,6 +141,21 @@ class AttentionControllerTest {
         assertEquals(1, model.moreCount)
         assertEquals(DemoScenario.DONE, model.statusRows().last().threadId)
         assertEquals(0, model.statusMoreCount())
+    }
+
+    @Test
+    fun aSnoozedThreadComesBackOnTimeWithoutAnyNewsFromTheServer() = runTest {
+        val real = server()
+        val snoozing = object : AgentServer by real {
+            override fun threads() = real.threads().map { list ->
+                list.filter { it.id == DemoScenario.DONE }.map { it.copy(snoozedUntil = "2027-01-10T12:10:00Z", snoozedAt = "2027-01-10T11:59:00Z") }
+            }
+        }
+        val controller = controller(snoozing)
+        advanceTimeBy(599_000)
+        assertEquals(0, controller.state.value.model.cards.size)
+        advanceTimeBy(2_000)
+        assertEquals(listOf(DemoScenario.DONE), controller.state.value.model.cards.map { it.threadId })
     }
 
     @Test

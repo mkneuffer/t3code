@@ -6,6 +6,7 @@ import com.mkneuffer.neuffxrcode.data.repository.AgentServer
 import com.mkneuffer.neuffxrcode.data.repository.RpcAgentServer
 import com.mkneuffer.neuffxrcode.data.repository.SharedAgentServer
 import com.mkneuffer.neuffxrcode.data.repository.SwitchingAgentServer
+import com.mkneuffer.neuffxrcode.data.repository.WaitingAgentServer
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -32,6 +33,7 @@ interface CredentialStore {
 sealed interface ConnectionState {
     /** The scripted server inside the app. */
     data object Demo : ConnectionState
+    /** Paired, but not reached yet since the app started or since pairing. */
     data class Connecting(val host: String) : ConnectionState
     data class Live(val host: String) : ConnectionState
     /** The connection dropped; the app is trying again by itself. */
@@ -53,6 +55,11 @@ class ConnectionManager(
     private val _state = MutableStateFlow<ConnectionState>(ConnectionState.Demo)
     val state: StateFlow<ConnectionState> = _state
 
+    private val _ended = MutableStateFlow<String?>(null)
+
+    /** The server whose session ended by itself, which is why the app is back in the demo. Null otherwise. */
+    val ended: StateFlow<String?> = _ended
+
     private val switching = SwitchingAgentServer(demo) { server, _ -> lost(server) }
 
     /** The one server every screen uses. */
@@ -63,6 +70,10 @@ class ConnectionManager(
     private var live: Job? = null
     private var liveServer: AgentServer? = null
     private var liveScope: CoroutineScope? = null
+    private var paired: LiveCredentials? = null
+
+    /** Connections in a row that dropped before they had lasted; each doubles the wait before the next. */
+    private var shortLived = 0
 
     /** Picks up a server paired on an earlier launch, if there is one. */
     fun start() {
@@ -78,7 +89,18 @@ class ConnectionManager(
 
     /** Forgets the paired server and returns to the demo. */
     fun useDemo() = synchronized(lock) {
+        toDemo()
+        _ended.value = null
+    }
+
+    /** The user has read why the app went back to the demo. */
+    fun acknowledgeEnded() {
+        _ended.value = null
+    }
+
+    private fun toDemo() {
         store.clear()
+        paired = null
         closeLive()
         switching.switchTo(demo)
         _state.value = ConnectionState.Demo
@@ -86,10 +108,17 @@ class ConnectionManager(
 
     private fun connect(credentials: LiveCredentials, dropped: Boolean = false): Unit = synchronized(lock) {
         closeLive()
+        paired = credentials
+        _ended.value = null
+        if (!dropped) {
+            shortLived = 0
+            switching.switchTo(WaitingAgentServer)
+        }
+        // A server never reached stays "connecting" however often it is tried.
         _state.value = if (dropped) ConnectionState.Reconnecting(credentials.host) else ConnectionState.Connecting(credentials.host)
         live = scope.launch {
             val attempt = coroutineContext[Job]
-            var wait = FIRST_RETRY_MILLIS
+            var wait = (FIRST_RETRY_MILLIS shl shortLived.coerceAtMost(5)).coerceAtMost(MAX_RETRY_MILLIS)
             // A server that accepts and drops at once must not be hammered.
             if (dropped) delay(wait)
             while (true) {
@@ -107,6 +136,11 @@ class ConnectionManager(
                         liveServer = server
                         switching.switchTo(server)
                         _state.value = ConnectionState.Live(credentials.host)
+                        shortLived += 1
+                    }
+                    socketScope.launch {
+                        delay(SETTLED_MILLIS)
+                        synchronized(lock) { shortLived = 0 }
                     }
                     return@launch
                 } catch (error: CancellationException) {
@@ -114,13 +148,17 @@ class ConnectionManager(
                 } catch (error: PairingFailed) {
                     if (error.problem == PairProblem.Refused) {
                         // The session is over. Pairing again is the only way back.
-                        useDemo()
+                        synchronized(lock) {
+                            // Unless the user has moved on to another server or the demo meanwhile.
+                            if (attempt?.isActive != true) return@launch
+                            toDemo()
+                            _ended.value = credentials.host
+                        }
                         return@launch
                     }
                 } catch (error: Exception) {
                     // Not reachable right now; keep trying.
                 }
-                _state.value = ConnectionState.Reconnecting(credentials.host)
                 delay(wait)
                 wait = (wait * 2).coerceAtMost(MAX_RETRY_MILLIS)
             }
@@ -129,7 +167,7 @@ class ConnectionManager(
 
     private fun lost(server: AgentServer) = synchronized(lock) {
         if (server !== liveServer) return
-        val credentials = store.load() ?: return
+        val credentials = paired ?: return
         connect(credentials, dropped = true)
     }
 
@@ -144,5 +182,6 @@ class ConnectionManager(
     private companion object {
         const val FIRST_RETRY_MILLIS = 1_000L
         const val MAX_RETRY_MILLIS = 30_000L
+        const val SETTLED_MILLIS = 30_000L
     }
 }

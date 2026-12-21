@@ -114,6 +114,8 @@ data class ThreadDetail(
     val runtimeRequests: List<RuntimeRequest> = emptyList(),
     val messages: List<Message> = emptyList(),
     val turnItems: List<TurnItem> = emptyList(),
+    /** The server would not show this thread; there is nothing more to wait for. */
+    val unavailable: Boolean = false,
 )
 
 /**

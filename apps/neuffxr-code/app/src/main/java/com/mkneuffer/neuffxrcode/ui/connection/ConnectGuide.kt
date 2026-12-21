@@ -42,6 +42,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mkneuffer.neuffxrcode.R
@@ -88,7 +89,8 @@ internal fun ConnectGuide(state: ConnectionUiState, actions: PairActions, onSkip
                     color = BrandColors.Steel,
                 )
             }
-            AppButton(stringResource(R.string.guide_skip), onSkip, kind = ButtonKind.Quiet)
+            // The last step already is the address and code.
+            if (index < STEPS - 1) AppButton(stringResource(R.string.guide_skip), onSkip, kind = ButtonKind.Quiet)
         }
 
         AnimatedContent(
@@ -134,7 +136,7 @@ internal fun ConnectGuide(state: ConnectionUiState, actions: PairActions, onSkip
                 // The last step has the real fields, so a drawing of them would only repeat them.
                 if (shown < STEPS - 1) {
                     Box(
-                        modifier = Modifier.fillMaxWidth().height(260.dp).plate(RoundedCornerShape(24.dp)).padding(16.dp),
+                        modifier = Modifier.fillMaxWidth().height(if (shown == 0) 176.dp else 260.dp).plate(RoundedCornerShape(24.dp)).padding(16.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         val beat = rememberBeat()
@@ -206,10 +208,6 @@ private val T3Accent = Color(0xFF3B82F6)
 private val Window = Color(0xFF111214)
 private val Pane = Color(0xFF18191C)
 
-/**
- * A drawing of the desktop app's window, laid out like the real one: a sidebar on the left and
- * a page on the right. Plain text and shapes only; nothing is copied from the app's screens.
- */
 /** One of the two ways into step one: with T3 Code already installed, or not yet. */
 @Composable
 private fun Choice(title: String, body: String, modifier: Modifier = Modifier) {
@@ -222,15 +220,24 @@ private fun Choice(title: String, body: String, modifier: Modifier = Modifier) {
     }
 }
 
+/**
+ * A drawing of the desktop app's window, laid out like the real one: a sidebar on the left and
+ * a page on the right. Plain text and shapes only; nothing is copied from the app's screens.
+ */
 @Composable
-private fun MockWindow(title: String, sidebar: @Composable ColumnScope.() -> Unit, page: @Composable ColumnScope.() -> Unit) {
+private fun MockWindow(
+    title: String,
+    sidebar: @Composable ColumnScope.() -> Unit,
+    page: @Composable ColumnScope.() -> Unit,
+    height: Dp = 186.dp,
+) {
     Column(Modifier.fillMaxWidth().background(Window, RoundedCornerShape(14.dp)).border(1.dp, BrandColors.Hairline, RoundedCornerShape(14.dp))) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
             Tiny(title, bright = false)
             Spacer(Modifier.weight(1f))
             repeat(3) { Box(Modifier.padding(start = 6.dp).size(6.dp).background(BrandColors.PlateRaised, CircleShape)) }
         }
-        Row(Modifier.fillMaxWidth().height(186.dp)) {
+        Row(Modifier.fillMaxWidth().height(height)) {
             Column(Modifier.width(132.dp).fillMaxHeight().background(Pane).padding(8.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) { sidebar() }
             Column(Modifier.weight(1f).fillMaxHeight().padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { page() }
         }
@@ -303,6 +310,8 @@ private fun StartOnComputer(beat: Int) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Box(Modifier.weight(1f)) {
             MockWindow(
+                // Shorter than the others: this step has the most to read, and all of it fits without scrolling.
+                height = 104.dp,
                 title = stringResource(R.string.guide_mock_t3),
                 sidebar = {
                     Side(stringResource(R.string.guide_mock_project), heading = true)

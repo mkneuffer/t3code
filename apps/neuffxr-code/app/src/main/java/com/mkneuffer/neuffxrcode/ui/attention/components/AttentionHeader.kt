@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -21,11 +22,12 @@ import com.mkneuffer.neuffxrcode.data.live.ConnectionState
 import com.mkneuffer.neuffxrcode.ui.attention.AttentionUiState
 import com.mkneuffer.neuffxrcode.ui.theme.BrandColors
 import com.mkneuffer.neuffxrcode.ui.theme.PillShape
+import com.mkneuffer.neuffxrcode.ui.theme.plate
 import com.pico.spatial.ui.design.PicoTheme
 import com.pico.spatial.ui.design.Text
 
 @Composable
-fun AttentionHeader(state: AttentionUiState, onStartHud: () -> Unit) {
+fun AttentionHeader(state: AttentionUiState, onStartHud: (() -> Unit)?) {
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(stringResource(R.string.app_name), style = PicoTheme.typography.titleLarge, color = BrandColors.White)
@@ -54,7 +56,32 @@ fun AttentionHeader(state: AttentionUiState, onStartHud: () -> Unit) {
                 .border(1.dp, BrandColors.HairlineStrong, PillShape)
                 .padding(horizontal = 14.dp, vertical = 7.dp),
         )
-        Spacer(Modifier.width(12.dp))
-        AppButton(stringResource(R.string.hud_start), onStartHud, kind = ButtonKind.Primary)
+        if (onStartHud != null) {
+            Spacer(Modifier.width(12.dp))
+            AppButton(stringResource(R.string.hud_start), onStartHud, kind = ButtonKind.Primary)
+        }
     }
 }
+
+/** Why the demo is back on screen: the paired server ended the session by itself. */
+@Composable
+fun SessionEnded(host: String, onOk: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().plate(RoundedCornerShape(20.dp)).padding(horizontal = 20.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(
+            stringResource(R.string.session_ended, host),
+            style = PicoTheme.typography.bodyMedium,
+            color = BrandColors.Body,
+            modifier = Modifier.weight(1f),
+        )
+        AppButton(stringResource(R.string.session_ended_ok), onOk)
+    }
+}
+
+/** What an empty list says before the first threads arrive. A paired server that stays silent gets some help. */
+@Composable
+fun loadingText(connection: ConnectionState): String =
+    if (connection is ConnectionState.Connecting) stringResource(R.string.connecting_to, connection.host) else stringResource(R.string.loading)

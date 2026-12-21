@@ -95,7 +95,7 @@ class DemoServerTest {
         runCurrent()
         val card = demo.attention().cards.first()
         val detail = CardDetails.build(card, demo.shell(card.threadId), demo.server.thread(card.threadId).first())
-        assertEquals(CardDetail.Approval(DemoScenario.APPROVAL_PROMPT, DemoScenario.APPROVAL_REQUEST, canRespond = true), detail)
+        assertEquals(CardDetail.Approval(DemoScenario.APPROVAL_PROMPT + "\n\n" + DemoScenario.APPROVAL_REASON, DemoScenario.APPROVAL_REQUEST, canRespond = true), detail)
 
         demo.server.respondToApproval(card.threadId, DemoScenario.APPROVAL_REQUEST, approve = true)
         runCurrent()
@@ -156,18 +156,18 @@ class DemoServerTest {
         val demo = Demo(this, start)
         val detail: StateFlow<ThreadDetail?> = demo.server.thread(DemoScenario.RUNNING).stateIn(backgroundScope, SharingStarted.Eagerly, null)
         runCurrent()
-        assertEquals(emptyList(), detail.value?.messages)
+        assertEquals(listOf("user"), detail.value?.messages?.map { it.role })
 
         advanceTimeBy(1_500)
-        val first = detail.value!!.messages.single()
+        val first = detail.value!!.messages.last()
         assertTrue(first.streaming)
         assertEquals(DemoScenario.STREAM[0], first.text)
 
-        advanceTimeBy(9_000)
-        assertTrue(detail.value!!.messages.single().text.length > first.text.length)
+        advanceTimeBy(13_000)
+        assertTrue(detail.value!!.messages.last().text.length > first.text.length)
 
         advanceTimeBy(120_000)
-        val last = detail.value!!.messages.single()
+        val last = detail.value!!.messages.last()
         assertEquals(DemoScenario.STREAM.joinToString(""), last.text)
         assertEquals(false, last.streaming)
         assertEquals(CardTone.Done, AttentionRules.tone(demo.shell(DemoScenario.RUNNING)))
@@ -226,6 +226,16 @@ class DemoServerTest {
         assertTrue(!ThreadViews.build(shell, detail("not_resumable")).ask!!.canAnswer)
         val answers = mapOf("q1" to Answer.Chosen(listOf("A", "B")), "q2" to Answer.Text("Bed"))
         assertEquals("Scope: A, B\nName: Bed", answers.asMessage(ThreadViews.build(shell, detail("live")).ask!!.questions))
+    }
+
+    @Test
+    fun aRequestTheAppCannotAnswerIsShownInsteadOfLoadingForever() {
+        val shell = ThreadShell(id = "t", title = "T")
+        val card = AttentionCard("t", "T", null, CardTone.Approval)
+        val toolCall = ThreadDetail("t", listOf(RuntimeRequest("r", "dynamic_tool_call", "pending", ResponseCapability("live"))))
+        assertEquals(CardDetail.Approval("dynamic_tool_call", "r", canRespond = false), CardDetails.build(card, shell, toolCall))
+        assertEquals(CardDetail.Unavailable, CardDetails.build(card, shell, ThreadDetail("t", unavailable = true)))
+        assertTrue(ThreadViews.build(shell, ThreadDetail("t", unavailable = true)).unavailable)
     }
 
     @Test

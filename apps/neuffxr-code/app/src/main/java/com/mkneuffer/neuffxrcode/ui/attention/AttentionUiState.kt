@@ -11,9 +11,13 @@ data class AttentionUiState(
     val welcomed: Boolean = true,
     /** The guided demo, or null when the app is on a real server. */
     val tour: TourState? = null,
+    /** The server whose session ended by itself, which is why the demo is showing. */
+    val ended: String? = null,
 )
 
 sealed interface Event {
+    /** The notice about an ended session has been read. */
+    data object DismissEnded : Event
     data class Expand(val threadId: String) : Event
     data object Back : Event
     data object Approve : Event

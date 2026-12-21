@@ -77,6 +77,11 @@ class ServerConnection(context: Context) {
     val server: AgentServer = manager.server
     val state: StateFlow<ConnectionState> = manager.state
 
+    /** The server whose session ended by itself, until the user has been told. */
+    val ended: StateFlow<String?> = manager.ended
+
+    fun acknowledgeEnded() = manager.acknowledgeEnded()
+
     /** A pairing link handed to the app from outside. It only fills the field; the user still connects. */
     val offeredLink = MutableStateFlow<String?>(null)
 
@@ -101,7 +106,7 @@ class ServerConnection(context: Context) {
 
     suspend fun pair(link: String) {
         manager.pair(link)
-        PairingTarget.parse(link)?.let { settings.edit().putString(LAST_ADDRESS, it.host).apply() }
+        PairingTarget.parse(link)?.let { settings.edit().putString(LAST_ADDRESS, it.typedAddress).apply() }
         setWelcomed()
     }
 

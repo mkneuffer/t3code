@@ -13,6 +13,7 @@ import com.mkneuffer.neuffxrcode.data.protocol.PairingTarget
 import com.mkneuffer.neuffxrcode.domain.usecase.TourEvent
 import com.mkneuffer.neuffxrcode.platform.ServerConnection
 import com.mkneuffer.neuffxrcode.platform.SpatialApplication
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -46,7 +47,7 @@ class ConnectionViewModel(private val connection: ServerConnection) : ViewModel(
         /** A link stays only while it still says what the fields say, so the two never disagree. */
         fun keepingLink(): Form {
             val target = PairingTarget.parse(link) ?: return this
-            return if (target.baseUrl == address && target.token == code) this else copy(link = "")
+            return if (target.typedAddress == address && target.token == code) this else copy(link = "")
         }
     }
 
@@ -76,7 +77,7 @@ class ConnectionViewModel(private val connection: ServerConnection) : ViewModel(
     fun onLinkChange(text: String) {
         val target = PairingTarget.parse(text)
         form.update {
-            if (target != null) it.copy(link = text, address = target.baseUrl, code = target.token, problem = null)
+            if (target != null) it.copy(link = text, address = target.typedAddress, code = target.token, problem = null)
             else it.copy(link = text, problem = null)
         }
     }
@@ -85,7 +86,7 @@ class ConnectionViewModel(private val connection: ServerConnection) : ViewModel(
     fun paste(text: String) {
         val target = PairingTarget.parse(text)
         form.update {
-            if (target != null) it.copy(link = text.trim(), address = target.baseUrl, code = target.token, problem = null)
+            if (target != null) it.copy(link = text.trim(), address = target.typedAddress, code = target.token, problem = null)
             else it.copy(address = text.trim(), problem = null)
         }
     }
@@ -106,6 +107,11 @@ class ConnectionViewModel(private val connection: ServerConnection) : ViewModel(
                 form.value = Form(address = connection.lastAddress)
             } catch (error: PairingFailed) {
                 form.update { it.copy(pairing = false, problem = error.problem) }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                // An address the network code rejects, or a keystore that will not store the session.
+                form.update { it.copy(pairing = false, problem = PairProblem.Unexpected) }
             }
         }
     }

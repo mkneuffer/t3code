@@ -9,6 +9,9 @@ data class PairingTarget(val baseUrl: String, val token: String) {
     val isSecure: Boolean get() = baseUrl.startsWith("https://")
     val host: String get() = baseUrl.substringAfter("://")
 
+    /** The address as a person would type it: without the scheme wherever [linkFor] would add the same one. */
+    val typedAddress: String get() = if (linkFor(host, token)?.let(::parse)?.baseUrl == baseUrl) host else baseUrl
+
     /**
      * True when the address is a number on the network the headset itself is on (home or office
      * ranges, link-local, or the headset itself). Only these may be reached over plain http.

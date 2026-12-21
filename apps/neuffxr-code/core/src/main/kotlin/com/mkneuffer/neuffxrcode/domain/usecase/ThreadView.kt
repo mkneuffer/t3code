@@ -27,6 +27,8 @@ data class ThreadView(
     val approval: PendingApproval? = null,
     /** Questions the thread is stopped on, if any. */
     val ask: PendingAsk? = null,
+    /** The server would not show this thread. */
+    val unavailable: Boolean = false,
 ) {
     /** Changed files that are 3D models the app can show in the room. */
     val models: List<FileChange> get() = changes.filter { it.isModel }
@@ -109,19 +111,10 @@ object ThreadViews {
             commands = items.filter { it.type == "command_execution" }.map {
                 CommandRun(it.id, it.string("input").orEmpty(), it.string("output").orEmpty(), (it.json["exitCode"] as? JsonPrimitive)?.intOrNull)
             },
-            approval = detail?.let(::approval),
+            approval = detail?.let(::pendingApproval),
             ask = detail?.let(::ask),
+            unavailable = detail?.unavailable == true,
         )
-    }
-
-    private fun approval(detail: ThreadDetail): PendingApproval? {
-        val request = detail.runtimeRequests.firstOrNull {
-            it.status == "pending" && it.kind != "user_input" && it.kind != "auth_refresh" && it.kind != "dynamic_tool_call"
-        } ?: return null
-        val item = detail.turnItems.lastOrNull { it.type == "approval_request" && it.string("requestId") == request.id }
-        val body = listOf(item?.string("prompt"), item?.string("reason"), item?.string("requestKind"), request.kind)
-            .firstOrNull { !it.isNullOrBlank() }.orEmpty()
-        return PendingApproval(request.id, body, canRespond = request.responseCapability?.type == "live")
     }
 
     private fun ask(detail: ThreadDetail): PendingAsk? {

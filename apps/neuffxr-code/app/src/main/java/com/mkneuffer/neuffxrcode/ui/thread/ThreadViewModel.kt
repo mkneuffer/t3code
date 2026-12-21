@@ -66,6 +66,11 @@ class ThreadViewModel(private val connection: ServerConnection, private val thre
         shell?.let { ThreadViews.build(it, detail) }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    /** True once the server's list has arrived without this thread: it was deleted, or the app changed servers. */
+    val gone: StateFlow<Boolean> = connection.server.threads()
+        .map { threads -> threads.none { it.id == threadId } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
     private val _composer = MutableStateFlow(ComposerState())
     val composer: StateFlow<ComposerState> = _composer.asStateFlow()
 

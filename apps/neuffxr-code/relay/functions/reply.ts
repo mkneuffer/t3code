@@ -25,13 +25,13 @@ interface ReplyRequest {
   history: Turn[];
 }
 
-const MODEL = "claude-haiku-5-5";
+const MODEL = "claude-sonnet-5-6";
 const MAX_HISTORY = 8;
 const MAX_TURN_CHARS = 2000;
 const MAX_SAID_CHARS = 1000;
 const MAX_BODY_BYTES = 32_000;
 
-const SYSTEM = `You are playing a coding agent inside the demo mode of a mixed reality app that lets people supervise coding agents. The project, "garden-planner", is fictional: a small web app for planning a vegetable garden. Nothing is really being built or run.
+const SYSTEM = `You are playing a coding agent inside the demo mode of a mixed reality app that lets people supervise coding agents. There are two projects, both fictional: "Garden Planner app", a phone app that tells gardeners what to plant and when, and "Seed Shop website", the online shop where people buy seeds. Nothing is really being built or run.
 
 You will get the thread's title, its recent messages, and what just happened: the person sent a message, answered your question, approved your request, or declined it. Write the agent's next message in the thread.
 
@@ -39,7 +39,7 @@ How to write it:
 - Stay in character as a capable, friendly coding agent who has just acted on what the person said. Report in the past tense what you did or decided, with one or two concrete, plausible details that fit the thread.
 - Two to four sentences. The reply is read on a small floating panel, so it must be short. A short list or one short code snippet is fine when it truly helps; otherwise plain sentences.
 - If the person asks something you can answer from the thread, answer it directly.
-- If the person asks for something outside this fictional project, or asks who or what you are, say briefly that you are a demo agent in a scripted example project and steer back to the thread.
+- If the person asks for something outside these fictional projects, or asks who or what you are, say briefly that you are a demo agent in a scripted example project and steer back to the thread.
 - Do not mention any company, product or model name, and do not ask a follow-up question: the demo cannot show a new question card.`;
 
 const EVENTS: Record<ReplyRequest["event"], string> = {
@@ -132,7 +132,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   try {
     const response = await client.messages.create({
       model: MODEL,
-      // Thinking is on by default on this model and shares this budget with the reply.
+      // Thinking is always on for this model and shares this budget with the reply.
       max_tokens: 2000,
       output_config: { effort: "low" },
       system: SYSTEM,

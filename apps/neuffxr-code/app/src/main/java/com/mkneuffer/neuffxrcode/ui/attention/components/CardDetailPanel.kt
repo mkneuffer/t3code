@@ -13,8 +13,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -61,16 +63,31 @@ fun CardDetailPanel(
         val detail = expanded.detail
         val body = when {
             detail is CardDetail.Loading -> stringResource(R.string.detail_loading)
+            detail is CardDetail.Unavailable -> stringResource(R.string.detail_unavailable)
+            detail is CardDetail.Approval && !detail.canRespond ->
+                detail.body + "\n\n" + stringResource(R.string.detail_open_thread)
             detail is CardDetail.Ask && detail.choices.isEmpty() ->
                 detail.body + "\n\n" + stringResource(R.string.detail_open_thread)
             else -> detail.body
         }
-        // A long reply scrolls in place so the buttons below it stay in reach, pinned to its newest line.
+        // A long text scrolls in place so the buttons below it stay in reach. It opens at its first line,
+        // except while the agent is still writing: then the newest line stays in view.
+        val growing = detail is CardDetail.Progress
+        val scroll = key(growing) { rememberScrollState() }
         // A plain scroll, not the railed one: the rail fills its height, which would push the buttons out of the card.
         RichTextView(
             body,
-            modifier = Modifier.heightIn(max = bodyMaxHeight).verticalScroll(rememberScrollState(), reverseScrolling = true),
+            modifier = Modifier.heightIn(max = bodyMaxHeight).verticalScroll(scroll, reverseScrolling = growing),
         )
+        // Nothing else shows that the text goes on. It keeps its line at the end, so the buttons do not move.
+        if (!growing && scroll.maxValue in 1 until Int.MAX_VALUE) {
+            Text(
+                stringResource(R.string.detail_more_below),
+                style = PicoTheme.typography.labelMedium,
+                color = BrandColors.Steel,
+                modifier = Modifier.alpha(if (scroll.canScrollForward) 1f else 0f),
+            )
+        }
 
         expanded.error?.let { error ->
             Text(

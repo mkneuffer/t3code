@@ -39,6 +39,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.mkneuffer.neuffxrcode.R
+import com.mkneuffer.neuffxrcode.data.live.ConnectionState
 import com.mkneuffer.neuffxrcode.domain.usecase.AttentionCard
 import com.mkneuffer.neuffxrcode.domain.usecase.ExpandedCard
 import com.mkneuffer.neuffxrcode.domain.usecase.TourEvent
@@ -90,11 +91,20 @@ fun HudPanel(state: AttentionUiState, onEvent: (Event) -> Unit, onOpenApp: () ->
         label = "hud",
     ) { target ->
         when (target) {
-            HIDDEN -> HudPill(model, onShow = { hidden = false })
+            HIDDEN -> HudPill(model, connectionNote(state), onShow = { hidden = false })
             null -> HudShell {
+                // A status that is out of date says so.
+                connectionNote(state)?.let {
+                    Text(
+                        it,
+                        style = PicoTheme.typography.labelMedium,
+                        color = BrandColors.Approval,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    )
+                }
                 val rows = model.statusRows()
                 val more = model.statusMoreCount()
-                if (rows.isEmpty()) {
+                if (rows.isEmpty() && state.connection !is ConnectionState.Connecting) {
                     Text(
                         stringResource(R.string.hud_all_clear),
                         style = PicoTheme.typography.bodyMedium,
@@ -142,9 +152,18 @@ private fun HudShell(content: @Composable () -> Unit) {
     ) { content() }
 }
 
+/** Null while the connection is fine. */
+@Composable
+private fun connectionNote(state: AttentionUiState): String? = when {
+    state.connection is ConnectionState.Connecting -> stringResource(R.string.server_connecting)
+    state.connection is ConnectionState.Reconnecting -> stringResource(R.string.hud_reconnecting)
+    state.ended != null -> stringResource(R.string.hud_session_ended)
+    else -> null
+}
+
 /** The HUD put away: what is waiting, in a few words. Tapping it brings the list back. */
 @Composable
-private fun HudPill(model: AttentionModel, onShow: () -> Unit) {
+private fun HudPill(model: AttentionModel, note: String?, onShow: () -> Unit) {
     val asking = model.askingCount
     Row(
         modifier = Modifier
@@ -158,6 +177,7 @@ private fun HudPill(model: AttentionModel, onShow: () -> Unit) {
         Box(Modifier.size(8.dp).background(if (asking > 0) BrandColors.Approval else BrandColors.Steel, CircleShape))
         Text(
             text = when {
+                note != null -> note
                 asking > 0 -> pluralStringResource(R.plurals.hud_show, asking, asking)
                 model.workingCount > 0 ->
                     pluralStringResource(R.plurals.agents_working, model.workingCount, model.workingCount)

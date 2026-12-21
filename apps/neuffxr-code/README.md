@@ -42,7 +42,7 @@ Voice replies are transcribed on the device. Audio never leaves the headset.
 
 The app starts in demo mode. Nothing has to be set up: the app carries its own scripted server and needs no account or key.
 
-When the build names a reply relay (see [relay/README.md](relay/README.md)), the demo agents write their answers with a frontier model, Claude Haiku 5.5, instead of fixed lines: say anything to an agent and it answers in character. The model's key lives only on the relay, never in the app. What is sent is the fictional thread and what you said to it. The Server tab has the switch, and with it off, or with no network, the agents use their scripted lines and demo mode makes no network call.
+When the build names a reply relay (see [relay/README.md](relay/README.md)), the demo agents write their answers with a frontier model, Claude Sonnet 5.6, instead of fixed lines: say anything to an agent and it answers in character. The model's key lives only on the relay, never in the app. What is sent is the fictional thread and what you said to it. The Server tab has the switch, and with it off, or with no network, the agents use their scripted lines and demo mode makes no network call.
 
 The demo is fictional: two small projects worked on by two agents, "Agent A" and "Agent B". "Garden Planner app" is a phone app that tells gardeners what to plant and when; "Seed Shop website" is the online shop where people buy seeds. Each project's one-line description shows under its name in Threads.
 
