@@ -74,8 +74,6 @@ fun AttentionScreen() {
             // An open card, and the microphone with it, does not carry on behind the HUD.
             viewModel.onEvent(Event.Back)
             // The HUD takes over with nothing else in view: thread windows close, the Workspace steps away.
-            // A reply being spoken here stops, or the microphone stays open behind the HUD.
-            viewModel.onEvent(Event.CancelVoice)
             navigator.closeThreadWindows()
             scope.launch { navigator.openStage(HUD_STAGE, StageStyle.Mixed) }
         },

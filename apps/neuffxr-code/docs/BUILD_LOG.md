@@ -235,6 +235,10 @@ Directed by Matthew: "Review and improve interactions, systems, etc". The agent 
 - Voice: the card says when the microphone is really on; before, it said "Listening" while the speech model was still loading. Cancelling during that load used to leave the microphone on with nothing on screen; it now never opens. Listening starts by itself once the permission is given. Thread windows can take a spoken reply, which lands in the text field to be checked before Send.
 - Threads: opening a finished thread's window marks it as seen. Long threads open on their latest 30 messages, and very long diffs and outputs are cut with a note. The thread list decodes only the rows that changed.
 
-Tests: `core` has 73 unit tests, all passing.
+The PC session then compiled it, walked the main flows on the emulator with the sound off, and fixed what it found: listening did not start after the permission was given; an answer could be sent twice by closing and reopening its card; one unreadable message from the server dropped the connection. "Back to demo" now asks first, and lists keep their place. It also counted Tailscale's address range as local, which the agent took out again: Matthew's choice was plain http for local addresses only, and phone carriers use that range too. Screens are in docs/screens/phase7.
+
+Not checked on the emulator: a second request arriving while another HUD card is open, "+N more" on the HUD, spoken words landing in a thread window, and losing the connection to a real server.
+
+Tests: `core` has 75 unit tests, all passing.
 
 Models: Claude Opus 5.6 in the cloud session.

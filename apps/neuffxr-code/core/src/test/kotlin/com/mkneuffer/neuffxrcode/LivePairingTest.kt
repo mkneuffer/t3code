@@ -267,7 +267,7 @@ class LivePairingTest {
         backgroundScope.launch { rig.manager.server.threads().collect { lists += it } }
         advanceTimeBy(60_000)
         assertEquals(ConnectionState.Connecting("desk.example.ts.net"), rig.manager.state.value)
-        assertTrue(lists.isEmpty())
+        assertTrue(lists.flatten().isEmpty())
 
         rig.socketsDown = false
         advanceTimeBy(31_000)

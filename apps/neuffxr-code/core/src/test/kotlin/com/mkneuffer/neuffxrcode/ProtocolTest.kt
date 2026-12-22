@@ -95,10 +95,10 @@ class ProtocolTest {
         assertEquals("https://studio.example.net/pair#token=ABCD2345EFGH", PairingTarget.linkFor("studio.example.net", "ABCD2345EFGH"))
         assertEquals("https://studio.example.net:8443/pair#token=X2", PairingTarget.linkFor("https://studio.example.net:8443/some/page", "x2"))
         assertEquals("http://localhost:3773/pair#token=X2", PairingTarget.linkFor("localhost:3773", "x2"))
-        // Every address linkFor sends over plain http is one pairing accepts as local.
-        for (address in listOf("100.101.102.103:3773", "[fe80::1]:3773", "[fd12:3456::7]:3773", "[::1]:3773")) {
+        for (address in listOf("[fe80::1]:3773", "[fd12:3456::7]:3773", "[::1]:3773")) {
             assertEquals(true, PairingTarget.parse(PairingTarget.linkFor(address, "x2")!!)?.isLocalNetwork, address)
         }
+        assertEquals(false, PairingTarget.parse("http://100.101.102.103:3773/pair#token=x2")?.isLocalNetwork)
         assertEquals(false, PairingTarget.parse("http://[2001:db8::1]:3773/pair#token=x2")?.isLocalNetwork)
         // A whole link in the address field is used as it is, whatever the code field holds.
         assertEquals("https://studio.example.net/pair#token=abc", PairingTarget.linkFor("https://studio.example.net/pair#token=abc", ""))

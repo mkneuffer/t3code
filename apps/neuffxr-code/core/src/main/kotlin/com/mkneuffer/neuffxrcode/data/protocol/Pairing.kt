@@ -25,9 +25,8 @@ data class PairingTarget(val baseUrl: String, val token: String) {
             val parts = name.split('.').map { it.toIntOrNull()?.takeIf { n -> n in 0..255 } ?: return false }
             if (parts.size != 4) return false
             val (a, b) = parts
-            // 100.64.0.0/10 is Tailscale's range: its own tunnel already encrypts the traffic.
-            return a == 10 || a == 127 || (a == 192 && b == 168) || (a == 172 && b in 16..31) || (a == 169 && b == 254) ||
-                (a == 100 && b in 64..127)
+            // Not 100.64.0.0/10: Tailscale uses it, but so do phone carriers, and the app cannot tell which it is on.
+            return a == 10 || a == 127 || (a == 192 && b == 168) || (a == 172 && b in 16..31) || (a == 169 && b == 254)
         }
 
     /** Loopback, link-local (fe80::/10) and unique local (fc00::/7) addresses. */
