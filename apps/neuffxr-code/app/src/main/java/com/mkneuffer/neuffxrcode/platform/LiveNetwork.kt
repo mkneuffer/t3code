@@ -11,6 +11,8 @@ import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import okhttp3.Call
+import okhttp3.Callback
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -43,7 +45,18 @@ class OkHttpPoster(private val client: OkHttpClient = LiveNetwork.client) : Http
             val request = Request.Builder().url(url).post(content).apply {
                 headers.forEach { (name, value) -> if (!name.equals("content-type", ignoreCase = true)) header(name, value) }
             }.build()
-            client.newCall(request).execute().use { HttpReply(it.code, it.body?.string().orEmpty()) }
+            // Cancelled with the coroutine, so a caller's time limit holds and a server switch is not held up.
+            val call = client.newCall(request)
+            suspendCancellableCoroutine { waiting ->
+                waiting.invokeOnCancellation { call.cancel() }
+                call.enqueue(object : Callback {
+                    override fun onFailure(call: Call, e: IOException) = waiting.resumeWithException(e)
+                    override fun onResponse(call: Call, response: Response) {
+                        val reply = runCatching { response.use { HttpReply(it.code, it.body?.string().orEmpty()) } }
+                        reply.onSuccess(waiting::resume).onFailure(waiting::resumeWithException)
+                    }
+                })
+            }
         }
 }
 

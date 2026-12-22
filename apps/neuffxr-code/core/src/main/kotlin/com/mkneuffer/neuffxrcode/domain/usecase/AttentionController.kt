@@ -140,7 +140,8 @@ class AttentionController(
 
     fun expand(threadId: String) {
         cancelVoice()
-        action.value = Action()
+        // An answer still on its way keeps the buttons off everywhere, or a second one could follow it.
+        action.update { Action(busy = it.busy) }
         // Opened by hand counts as shown, or it would open again right after being put away.
         if (autoExpand) threads.value?.firstOrNull { it.id == threadId }?.let { thread ->
             AttentionRules.status(thread)?.takeIf { it.asks }?.let { offered += offerKey(threadId, it, thread) }
@@ -151,7 +152,7 @@ class AttentionController(
     fun back() {
         cancelVoice()
         expandedId.value = null
-        action.value = Action()
+        action.update { Action(busy = it.busy) }
         // Something may have started asking while this card was open.
         if (autoExpand) threads.value?.let(::offerNext)
     }
@@ -163,7 +164,7 @@ class AttentionController(
     /** Starts a spoken reply, or starts it over from a transcript. */
     fun speak() {
         if (state.value.expanded?.canSpeak != true) return
-        action.value = Action()
+        action.update { Action(busy = it.busy) }
         spoken?.start()
     }
 
@@ -238,7 +239,8 @@ class AttentionController(
                 val sent = block(open)
                 if (sent) {
                     // Another card may have been opened while this answer was on its way.
-                    if (expandedId.value == open.card.threadId) back() else action.value = Action()
+                    action.value = Action()
+                    if (expandedId.value == open.card.threadId) back()
                 } else {
                     action.update { it.copy(busy = false) }
                 }

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -73,6 +74,8 @@ fun AttentionScreen() {
             // An open card, and the microphone with it, does not carry on behind the HUD.
             viewModel.onEvent(Event.Back)
             // The HUD takes over with nothing else in view: thread windows close, the Workspace steps away.
+            // A reply being spoken here stops, or the microphone stays open behind the HUD.
+            viewModel.onEvent(Event.CancelVoice)
             navigator.closeThreadWindows()
             scope.launch { navigator.openStage(HUD_STAGE, StageStyle.Mixed) }
         },
@@ -105,6 +108,9 @@ fun AttentionContent(
                 verticalArrangement = Arrangement.spacedBy(20.dp),
             ) {
                 var tab by rememberSaveable { mutableStateOf(WorkspaceTab.NeedsYou) }
+                // Opening a card takes the list out of the window; Back finds it where it was left.
+                val needsScroll = rememberScrollState()
+                val threadsScroll = rememberScrollState()
                 // The tour's setup and recap have the window to themselves, with their own ways on.
                 val tour = state.tour
                 val alone = tour?.step == TourStep.Intro || tour?.step == TourStep.Finished
@@ -149,10 +155,10 @@ fun AttentionContent(
                         when (shown) {
                             // Only the list scrolls, so an opened card always starts at the top.
                             WorkspaceTab.NeedsYou -> AttentionBody(state.attention, onEvent, onOpenThread, state.reconnecting) {
-                                ScrollArea { CardList(state.attention, onEvent, loadingText(state.connection)) }
+                                ScrollArea(state = needsScroll) { CardList(state.attention, onEvent, loadingText(state.connection)) }
                             }
                             WorkspaceTab.Threads -> AttentionBody(state.attention, onEvent, onOpenThread, state.reconnecting) {
-                                ScrollArea { ThreadList(state.attention, onEvent, onOpenThread, loadingText(state.connection)) }
+                                ScrollArea(state = threadsScroll) { ThreadList(state.attention, onEvent, onOpenThread, loadingText(state.connection)) }
                             }
                             WorkspaceTab.Server -> ConnectionPanel()
                             WorkspaceTab.About -> AboutPanel()

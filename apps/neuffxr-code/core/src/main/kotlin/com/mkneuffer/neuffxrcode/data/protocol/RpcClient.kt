@@ -45,7 +45,9 @@ class RpcClient(private val transport: RpcTransport, scope: CoroutineScope) {
         scope.launch {
             try {
                 transport.incoming.collect { text ->
-                    when (val frame = RpcFrameCodec.decodeServer(text)) {
+                    // One frame this app cannot read (a newer server, a proxy's page) must not end the app.
+                    val frame = runCatching { RpcFrameCodec.decodeServer(text) }.getOrNull() ?: return@collect
+                    when (frame) {
                         is ServerFrame.Chunk -> pending[frame.requestId]?.send(frame)
                         is ServerFrame.Exit -> pending[frame.requestId]?.send(frame)
                         else -> Unit

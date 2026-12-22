@@ -35,6 +35,8 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import kotlinx.coroutines.delay
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -190,14 +192,14 @@ internal fun ConnectGuide(state: ConnectionUiState, actions: PairActions, onSkip
  */
 @Composable
 private fun rememberBeat(): Int {
-    val clock = rememberInfiniteTransition(label = "guide-loop")
-    val time = clock.animateFloat(
-        initialValue = 0f,
-        targetValue = BEATS.toFloat(),
-        animationSpec = infiniteRepeatable(tween(LOOP_MS, easing = LinearEasing), RepeatMode.Restart),
-        label = "guide-time",
-    )
-    val beat by remember { derivedStateOf { time.value.toInt().coerceIn(0, BEATS - 1) } }
+    // Ticks once a beat: an infinite transition would ask for a frame on every refresh while the step is read.
+    var beat by remember { mutableIntStateOf(0) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(LOOP_MS.toLong() / BEATS)
+            beat = (beat + 1) % BEATS
+        }
+    }
     return beat
 }
 

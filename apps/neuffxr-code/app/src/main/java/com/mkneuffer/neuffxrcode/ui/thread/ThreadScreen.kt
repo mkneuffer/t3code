@@ -233,8 +233,13 @@ private fun ApprovalBox(approval: PendingApproval, composer: ComposerState, onRe
         SendProblem(composer)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Spacer(Modifier.weight(1f))
-            AppButton(stringResource(R.string.action_deny), { onRespond(false) }, enabled = composer.canSend)
-            AppButton(stringResource(R.string.action_approve), { onRespond(true) }, kind = ButtonKind.Primary, enabled = composer.canSend)
+            AppButton(stringResource(R.string.action_deny), { onRespond(false) }, enabled = composer.canAnswer(approval.requestId))
+            AppButton(
+                stringResource(R.string.action_approve),
+                { onRespond(true) },
+                kind = ButtonKind.Primary,
+                enabled = composer.canAnswer(approval.requestId),
+            )
         }
     }
 }
@@ -290,7 +295,7 @@ private fun AskBox(ask: PendingAsk, composer: ComposerState, actions: ThreadView
                 stringResource(if (composer.sending) R.string.voice_sending else R.string.thread_send_answer),
                 actions::sendAnswers,
                 kind = ButtonKind.Primary,
-                enabled = composer.canSend && draft.answers(ask.questions) != null,
+                enabled = composer.canAnswer(ask.requestId) && draft.answers(ask.questions) != null,
             )
         }
     }

@@ -19,13 +19,24 @@ data class PairingTarget(val baseUrl: String, val token: String) {
      */
     val isLocalNetwork: Boolean
         get() {
+            if (host.startsWith("[")) return isLocalIpv6(host.substringAfter('[').substringBefore(']'))
             val name = host.substringBefore(':')
             if (name.equals("localhost", ignoreCase = true)) return true
             val parts = name.split('.').map { it.toIntOrNull()?.takeIf { n -> n in 0..255 } ?: return false }
             if (parts.size != 4) return false
             val (a, b) = parts
-            return a == 10 || a == 127 || (a == 192 && b == 168) || (a == 172 && b in 16..31) || (a == 169 && b == 254)
+            // 100.64.0.0/10 is Tailscale's range: its own tunnel already encrypts the traffic.
+            return a == 10 || a == 127 || (a == 192 && b == 168) || (a == 172 && b in 16..31) || (a == 169 && b == 254) ||
+                (a == 100 && b in 64..127)
         }
+
+    /** Loopback, link-local (fe80::/10) and unique local (fc00::/7) addresses. */
+    private fun isLocalIpv6(address: String): Boolean {
+        val first = address.lowercase().substringBefore('%')
+        if (first == "::1") return true
+        val group = first.substringBefore(':').toIntOrNull(16) ?: return false
+        return group and 0xffc0 == 0xfe80 || group and 0xfe00 == 0xfc00
+    }
 
     val descriptorUrl: String get() = "$baseUrl/.well-known/t3/environment"
     val tokenUrl: String get() = "$baseUrl/oauth/token"

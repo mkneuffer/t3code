@@ -52,8 +52,12 @@ data class ComposerState(
     /** A reply being spoken. Its words land in [reply], where they can be corrected before sending. */
     val voice: VoiceDraft = VoiceDraft.Idle,
     val canSpeak: Boolean = false,
+    /** The request last answered from here. It stays on screen until the server's next update clears it. */
+    val answered: String? = null,
 ) {
     val canSend: Boolean get() = !sending && !reconnecting
+
+    fun canAnswer(requestId: String): Boolean = canSend && answered != requestId
 
     /** The answers so far, dropped once the thread asks something else. */
     fun draftFor(requestId: String): AnswerDraft = if (draftFor == requestId) draft else AnswerDraft()
@@ -141,7 +145,8 @@ class ThreadViewModel(
 
     fun respond(approve: Boolean) {
         val request = state.value?.approval ?: return
-        send { respondToApproval(threadId, request.requestId, approve) }
+        if (!_composer.value.canAnswer(request.requestId)) return
+        send(answering = request.requestId) { respondToApproval(threadId, request.requestId, approve) }
     }
 
     fun choose(question: Question, value: String) = editDraft { it.toggle(question, value) }
@@ -150,12 +155,13 @@ class ThreadViewModel(
 
     fun sendAnswers() {
         val ask = state.value?.ask ?: return
+        if (!_composer.value.canAnswer(ask.requestId)) return
         val answers = _composer.value.draftFor(ask.requestId).answers(ask.questions) ?: return
         if (ask.byMessage) {
             val thread = shell ?: return
-            send { sendMessage(thread, answers.asMessage(ask.questions)) }
+            send(answering = ask.requestId) { sendMessage(thread, answers.asMessage(ask.questions)) }
         } else {
-            send { answerQuestions(threadId, ask.requestId, answers) }
+            send(answering = ask.requestId) { answerQuestions(threadId, ask.requestId, answers) }
         }
     }
 
@@ -173,7 +179,7 @@ class ThreadViewModel(
         _composer.update { it.copy(draft = change(it.draftFor(requestId)), draftFor = requestId, problem = null) }
     }
 
-    private fun send(clearReply: Boolean = false, action: suspend AgentServer.() -> Unit) {
+    private fun send(clearReply: Boolean = false, answering: String? = null, action: suspend AgentServer.() -> Unit) {
         if (!_composer.value.canSend) return
         _composer.update { it.copy(sending = true, problem = null) }
         viewModelScope.launch {
@@ -185,7 +191,14 @@ class ThreadViewModel(
             } catch (error: Exception) {
                 sendProblem(error)
             }
-            _composer.update { it.copy(sending = false, problem = problem, reply = if (problem == null && clearReply) "" else it.reply) }
+            _composer.update {
+                it.copy(
+                    sending = false,
+                    problem = problem,
+                    reply = if (problem == null && clearReply) "" else it.reply,
+                    answered = if (problem == null && answering != null) answering else it.answered,
+                )
+            }
         }
     }
 

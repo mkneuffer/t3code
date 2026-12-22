@@ -16,6 +16,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -50,7 +51,10 @@ fun VoiceReply(voice: VoiceDraft, onEvent: (Event) -> Unit, canSend: Boolean = t
             Text(problemText(it), style = PicoTheme.typography.bodyMedium, color = BrandColors.Failed)
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            AppButton(stringResource(R.string.voice_cancel), { onEvent(Event.CancelVoice) }, kind = ButtonKind.Quiet)
+            // Once sending, the words are on their way and a failure must still be shown: nothing to cancel.
+            if (voice !is VoiceDraft.Sending) {
+                AppButton(stringResource(R.string.voice_cancel), { onEvent(Event.CancelVoice) }, kind = ButtonKind.Quiet)
+            }
             Spacer(Modifier.weight(1f))
             when (voice) {
                 is VoiceDraft.Listening ->
@@ -78,6 +82,14 @@ fun rememberSpeak(target: String, onSpeak: () -> Unit): SpeakButton {
     val context = LocalContext.current
     val speak by rememberUpdatedState(onSpeak)
     var waiting by remember(target) { mutableStateOf(false) }
+    // Coming back from the prompt or from Settings, however long it took, finds the grant here.
+    LifecycleResumeEffect(target, waiting) {
+        if (waiting && context.canRecord()) {
+            waiting = false
+            speak()
+        }
+        onPauseOrDispose {}
+    }
     if (waiting) {
         // PICO's containers hand no permission result to the app, so the grant itself is watched for, for a minute.
         LaunchedEffect(target) {

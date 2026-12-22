@@ -10,6 +10,12 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
@@ -180,11 +186,18 @@ internal fun Field(
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(label, style = PicoTheme.typography.labelMedium, color = BrandColors.Steel)
+        val focus = remember { FocusRequester() }
+        val keyboard = LocalSoftwareKeyboardController.current
+        // The whole box takes the pinch, not only the line of text inside it.
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 56.dp)
                 .plate(RoundedCornerShape(18.dp))
+                .clickable(enabled = enabled, interactionSource = null, indication = null) {
+                    focus.requestFocus()
+                    keyboard?.show()
+                }
                 .padding(horizontal = 20.dp, vertical = 16.dp),
             contentAlignment = Alignment.CenterStart,
         ) {
@@ -192,7 +205,7 @@ internal fun Field(
             BasicTextField(
                 value = value,
                 onValueChange = onChange,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().focusRequester(focus),
                 singleLine = true,
                 enabled = enabled,
                 textStyle = PicoTheme.typography.bodyMedium.copy(color = BrandColors.White),
@@ -233,7 +246,17 @@ private fun Paired(status: String, host: String, onUseDemo: () -> Unit) {
     Text(status, style = PicoTheme.typography.titleMedium, color = BrandColors.White)
     Text(host, style = PicoTheme.typography.bodyMedium, color = BrandColors.Body)
     Text(stringResource(R.string.server_paired_body), style = PicoTheme.typography.bodyMedium, color = BrandColors.Steel)
-    AppButton(stringResource(R.string.server_use_demo), onUseDemo)
+    // Leaving forgets the session and a code works once, so one stray pinch must not cost a new code.
+    var confirming by remember { mutableStateOf(false) }
+    if (!confirming) {
+        AppButton(stringResource(R.string.server_use_demo), { confirming = true })
+    } else {
+        Text(stringResource(R.string.server_unpair_confirm), style = PicoTheme.typography.bodyMedium, color = BrandColors.Body)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            AppButton(stringResource(R.string.voice_cancel), { confirming = false }, kind = ButtonKind.Quiet)
+            AppButton(stringResource(R.string.server_unpair_yes), onUseDemo)
+        }
+    }
 }
 
 @Composable

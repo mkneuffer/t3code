@@ -16,6 +16,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
+import kotlinx.coroutines.launch
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -88,6 +93,8 @@ fun CardDetailPanel(
         // A plain scroll, not the railed one, whose rail always fills its height.
         val growing = detail is CardDetail.Progress
         val scroll = key(growing) { rememberScrollState() }
+        val scope = rememberCoroutineScope()
+        val pagePx = with(LocalDensity.current) { bodyMaxHeight.toPx() } * 0.8f
         Column(
             modifier = Modifier
                 .weight(1f, fill = false)
@@ -102,12 +109,15 @@ fun CardDetailPanel(
         }
         // Nothing else shows that there is more. It keeps its line at the end, so the buttons do not move.
         if (!growing && scroll.maxValue in 1 until Int.MAX_VALUE) {
-            Text(
-                stringResource(R.string.detail_more_below),
-                style = PicoTheme.typography.labelMedium,
-                color = BrandColors.Steel,
-                modifier = Modifier.alpha(if (scroll.canScrollForward) 1f else 0f),
-            )
+            // A button, as a pinch is easier than a drag on a short area.
+            Box(Modifier.alpha(if (scroll.canScrollForward) 1f else 0f)) {
+                AppButton(
+                    stringResource(R.string.detail_more_below),
+                    { scope.launch { scroll.animateScrollBy(pagePx) } },
+                    kind = ButtonKind.Quiet,
+                    enabled = scroll.canScrollForward,
+                )
+            }
         }
 
         when {

@@ -8,6 +8,12 @@ import com.mkneuffer.neuffxrcode.data.protocol.RpcFrameCodec
 import com.mkneuffer.neuffxrcode.data.protocol.RpcFrameException
 import com.mkneuffer.neuffxrcode.data.protocol.ServerFrame
 import com.mkneuffer.neuffxrcode.data.protocol.ShellReducer
+import com.mkneuffer.neuffxrcode.data.protocol.RpcClient
+import com.mkneuffer.neuffxrcode.data.protocol.RpcNoAnswer
+import com.mkneuffer.neuffxrcode.data.protocol.RpcTransport
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -19,6 +25,21 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 
 class ProtocolTest {
+    @Test
+    fun aFrameThatCannotBeReadIsSkippedAndTheConnectionLivesOn() = runTest {
+        val client = RpcClient(object : RpcTransport {
+            override val incoming = flow {
+                emit("not json")
+                emit("[1, 2]")
+                emit("""{"_tag":"Exit"}""")
+                awaitCancellation()
+            }
+            override suspend fun send(text: String) = Unit
+        }, backgroundScope)
+        // Still open: the call waits for its answer and gives up on time, rather than the connection having died.
+        assertFailsWith<RpcNoAnswer> { client.call("orchestration.dispatchCommand", JsonPrimitive("x")) }
+    }
+
     @Test
     fun requestFrameMatchesTheWireShape() {
         val frame = ClientFrame.Request("7", "orchestration.subscribeThread", buildJsonObject { put("threadId", "t1") })
@@ -74,6 +95,11 @@ class ProtocolTest {
         assertEquals("https://studio.example.net/pair#token=ABCD2345EFGH", PairingTarget.linkFor("studio.example.net", "ABCD2345EFGH"))
         assertEquals("https://studio.example.net:8443/pair#token=X2", PairingTarget.linkFor("https://studio.example.net:8443/some/page", "x2"))
         assertEquals("http://localhost:3773/pair#token=X2", PairingTarget.linkFor("localhost:3773", "x2"))
+        // Every address linkFor sends over plain http is one pairing accepts as local.
+        for (address in listOf("100.101.102.103:3773", "[fe80::1]:3773", "[fd12:3456::7]:3773", "[::1]:3773")) {
+            assertEquals(true, PairingTarget.parse(PairingTarget.linkFor(address, "x2")!!)?.isLocalNetwork, address)
+        }
+        assertEquals(false, PairingTarget.parse("http://[2001:db8::1]:3773/pair#token=x2")?.isLocalNetwork)
         // A whole link in the address field is used as it is, whatever the code field holds.
         assertEquals("https://studio.example.net/pair#token=abc", PairingTarget.linkFor("https://studio.example.net/pair#token=abc", ""))
         assertEquals(null, PairingTarget.linkFor("studio.example.net", " "))

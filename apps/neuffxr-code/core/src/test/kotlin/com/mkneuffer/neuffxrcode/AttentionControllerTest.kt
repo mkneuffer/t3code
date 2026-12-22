@@ -164,6 +164,37 @@ class AttentionControllerTest {
     }
 
     @Test
+    fun anAnswerOnItsWayKeepsEveryCardsButtonsOff() = runTest {
+        val real = server()
+        val silent = RpcAgentServer(RpcClient(object : RpcTransport {
+            override val incoming = flow<String> { awaitCancellation() }
+            override suspend fun send(text: String) = Unit
+        }, backgroundScope))
+        var sent = 0
+        val slow = object : AgentServer by real {
+            override suspend fun respondToApproval(threadId: String, requestId: String, approve: Boolean) {
+                sent += 1
+                silent.respondToApproval(threadId, requestId, approve)
+            }
+        }
+        val controller = controller(slow)
+        controller.expand(DemoScenario.APPROVAL)
+        runCurrent()
+        controller.approve()
+        runCurrent()
+        // Put away and opened again while the first answer is still out: no second one can follow it.
+        controller.back()
+        controller.expand(DemoScenario.APPROVAL)
+        runCurrent()
+        assertEquals(true, controller.state.value.expanded?.busy)
+        controller.approve()
+        runCurrent()
+        assertEquals(1, sent)
+        advanceTimeBy(20_000)
+        assertEquals(false, controller.state.value.expanded?.busy)
+    }
+
+    @Test
     fun onTheHudAThreadThatAsksOpensByItselfAndStaysClosedOncePutAway() = runTest {
         val controller = controller(autoExpand = true)
         // The approval is asking, so it is open without a tap. Old results are only status.

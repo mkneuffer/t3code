@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -58,9 +59,10 @@ fun ScrollArea(
     modifier: Modifier = Modifier,
     spacing: Dp = 0.dp,
     startAtEnd: Boolean = false,
+    /** Held by the caller when the list must keep its place while it is out of the composition. */
+    state: ScrollState = rememberScrollState(),
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val state = rememberScrollState()
     val scope = rememberCoroutineScope()
     var viewport by remember { mutableIntStateOf(0) }
     // Unknown until the first measure, which reports the largest Int.

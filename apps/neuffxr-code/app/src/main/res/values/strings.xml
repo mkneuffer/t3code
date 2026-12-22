@@ -26,7 +26,7 @@
     <string name="detail_loading">Loading…</string>
     <string name="detail_open_thread">Open the thread to answer this one.</string>
     <string name="detail_unavailable">This thread could not be loaded.</string>
-    <string name="detail_more_below">More below, scroll to read</string>
+    <string name="detail_more_below">Show more</string>
     <string name="connecting_to">Connecting to %1$s… If this takes long, check that the computer is on, that its app is open, and that this headset is on the same Wi-Fi. The Server tab has the way back to the demo.</string>
     <string name="session_ended">Your session with %1$s has ended, so this is the demo again. To go back to your own agents, pair again in the Server tab.</string>
     <string name="session_ended_ok">OK</string>
@@ -157,6 +157,8 @@
     <string name="server_reconnecting">Reconnecting…</string>
     <string name="server_paired_body">This headset talks only to this server. Back to demo forgets it.</string>
     <string name="server_use_demo">Back to demo</string>
+    <string name="server_unpair_confirm">This signs the headset out of your computer. To connect again you will need a new pairing code.</string>
+    <string name="server_unpair_yes">Sign out</string>
     <string name="server_privacy">The code is used once to sign this headset in. No API key, account or subscription login is ever asked for or stored.</string>
     <string name="server_problem_not_a_link">Enter your server\'s address and its pairing code, or a whole pairing link.</string>
     <string name="server_problem_not_secure">Only https addresses are accepted, except a numeric address on your local network.</string>
