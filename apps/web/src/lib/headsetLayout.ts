@@ -8,7 +8,7 @@ import {
   updateClientSettings,
   useClientSettings,
 } from "../hooks/useSettings";
-import { m } from "../i18n/messages";
+import type { MessageResolver } from "../i18n/messages";
 
 /** Text and targets grow by this much, since a headset window is read from farther away. */
 const HEADSET_LAYOUT_SCALE = 1.25;
@@ -30,10 +30,19 @@ export function useHeadsetLayoutScale(): number {
 }
 
 /** Offers the layout once a headset browser is detected, until the offer is answered. */
-export async function startHeadsetLayoutPrompt(): Promise<void> {
-  if (!isHeadsetBrowser()) return;
-  await ensureClientSettingsHydrated();
-  if (getClientSettings().headsetLayout !== "auto") return;
+export function startHeadsetLayoutPrompt(m: MessageResolver): () => void {
+  let stopped = false;
+  if (isHeadsetBrowser()) {
+    void ensureClientSettingsHydrated().then(() => {
+      if (!stopped && getClientSettings().headsetLayout === "auto") offerHeadsetLayout(m);
+    });
+  }
+  return () => {
+    stopped = true;
+  };
+}
+
+function offerHeadsetLayout(m: MessageResolver): void {
   const answer = (headsetLayout: HeadsetLayoutMode) => {
     toastManager.close(id);
     void updateClientSettings({ headsetLayout });

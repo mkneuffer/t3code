@@ -11,7 +11,7 @@ import { msg } from "gt-react";
 import { useSyncExternalStore } from "react";
 
 import { toastManager } from "../components/ui/toast";
-import { m } from "../i18n/messages";
+import type { MessageResolver } from "../i18n/messages";
 import { newMessageId } from "../lib/utils";
 import { appAtomRegistry } from "../rpc/atomRegistry";
 import { readThreadShell } from "../state/entities";
@@ -57,7 +57,7 @@ const HUD_MAX_CHOICES = 3;
 
 let running = false;
 
-function toneLabels(): Record<HudCardTone, string> {
+function toneLabels(m: MessageResolver): Record<HudCardTone, string> {
   return {
     approval: m(THREAD_STATUS_TEXT.approval),
     input: m(THREAD_STATUS_TEXT.input),
@@ -67,7 +67,7 @@ function toneLabels(): Record<HudCardTone, string> {
 }
 
 /** What the expanded card shows for one thread, with the answers it can send from here. */
-function buildHudDetail(card: HudCard, error: string | null): HudDetail {
+function buildHudDetail(card: HudCard, error: string | null, m: MessageResolver): HudDetail {
   const { ref } = card;
   const back: HudButton = { label: m(msg("Back")), action: { kind: "back" } };
   const open: HudButton = { label: m(msg("Open")), action: { kind: "open", ref } };
@@ -182,7 +182,10 @@ function buildHudDetail(card: HudCard, error: string | null): HudDetail {
 }
 
 /** Call from a click. Leaves the page for cards over passthrough until the user exits or opens one. */
-export async function startPassthroughHud(openThread: (ref: ScopedThreadRef) => void) {
+export async function startPassthroughHud(
+  m: MessageResolver,
+  openThread: (ref: ScopedThreadRef) => void,
+) {
   if (running) return;
   running = true;
   let unsubscribes: ReadonlyArray<() => void> = [];
@@ -199,13 +202,13 @@ export async function startPassthroughHud(openThread: (ref: ScopedThreadRef) => 
         new Date().toISOString(),
       );
       const labels = {
-        tone: toneLabels(),
+        tone: toneLabels(m),
         working: m(msg`${{ count: model.workingCount }} working`),
         more: model.moreCount > 0 ? m(msg`+${{ count: model.moreCount }} more`) : null,
         hide: m(msg("Hide")),
         exit: m(msg("Exit")),
       };
-      const detail = expanded === null ? null : buildHudDetail(expanded, error);
+      const detail = expanded === null ? null : buildHudDetail(expanded, error, m);
       session.repaint((context) =>
         detail === null
           ? paintHudPanel(context, model, labels, fontFamily)
