@@ -1,6 +1,6 @@
 # Reply relay
 
-A small Cloudflare Pages project that lets the demo agents in NeuffXR Code answer with a real model. The app sends the fictional thread and what the user said; a server-side function (`functions/reply.ts`, served at `POST /reply`) asks Claude Sonnet 5.6 for the agent's next message and returns the text.
+A small Cloudflare Pages project that lets the demo agents in NeuffXR Code answer with a real model. The app sends the fictional thread and what the user said; a server-side function (`functions/reply.ts`, served at `POST /reply`) asks Claude Sonnet 5.6 for the agent's next message and returns the text. If a safety check declines a message, the API may retry it on an earlier Claude model.
 
 Why it exists: the model's API key must never be inside the APK, where anyone could extract it. The key lives only here, as a secret of the Pages project. The prompt is fixed in the function, so the address cannot be used as a general model endpoint.
 
@@ -49,4 +49,4 @@ It answers `{"text":"..."}`. Anything else (`429`, `502`, `503`) makes the app f
 
 The app sends the demo thread's title, its last messages, and the user's words to this function. The function forwards them to the Claude API and stores nothing except daily counters keyed by date and network address, which expire after two days. No account, device id or key is sent by the app.
 
-Uses the `@anthropic-ai/sdk` package (MIT). It runs in the function only and is not part of the APK.
+Uses the `@anthropic-ai/sdk` package (Apache 2.0). It runs in the function only and is not part of the APK.

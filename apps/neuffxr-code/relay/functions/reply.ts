@@ -130,8 +130,11 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
 
   const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, maxRetries: 1, timeout: 20_000 });
   try {
-    const response = await client.messages.create({
+    const response = await client.beta.messages.create({
       model: MODEL,
+      // If a safety check declines a harmless message, the API retries it on another model.
+      betas: ["server-side-fallback-2026-07-01"],
+      fallbacks: "default",
       // Thinking is always on for this model and shares this budget with the reply.
       max_tokens: 2000,
       output_config: { effort: "low" },

@@ -224,4 +224,6 @@ The relay was redeployed with the new model; three fictional replies came back i
 
 Tests: `core` has 70 unit tests, all passing. Debug and release builds compile. This round has not been looked at on the emulator or a headset, so docs/screens/phase6 shows the screens from before it.
 
+Later the same day Matthew asked for API work to go through the `claude-api` skill ("for api tools and stuff use the /claude-api skills to migrate and update our stuff"). The agent ran its model migration, API version and prompt audit steps on the relay, the only code here that calls the Claude API. The model settings, API version (2026-10-21) and prompt already matched the guide. Changed: a message that a safety check declines is retried by the API on another model (`fallbacks: "default"`), the SDK moved from 1.21.0 to 1.24.0, and the README's SDK license was corrected to Apache 2.0. Type check passes, and a run against a stubbed API confirmed the request and the handling of a normal, a retried and a declined reply.
+
 Models: Claude Opus 5.6 in the cloud session.
