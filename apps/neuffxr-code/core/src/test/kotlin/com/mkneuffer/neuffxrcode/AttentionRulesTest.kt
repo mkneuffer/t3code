@@ -129,11 +129,11 @@ class AttentionRulesTest {
         assertEquals(VoiceDraft.Listening("use the"), state)
         on(VoiceEvent.Stop); on(VoiceEvent.Transcript(" use the long format "))
         assertEquals(VoiceDraft.Ready("use the long format"), state)
-        on(VoiceEvent.Send); on(VoiceEvent.SendFailed)
+        on(VoiceEvent.Send); on(VoiceEvent.SendFailed())
         assertEquals(VoiceDraft.Ready("use the long format", VoiceDrafts.SEND_FAILED), state)
-        on(VoiceEvent.Redo); on(VoiceEvent.Transcript(""))
+        on(VoiceEvent.Redo); on(VoiceEvent.MicOn); on(VoiceEvent.Transcript(""))
         assertEquals(VoiceDraft.Idle, state)
-        on(VoiceEvent.Start); on(VoiceEvent.Transcript("ok")); on(VoiceEvent.Send); on(VoiceEvent.Sent)
+        on(VoiceEvent.Start); on(VoiceEvent.MicOn); on(VoiceEvent.Transcript("ok")); on(VoiceEvent.Send); on(VoiceEvent.Sent)
         assertEquals(VoiceDraft.Idle, state)
     }
 }

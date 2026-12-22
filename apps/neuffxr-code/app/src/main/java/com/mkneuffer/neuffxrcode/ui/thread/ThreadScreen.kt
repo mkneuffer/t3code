@@ -17,6 +17,11 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
@@ -39,9 +44,12 @@ import com.mkneuffer.neuffxrcode.domain.usecase.FileChange
 import com.mkneuffer.neuffxrcode.domain.usecase.PendingApproval
 import com.mkneuffer.neuffxrcode.domain.usecase.PendingAsk
 import com.mkneuffer.neuffxrcode.domain.usecase.ThreadView
+import com.mkneuffer.neuffxrcode.domain.usecase.VoiceDraft
 import com.mkneuffer.neuffxrcode.ui.attention.components.AppButton
 import com.mkneuffer.neuffxrcode.ui.attention.components.ButtonKind
 import com.mkneuffer.neuffxrcode.ui.attention.components.ToneChip
+import com.mkneuffer.neuffxrcode.ui.attention.components.problemText
+import com.mkneuffer.neuffxrcode.ui.attention.components.rememberSpeak
 import com.mkneuffer.neuffxrcode.ui.connection.Field
 import com.mkneuffer.neuffxrcode.ui.theme.BrandColors
 import com.mkneuffer.neuffxrcode.ui.theme.HoverLift
@@ -53,6 +61,9 @@ import com.mkneuffer.neuffxrcode.ui.theme.shell
 import com.pico.spatial.ui.design.PicoTheme
 import com.pico.spatial.ui.design.Text
 import com.pico.spatial.ui.platform.containers.LocalSpatialNavigator
+
+private const val MESSAGE_PAGE = 30
+private const val MAX_LINES = 300
 
 /** Which part of a thread a window shows. */
 enum class ThreadPart { Conversation, Changes, Output }
@@ -100,7 +111,7 @@ fun ThreadScreen(threadId: String?, part: ThreadPart) {
         // Typing a new message stays in reach below the conversation; answers sit at its end.
         // A request that cannot be answered in place is answered here too, as a plain message.
         footer = if (part == ThreadPart.Conversation && loaded && current?.approval?.canRespond != true && current?.ask?.canAnswer != true) {
-            { ReplyBox(composer, viewModel::onReply, viewModel::sendReply) }
+            { ReplyBox(composer, threadId, viewModel) }
         } else null,
     ) {
         when {
@@ -167,7 +178,13 @@ private fun Conversation(
     actions: ThreadViewModel,
 ) {
     if (view.messages.isEmpty() && view.approval == null && view.ask == null) Note(stringResource(R.string.thread_no_messages))
-    view.messages.forEach { message ->
+    // A long thread opens on its latest messages; drawing hundreds of them at once is what makes a window stutter.
+    var shown by rememberSaveable(view.threadId) { mutableIntStateOf(MESSAGE_PAGE) }
+    val earlier = (view.messages.size - shown).coerceAtLeast(0)
+    if (earlier > 0) {
+        AppButton(pluralStringResource(R.plurals.thread_earlier, earlier, earlier), { shown += MESSAGE_PAGE }, kind = ButtonKind.Quiet)
+    }
+    view.messages.drop(earlier).forEach { message -> key(message.id) {
         val mine = message.role == "user"
         Column(
             modifier = Modifier.fillMaxWidth().plate(RoundedCornerShape(20.dp)).padding(20.dp),
@@ -181,7 +198,7 @@ private fun Conversation(
             if (mine) Text(message.text.trim(), style = PicoTheme.typography.bodyLargeMultiline, color = BrandColors.White)
             else RichTextView(message.text)
         }
-    }
+    } }
     // The first model this app can load gets the card's main action.
     val model = view.models.firstNotNullOfOrNull { file -> modelUri(file.fileName)?.let { file.fileName to it } }
     if (view.changes.isNotEmpty() || view.commands.isNotEmpty()) {
@@ -216,8 +233,8 @@ private fun ApprovalBox(approval: PendingApproval, composer: ComposerState, onRe
         SendProblem(composer)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Spacer(Modifier.weight(1f))
-            AppButton(stringResource(R.string.action_deny), { onRespond(false) }, enabled = !composer.sending)
-            AppButton(stringResource(R.string.action_approve), { onRespond(true) }, kind = ButtonKind.Primary, enabled = !composer.sending)
+            AppButton(stringResource(R.string.action_deny), { onRespond(false) }, enabled = composer.canSend)
+            AppButton(stringResource(R.string.action_approve), { onRespond(true) }, kind = ButtonKind.Primary, enabled = composer.canSend)
         }
     }
 }
@@ -273,7 +290,7 @@ private fun AskBox(ask: PendingAsk, composer: ComposerState, actions: ThreadView
                 stringResource(if (composer.sending) R.string.voice_sending else R.string.thread_send_answer),
                 actions::sendAnswers,
                 kind = ButtonKind.Primary,
-                enabled = !composer.sending && draft.answers(ask.questions) != null,
+                enabled = composer.canSend && draft.answers(ask.questions) != null,
             )
         }
     }
@@ -302,27 +319,51 @@ private fun Option(option: QuestionOption, selected: Boolean, enabled: Boolean, 
     }
 }
 
-/** A new message to the thread, typed. Speaking one is on the card and the HUD. */
+/** A new message to the thread, spoken or typed. Spoken words land in the field and wait there for Send. */
 @Composable
-private fun ReplyBox(composer: ComposerState, onChange: (String) -> Unit, onSend: () -> Unit) {
+private fun ReplyBox(composer: ComposerState, threadId: String, actions: ThreadViewModel) {
+    val voice = composer.voice
+    val speaking = voice !is VoiceDraft.Idle
+    val speak = rememberSpeak(threadId, actions::speak)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SendProblem(composer)
+        if (speak.waiting) {
+            Text(stringResource(R.string.voice_allow_mic), style = PicoTheme.typography.bodyMedium, color = BrandColors.Body)
+        }
         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Field(
-                label = stringResource(R.string.thread_reply),
-                hint = stringResource(R.string.thread_reply_hint),
-                value = composer.reply,
-                onChange = onChange,
-                enabled = !composer.sending,
+                label = stringResource(
+                    when (voice) {
+                        VoiceDraft.Starting -> R.string.voice_starting
+                        is VoiceDraft.Listening -> R.string.voice_listening
+                        VoiceDraft.Transcribing -> R.string.voice_transcribing
+                        else -> R.string.thread_reply
+                    },
+                ),
+                hint = stringResource(if (speaking) R.string.voice_hint else R.string.thread_reply_hint),
+                value = if (voice is VoiceDraft.Listening) voice.partial else composer.reply,
+                onChange = actions::onReply,
+                enabled = !composer.sending && !speaking,
                 options = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Go),
                 modifier = Modifier.weight(1f),
-                onGo = onSend,
+                onGo = actions::sendReply,
             )
+            if (speaking) {
+                AppButton(stringResource(R.string.voice_cancel), actions::cancelVoice, kind = ButtonKind.Quiet)
+                AppButton(
+                    stringResource(R.string.voice_done),
+                    actions::stopSpeaking,
+                    kind = ButtonKind.Primary,
+                    enabled = voice is VoiceDraft.Listening,
+                )
+                return@Row
+            }
+            if (composer.canSpeak) AppButton(stringResource(R.string.voice_speak), speak.onClick, enabled = !composer.sending)
             AppButton(
                 stringResource(if (composer.sending) R.string.voice_sending else R.string.voice_send),
-                onSend,
+                actions::sendReply,
                 kind = ButtonKind.Primary,
-                enabled = !composer.sending && composer.reply.isNotBlank(),
+                enabled = composer.canSend && composer.reply.isNotBlank(),
             )
         }
     }
@@ -330,7 +371,11 @@ private fun ReplyBox(composer: ComposerState, onChange: (String) -> Unit, onSend
 
 @Composable
 private fun SendProblem(composer: ComposerState) {
-    if (composer.failed) Text(stringResource(R.string.send_failed), style = PicoTheme.typography.bodyMedium, color = BrandColors.Failed)
+    if (composer.reconnecting) {
+        Text(stringResource(R.string.reconnecting_wait), style = PicoTheme.typography.bodyMedium, color = BrandColors.Approval)
+    } else {
+        composer.problem?.let { Text(problemText(it), style = PicoTheme.typography.bodyMedium, color = BrandColors.Failed) }
+    }
 }
 
 @Composable
@@ -356,7 +401,8 @@ private fun Change(change: FileChange) {
             return@Column
         }
         Column(Modifier.horizontalScroll(rememberScrollState())) {
-            change.diff.trimEnd().lines().forEach { line ->
+            val lines = remember(change.diff) { change.diff.trimEnd().lines() }
+            lines.take(MAX_LINES).forEach { line ->
                 Code(
                     line,
                     when {
@@ -367,8 +413,16 @@ private fun Change(change: FileChange) {
                     },
                 )
             }
+            Cut(lines.size)
         }
     }
+}
+
+/** Says how much of a very long text is not drawn. */
+@Composable
+private fun Cut(lines: Int) {
+    val more = lines - MAX_LINES
+    if (more > 0) Note(pluralStringResource(R.plurals.thread_more_lines, more, more))
 }
 
 @Composable
@@ -389,7 +443,10 @@ private fun Command(run: CommandRun) {
             }
         }
         Column(Modifier.horizontalScroll(rememberScrollState())) {
-            run.output.trimEnd().lines().forEach { Code(it, BrandColors.Body) }
+            val lines = remember(run.output) { run.output.trimEnd().lines() }
+            // A command's outcome is at its end.
+            Cut(lines.size)
+            lines.takeLast(MAX_LINES).forEach { Code(it, BrandColors.Body) }
         }
     }
 }

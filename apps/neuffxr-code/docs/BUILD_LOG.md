@@ -226,4 +226,15 @@ Tests: `core` has 70 unit tests, all passing. Debug and release builds compile. 
 
 Later the same day Matthew asked for API work to go through the `claude-api` skill ("for api tools and stuff use the /claude-api skills to migrate and update our stuff"). The agent ran its model migration, API version and prompt audit steps on the relay, the only code here that calls the Claude API. The model settings, API version (2026-10-21) and prompt already matched the guide. Changed: a message that a safety check declines is retried by the API on another model (`fallbacks: "default"`), the SDK moved from 1.21.0 to 1.24.0, and the README's SDK license was corrected to Apache 2.0. Type check passes, and a run against a stubbed API confirmed the request and the handling of a normal, a retried and a declined reply.
 
+## Interactions and systems round (2026-12-21, late evening)
+
+Directed by Matthew: "Review and improve interactions, systems, etc". The agent read every flow in `core` and `app` and changed:
+
+- Answers: a pinch in the first 0.6 seconds after a request appears is ignored, because a card can open by itself, or be replaced by the next one, under a hand that is already pinching. While the connection is down the buttons are off and the card says why. A send that gets no reply within 15 seconds stops waiting and says it was not confirmed, instead of staying busy.
+- HUD: a thread that starts asking while another card is being read is offered on that card, and opens once the card is put away. A card can go straight to its thread's window in the Workspace. "+N more" opens the rest of the list, there and on the Needs you tab.
+- Voice: the card says when the microphone is really on; before, it said "Listening" while the speech model was still loading. Cancelling during that load used to leave the microphone on with nothing on screen; it now never opens. Listening starts by itself once the permission is given. Thread windows can take a spoken reply, which lands in the text field to be checked before Send.
+- Threads: opening a finished thread's window marks it as seen. Long threads open on their latest 30 messages, and very long diffs and outputs are cut with a note. The thread list decodes only the rows that changed.
+
+Tests: `core` has 73 unit tests, all passing.
+
 Models: Claude Opus 5.6 in the cloud session.

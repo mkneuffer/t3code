@@ -33,6 +33,10 @@
     <string name="hud_reconnecting">Reconnecting… this may be out of date</string>
     <string name="hud_session_ended">Session ended. This is the demo.</string>
     <string name="send_failed">Could not send. Try again.</string>
+    <string name="send_no_answer">Your computer did not confirm this. Check the thread before you send it again.</string>
+    <string name="reconnecting_wait">Reconnecting… You can answer as soon as the connection is back.</string>
+    <string name="also_asking">Also needs you: %1$s</string>
+    <string name="show_fewer">Show fewer</string>
     <string name="hud_start">Start HUD</string>
     <string name="hud_hide">Hide</string>
     <string name="hud_exit">Exit</string>
@@ -49,6 +53,9 @@
     <string name="about_unofficial">Unofficial. Not affiliated with, endorsed by or maintained by T3 Tools, Inc. Connects to servers running the open-source T3 Code project (MIT).</string>
     <string name="about_license">NeuffXR Code is MIT licensed. Copyright (c) 2026 Matthew Neuffer. Licenses and notices follow.</string>
     <string name="voice_speak">Speak</string>
+    <string name="voice_starting">Turning the microphone on…</string>
+    <string name="voice_hint">Say your message</string>
+    <string name="voice_allow_mic">Allow the microphone and it starts listening. If nothing asks you, turn it on for this app in the headset\'s settings.</string>
     <string name="voice_listening">Listening…</string>
     <string name="voice_transcribing">Finishing…</string>
     <string name="voice_ready">You said</string>
@@ -64,6 +71,14 @@
     <string name="thread_you">You</string>
     <string name="thread_agent">Agent</string>
     <string name="thread_no_messages">No messages yet.</string>
+    <plurals name="thread_earlier">
+        <item quantity="one">Show %d earlier message</item>
+        <item quantity="other">Show %d earlier messages</item>
+    </plurals>
+    <plurals name="thread_more_lines">
+        <item quantity="one">%d more line is not shown here</item>
+        <item quantity="other">%d more lines are not shown here</item>
+    </plurals>
     <string name="thread_no_changes">No file changes in this thread.</string>
     <string name="thread_no_output">No command output in this thread.</string>
     <string name="thread_output">Output</string>

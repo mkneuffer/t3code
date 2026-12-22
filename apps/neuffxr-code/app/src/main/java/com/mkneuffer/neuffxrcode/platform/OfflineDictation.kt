@@ -11,6 +11,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import org.vosk.Model
@@ -22,19 +24,48 @@ import java.io.File
  * the headset may have no system speech recognizer at all, and audio never leaves the device.
  */
 class OfflineDictation(private val context: Context) : Dictation {
-    private class Session {
+    private inner class Session(val onTaken: () -> Unit) : Dictation.Recording {
         @Volatile var listening = true
         val said = CompletableDeferred<String>()
+
+        override suspend fun stop(): String {
+            cancel()
+            return said.await()
+        }
+
+        override fun cancel() {
+            listening = false
+            if (session === this) session = null
+        }
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val loading = Mutex()
     private var model: Model? = null
+
+    /** Whoever has the microphone, or is waiting for it. Main thread only. */
     private var session: Session? = null
 
-    @SuppressLint("MissingPermission") // The UI asks for the microphone before it offers to listen.
-    override suspend fun start(onPartial: (String) -> Unit) {
-        cancel()
-        val model = withContext(Dispatchers.IO) { loadModel() }
+    // Cards and windows ask for the microphone's permission before they start.
+    override suspend fun start(onPartial: (String) -> Unit, onTaken: () -> Unit): Dictation.Recording {
+        session?.let {
+            it.cancel()
+            it.onTaken()
+        }
+        val session = Session(onTaken).also { this.session = it }
+        try {
+            // The first load takes a second or two. Giving up meanwhile cancels here, before the microphone opens.
+            val model = withContext(Dispatchers.IO) { loading.withLock { loadModel() } }
+            listen(session, model, onPartial)
+        } catch (error: Throwable) {
+            session.cancel()
+            throw error
+        }
+        return session
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun listen(session: Session, model: Model, onPartial: (String) -> Unit) {
         val bufferBytes = maxOf(
             AudioRecord.getMinBufferSize(SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT),
             SAMPLE_RATE / 2,
@@ -51,7 +82,6 @@ class OfflineDictation(private val context: Context) : Dictation {
             error("The microphone is not available")
         }
         val recognizer = Recognizer(model, SAMPLE_RATE.toFloat())
-        val session = Session().also { this.session = it }
         recorder.startRecording()
         scope.launch {
             val finished = StringBuilder()
@@ -76,18 +106,6 @@ class OfflineDictation(private val context: Context) : Dictation {
                 session.said.complete(finished.toString())
             }
         }
-    }
-
-    override suspend fun stop(): String {
-        val session = session ?: return ""
-        this.session = null
-        session.listening = false
-        return session.said.await()
-    }
-
-    override fun cancel() {
-        session?.listening = false
-        session = null
     }
 
     private fun loadModel(): Model = model ?: Model(unpackedModel().absolutePath).also { model = it }

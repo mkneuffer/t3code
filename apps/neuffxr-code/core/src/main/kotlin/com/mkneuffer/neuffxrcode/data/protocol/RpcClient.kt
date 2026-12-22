@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonElement
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
@@ -28,6 +29,9 @@ class RpcException(val causes: List<RpcCause>) : Exception(describe(causes)) {
         } ?: "Request failed"
     }
 }
+
+/** The request went out and nothing came back. The server may still have acted on it. */
+class RpcNoAnswer : Exception("The server did not answer in time")
 
 class RpcConnectionLost : Exception("The connection to the server closed")
 
@@ -89,8 +93,11 @@ class RpcClient(private val transport: RpcTransport, scope: CoroutineScope) {
         }
     }
 
-    /** A single request and its answer. */
-    suspend fun call(tag: String, payload: JsonElement): JsonElement {
+    /** A single request and its answer. A socket can be dead for a while before it closes, so the wait has an end. */
+    suspend fun call(tag: String, payload: JsonElement): JsonElement =
+        withTimeoutOrNull(CALL_TIMEOUT_MILLIS) { answerTo(tag, payload) } ?: throw RpcNoAnswer()
+
+    private suspend fun answerTo(tag: String, payload: JsonElement): JsonElement {
         val id = nextId.getAndIncrement().toString()
         val frames = Channel<ServerFrame>(Channel.UNLIMITED)
         pending[id] = frames
@@ -109,5 +116,9 @@ class RpcClient(private val transport: RpcTransport, scope: CoroutineScope) {
         } finally {
             pending.remove(id)
         }
+    }
+
+    private companion object {
+        const val CALL_TIMEOUT_MILLIS = 15_000L
     }
 }

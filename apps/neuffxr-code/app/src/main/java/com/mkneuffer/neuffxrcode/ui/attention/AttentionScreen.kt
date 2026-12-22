@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -52,20 +53,30 @@ fun AttentionScreen() {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val navigator = LocalSpatialNavigator.current
     val scope = rememberCoroutineScope()
+    val openThread = { threadId: String ->
+        // Told from here too: a window that is already open only comes forward.
+        viewModel.onTour(TourEvent.ThreadOpened(threadId))
+        navigator.openThread(threadId)
+    }
+    val threadToOpen by viewModel.threadToOpen.collectAsStateWithLifecycle()
+    LaunchedEffect(threadToOpen) {
+        threadToOpen?.let {
+            openThread(it)
+            viewModel.threadOpened()
+        }
+    }
     AttentionContent(
         state = state,
         onEvent = viewModel::onEvent,
         onTour = viewModel::onTour,
         onStartHud = {
+            // An open card, and the microphone with it, does not carry on behind the HUD.
+            viewModel.onEvent(Event.Back)
             // The HUD takes over with nothing else in view: thread windows close, the Workspace steps away.
             navigator.closeThreadWindows()
             scope.launch { navigator.openStage(HUD_STAGE, StageStyle.Mixed) }
         },
-        onOpenThread = {
-            // Told from here too: a window that is already open only comes forward.
-            viewModel.onTour(TourEvent.ThreadOpened(it))
-            navigator.openThread(it)
-        },
+        onOpenThread = openThread,
     )
 }
 
@@ -137,10 +148,10 @@ fun AttentionContent(
                 ) { shown ->
                         when (shown) {
                             // Only the list scrolls, so an opened card always starts at the top.
-                            WorkspaceTab.NeedsYou -> AttentionBody(state.attention, onEvent, onOpenThread) {
+                            WorkspaceTab.NeedsYou -> AttentionBody(state.attention, onEvent, onOpenThread, state.reconnecting) {
                                 ScrollArea { CardList(state.attention, onEvent, loadingText(state.connection)) }
                             }
-                            WorkspaceTab.Threads -> AttentionBody(state.attention, onEvent, onOpenThread) {
+                            WorkspaceTab.Threads -> AttentionBody(state.attention, onEvent, onOpenThread, state.reconnecting) {
                                 ScrollArea { ThreadList(state.attention, onEvent, onOpenThread, loadingText(state.connection)) }
                             }
                             WorkspaceTab.Server -> ConnectionPanel()

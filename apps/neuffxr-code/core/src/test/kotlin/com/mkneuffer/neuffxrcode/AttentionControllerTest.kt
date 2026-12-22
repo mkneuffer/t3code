@@ -3,6 +3,7 @@ package com.mkneuffer.neuffxrcode
 import com.mkneuffer.neuffxrcode.data.demo.DemoScenario
 import com.mkneuffer.neuffxrcode.data.demo.DemoServer
 import com.mkneuffer.neuffxrcode.data.protocol.RpcClient
+import com.mkneuffer.neuffxrcode.data.protocol.RpcTransport
 import com.mkneuffer.neuffxrcode.data.repository.AgentServer
 import com.mkneuffer.neuffxrcode.data.repository.RpcAgentServer
 import com.mkneuffer.neuffxrcode.domain.usecase.AttentionController
@@ -12,6 +13,11 @@ import com.mkneuffer.neuffxrcode.domain.usecase.Dictation
 import com.mkneuffer.neuffxrcode.domain.usecase.VoiceDraft
 import com.mkneuffer.neuffxrcode.domain.usecase.VoiceDrafts
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -40,12 +46,16 @@ class AttentionControllerTest {
     }
 
     /** Hears [words], one more with each call to [hear]. */
-    private class ScriptedDictation(private val words: String) : Dictation {
+    private class ScriptedDictation(private val words: String, private val warmUpMillis: Long = 0) : Dictation, Dictation.Recording {
         private var onPartial: ((String) -> Unit)? = null
         var cancelled = false
+        var micOn = false
 
-        override suspend fun start(onPartial: (String) -> Unit) {
+        override suspend fun start(onPartial: (String) -> Unit, onTaken: () -> Unit): Dictation.Recording {
+            delay(warmUpMillis)
+            micOn = true
             this.onPartial = onPartial
+            return this
         }
 
         fun hear(partial: String) = onPartial?.invoke(partial)
@@ -130,6 +140,26 @@ class AttentionControllerTest {
         controller.deny()
         runCurrent()
         assertEquals(VoiceDrafts.SEND_FAILED, controller.state.value.expanded?.error)
+        assertEquals(false, controller.state.value.expanded?.busy)
+    }
+
+    @Test
+    fun anAnswerThatIsNeverConfirmedStopsWaitingAndSaysSo() = runTest {
+        val real = server()
+        val silent = RpcAgentServer(RpcClient(object : RpcTransport {
+            override val incoming = flow<String> { awaitCancellation() }
+            override suspend fun send(text: String) = Unit
+        }, backgroundScope))
+        val dead = object : AgentServer by real {
+            override suspend fun respondToApproval(threadId: String, requestId: String, approve: Boolean) =
+                silent.respondToApproval(threadId, requestId, approve)
+        }
+        val controller = controller(dead)
+        controller.expand(DemoScenario.APPROVAL)
+        runCurrent()
+        controller.approve()
+        advanceTimeBy(20_000)
+        assertEquals(VoiceDrafts.NO_ANSWER, controller.state.value.expanded?.error)
         assertEquals(false, controller.state.value.expanded?.busy)
     }
 
@@ -249,6 +279,51 @@ class AttentionControllerTest {
         controller.sendVoice()
         runCurrent()
         assertEquals(CardTone.Working, controller.state.value.model.threads.single { it.threadId == DemoScenario.DONE }.tone)
+    }
+
+    @Test
+    fun cancellingBeforeTheMicrophoneIsReadyNeverSwitchesItOn() = runTest {
+        val dictation = ScriptedDictation("hello", warmUpMillis = 2_000)
+        val controller = controller(dictation = dictation)
+        controller.expand(DemoScenario.DONE)
+        runCurrent()
+        controller.speak()
+        advanceTimeBy(1_000)
+        assertEquals(VoiceDraft.Starting, controller.state.value.expanded?.voice)
+        controller.back()
+        advanceTimeBy(5_000)
+        assertEquals(false, dictation.micOn)
+    }
+
+    @Test
+    fun onTheHudAThreadThatAsksWaitsForTheCardBeingReadAndThenOpens() = runTest {
+        val real = server()
+        val quiet = MutableStateFlow(true)
+        // The two requests are held back until the user is reading something else.
+        val late = object : AgentServer by real {
+            override fun threads() = combine(real.threads(), quiet) { list, hold ->
+                list.filter { !hold || it.pendingRuntimeRequest == null }
+            }
+        }
+        val hud = controller(late, autoExpand = true)
+        hud.expand(DemoScenario.DONE)
+        runCurrent()
+        assertNull(hud.state.value.expanded?.alsoAsking)
+
+        quiet.value = false
+        runCurrent()
+        assertEquals(DemoScenario.DONE, hud.state.value.expanded?.card?.threadId)
+        assertEquals(DemoScenario.APPROVAL, hud.state.value.expanded?.alsoAsking?.threadId)
+
+        // Opened by hand from there and put away, it stays away; the other request gets its turn.
+        hud.expand(DemoScenario.APPROVAL)
+        runCurrent()
+        hud.back()
+        runCurrent()
+        assertEquals(DemoScenario.QUESTION, hud.state.value.expanded?.card?.threadId)
+        hud.back()
+        advanceTimeBy(10_000)
+        assertNull(hud.state.value.expanded)
     }
 
     @Test

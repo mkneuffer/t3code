@@ -15,6 +15,7 @@ import com.mkneuffer.neuffxrcode.platform.ServerConnection
 import com.mkneuffer.neuffxrcode.platform.SpatialApplication
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 
@@ -58,6 +59,20 @@ class AttentionViewModel(
         Event.CancelVoice -> controller.cancelVoice()
         Event.SendVoice -> controller.sendVoice()
     }
+
+    /** A thread to open now that the Workspace is back from the HUD. */
+    val threadToOpen: StateFlow<String?> = connection.threadToOpen.asStateFlow()
+
+    fun openInWorkspace(threadId: String) {
+        connection.threadToOpen.value = threadId
+    }
+
+    fun threadOpened() {
+        connection.threadToOpen.value = null
+    }
+
+    // The microphone never outlives the screen that asked for it.
+    override fun onCleared() = controller.cancelVoice()
 
     fun onTour(event: TourEvent) {
         // The first chapter starts from the list, not from a card left open earlier.

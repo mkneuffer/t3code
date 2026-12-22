@@ -85,6 +85,9 @@ class ServerConnection(context: Context) {
     /** A pairing link handed to the app from outside. It only fills the field; the user still connects. */
     val offeredLink = MutableStateFlow<String?>(null)
 
+    /** A thread the HUD asked to see in full. The Workspace opens it once it is back, then clears this. */
+    val threadToOpen = MutableStateFlow<String?>(null)
+
     private val _welcomed: MutableStateFlow<Boolean>
 
     /** False until the user has picked a way in on the first-launch welcome. */

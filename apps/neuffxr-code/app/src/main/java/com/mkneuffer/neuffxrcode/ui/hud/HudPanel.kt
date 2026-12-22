@@ -24,6 +24,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -47,6 +49,7 @@ import com.mkneuffer.neuffxrcode.ui.tour.TourStrip
 import com.mkneuffer.neuffxrcode.ui.attention.AttentionUiState
 import com.mkneuffer.neuffxrcode.ui.attention.Event
 import com.mkneuffer.neuffxrcode.ui.attention.components.CardDetailPanel
+import com.mkneuffer.neuffxrcode.ui.attention.components.MoreButton
 import com.mkneuffer.neuffxrcode.ui.attention.components.toneLabel
 import com.mkneuffer.neuffxrcode.ui.theme.BrandColors
 import com.pico.spatial.ui.design.PicoTheme
@@ -60,6 +63,7 @@ val HUD_FRAME_WIDTH = 420.dp
 /** The tallest the panel gets. A long reply scrolls inside HUD_BODY_MAX so the card still fits. */
 val HUD_FRAME_HEIGHT = 640.dp
 private val HUD_BODY_MAX = 200.dp
+private val HUD_LIST_MAX = 400.dp
 private const val FADE_OUT_MS = 90
 
 /**
@@ -68,8 +72,9 @@ private const val FADE_OUT_MS = 90
  * any line can be opened by hand. Hidden, it is a single pill.
  */
 @Composable
-fun HudPanel(state: AttentionUiState, onEvent: (Event) -> Unit, onOpenApp: () -> Unit, onTour: (TourEvent) -> Unit = {}) {
+fun HudPanel(state: AttentionUiState, onEvent: (Event) -> Unit, onOpenApp: () -> Unit, onOpenThread: (String) -> Unit = {}, onTour: (TourEvent) -> Unit = {}) {
     var hidden by remember { mutableStateOf(false) }
+    var all by remember { mutableStateOf(false) }
     val model = state.attention.model
     // The closing card keeps drawing its last content while it fades out.
     val lastOpen = remember { arrayOfNulls<ExpandedCard>(1) }
@@ -102,7 +107,7 @@ fun HudPanel(state: AttentionUiState, onEvent: (Event) -> Unit, onOpenApp: () ->
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                     )
                 }
-                val rows = model.statusRows()
+                val rows = if (all) model.statusRows(Int.MAX_VALUE) else model.statusRows()
                 val more = model.statusMoreCount()
                 if (rows.isEmpty() && state.connection !is ConnectionState.Connecting) {
                     Text(
@@ -112,27 +117,22 @@ fun HudPanel(state: AttentionUiState, onEvent: (Event) -> Unit, onOpenApp: () ->
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
                     )
                 }
-                rows.forEachIndexed { index, row ->
-                    if (index > 0) Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp).height(1.dp).background(BrandColors.Hairline))
-                    StatusLine(row, onClick = { onEvent(Event.Expand(row.threadId)) })
+                Column(Modifier.heightIn(max = HUD_LIST_MAX).verticalScroll(rememberScrollState())) {
+                    rows.forEachIndexed { index, row ->
+                        if (index > 0) Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp).height(1.dp).background(BrandColors.Hairline))
+                        StatusLine(row, onClick = { onEvent(Event.Expand(row.threadId)) })
+                    }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (more > 0) {
-                        Text(
-                            pluralStringResource(R.plurals.more_cards, more, more),
-                            style = PicoTheme.typography.labelMedium,
-                            color = BrandColors.Steel,
-                            modifier = Modifier.padding(start = 12.dp),
-                        )
-                    }
+                    if (more > 0) MoreButton(more, all, onToggle = { all = !all })
                     Spacer(Modifier.weight(1f))
-                    AppButton(stringResource(R.string.hud_hide), { hidden = true }, kind = ButtonKind.Quiet)
+                    AppButton(stringResource(R.string.hud_hide), { hidden = true; all = false }, kind = ButtonKind.Quiet)
                     AppButton(stringResource(R.string.hud_open_app), onOpenApp, kind = ButtonKind.Quiet)
                 }
             }
             else -> HudShell {
                 (state.attention.expanded ?: lastOpen[0])?.let {
-                    CardDetailPanel(it, onEvent, bodyMaxHeight = HUD_BODY_MAX, framed = false)
+                    CardDetailPanel(it, onEvent, bodyMaxHeight = HUD_BODY_MAX, framed = false, onOpenThread = onOpenThread, reconnecting = state.reconnecting)
                 }
             }
         }

@@ -15,7 +15,12 @@ import kotlinx.serialization.json.decodeFromJsonElement
  * `thread.patched` item can be merged field by field, and are decoded only when read.
  */
 class ShellReducer {
-    private val rows = LinkedHashMap<String, JsonObject>()
+    /** Decoded once: a busy server patches one row many times a second, and the rest have not changed. */
+    private inner class Row(val json: JsonObject) {
+        val shell by lazy(LazyThreadSafetyMode.NONE) { decodeRow(json) }
+    }
+
+    private val rows = LinkedHashMap<String, Row>()
     private val projects = HashMap<String, String>()
 
     /** Returns true when the list changed. */
@@ -35,7 +40,7 @@ class ShellReducer {
                 val id = obj.text("threadId") ?: return false
                 val current = rows[id] ?: return false
                 val patch = obj["patch"] as? JsonObject ?: return false
-                rows[id] = JsonObject(current + patch)
+                rows[id] = Row(JsonObject(current.json + patch))
             }
             "project.updated" -> putProject(obj["project"])
             "project.removed" -> return projects.remove(obj.text("projectId")) != null
@@ -45,7 +50,7 @@ class ShellReducer {
         return true
     }
 
-    fun threads(): List<ThreadShell> = rows.values.mapNotNull(::decodeRow)
+    fun threads(): List<ThreadShell> = rows.values.mapNotNull { it.shell }
         .filter { it.deletedAt == null }.map { it.copy(projectTitle = projects[it.projectId]) }
 
     private fun decodeRow(row: JsonObject): ThreadShell? = decode(row) ?: run {
@@ -67,7 +72,7 @@ class ShellReducer {
 
     private fun put(thread: JsonElement?) {
         val obj = thread as? JsonObject ?: return
-        rows[obj.text("id") ?: return] = obj
+        rows[obj.text("id") ?: return] = Row(obj)
     }
 }
 

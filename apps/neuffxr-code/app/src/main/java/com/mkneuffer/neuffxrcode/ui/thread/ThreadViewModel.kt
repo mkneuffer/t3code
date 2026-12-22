@@ -6,12 +6,19 @@ import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.AP
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.mkneuffer.neuffxrcode.data.live.ConnectionState
 import com.mkneuffer.neuffxrcode.data.repository.AgentServer
 import com.mkneuffer.neuffxrcode.domain.model.Question
 import com.mkneuffer.neuffxrcode.domain.model.ThreadDetail
 import com.mkneuffer.neuffxrcode.domain.model.ThreadShell
 import com.mkneuffer.neuffxrcode.domain.usecase.AnswerDraft
+import com.mkneuffer.neuffxrcode.domain.usecase.CardTone
+import com.mkneuffer.neuffxrcode.domain.usecase.Dictation
+import com.mkneuffer.neuffxrcode.domain.usecase.SpokenReply
+import com.mkneuffer.neuffxrcode.domain.usecase.VoiceDraft
+import com.mkneuffer.neuffxrcode.domain.usecase.VoiceDrafts
 import com.mkneuffer.neuffxrcode.domain.usecase.asMessage
+import com.mkneuffer.neuffxrcode.domain.usecase.sendProblem
 import com.mkneuffer.neuffxrcode.domain.usecase.ThreadView
 import com.mkneuffer.neuffxrcode.domain.usecase.TourEvent
 import com.mkneuffer.neuffxrcode.domain.usecase.ThreadViews
@@ -21,9 +28,11 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
@@ -36,14 +45,26 @@ data class ComposerState(
     val draftFor: String? = null,
     val reply: String = "",
     val sending: Boolean = false,
-    val failed: Boolean = false,
+    /** One of [VoiceDrafts]' problems, or null. */
+    val problem: String? = null,
+    /** The connection is down: words are kept, but nothing can be sent. */
+    val reconnecting: Boolean = false,
+    /** A reply being spoken. Its words land in [reply], where they can be corrected before sending. */
+    val voice: VoiceDraft = VoiceDraft.Idle,
+    val canSpeak: Boolean = false,
 ) {
+    val canSend: Boolean get() = !sending && !reconnecting
+
     /** The answers so far, dropped once the thread asks something else. */
     fun draftFor(requestId: String): AnswerDraft = if (draftFor == requestId) draft else AnswerDraft()
 }
 
 /** One thread for one window. It listens to the thread only while a window is showing it. */
-class ThreadViewModel(private val connection: ServerConnection, private val threadId: String) : ViewModel() {
+class ThreadViewModel(
+    private val connection: ServerConnection,
+    private val threadId: String,
+    dictation: Dictation? = null,
+) : ViewModel() {
     /** Where a changed model file can be loaded from, or null when it cannot be shown. */
     fun modelUri(fileName: String): String? = connection.modelUri(fileName)
 
@@ -53,10 +74,6 @@ class ThreadViewModel(private val connection: ServerConnection, private val thre
         .catch { emit(null) }
 
     private var shell: ThreadShell? = null
-
-    init {
-        connection.tourEvent(TourEvent.ThreadOpened(threadId))
-    }
 
     fun onModelOpened() = connection.tourEvent(TourEvent.ModelOpened)
 
@@ -71,8 +88,56 @@ class ThreadViewModel(private val connection: ServerConnection, private val thre
         .map { threads -> threads.none { it.id == threadId } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
-    private val _composer = MutableStateFlow(ComposerState())
+    private val _composer = MutableStateFlow(ComposerState(canSpeak = dictation != null))
+    private val spoken = dictation?.let { SpokenReply(it, viewModelScope) { problem(VoiceDrafts.MIC_FAILED) } }
+
     val composer: StateFlow<ComposerState> = _composer.asStateFlow()
+
+    init {
+        connection.tourEvent(TourEvent.ThreadOpened(threadId))
+        viewModelScope.launch {
+            // Opening a finished thread reads it, as on the computer. Only what was there when it opened:
+            // a window can stay up across the room, so a later result still asks to be seen.
+            val opened = state.filterNotNull().first { it.loaded }
+            if (!opened.unavailable && (opened.tone == CardTone.Done || opened.tone == CardTone.Failed)) {
+                try {
+                    connection.server.markVisited(threadId)
+                } catch (error: CancellationException) {
+                    throw error
+                } catch (_: Exception) {
+                    // Still listed as new; nothing is lost.
+                }
+            }
+        }
+        viewModelScope.launch {
+            connection.state.collect { server -> _composer.update { it.copy(reconnecting = server is ConnectionState.Reconnecting) } }
+        }
+        viewModelScope.launch {
+            spoken?.draft?.collect { voice ->
+                _composer.update { it.copy(voice = voice) }
+                if (voice !is VoiceDraft.Ready) return@collect
+                _composer.update { it.copy(reply = listOf(it.reply.trim(), voice.text).filter(String::isNotEmpty).joinToString(" "), problem = null) }
+                spoken.cancel()
+            }
+        }
+    }
+
+    fun speak() {
+        problem(null)
+        spoken?.start()
+    }
+
+    fun stopSpeaking() {
+        spoken?.stop()
+    }
+
+    fun cancelVoice() {
+        spoken?.cancel()
+    }
+
+    override fun onCleared() = cancelVoice()
+
+    private fun problem(problem: String?) = _composer.update { it.copy(problem = problem) }
 
     fun respond(approve: Boolean) {
         val request = state.value?.approval ?: return
@@ -94,7 +159,7 @@ class ThreadViewModel(private val connection: ServerConnection, private val thre
         }
     }
 
-    fun onReply(text: String) = _composer.update { it.copy(reply = text, failed = false) }
+    fun onReply(text: String) = _composer.update { it.copy(reply = text, problem = null) }
 
     fun sendReply() {
         val thread = shell ?: return
@@ -105,28 +170,31 @@ class ThreadViewModel(private val connection: ServerConnection, private val thre
 
     private fun editDraft(change: (AnswerDraft) -> AnswerDraft) {
         val requestId = state.value?.ask?.requestId ?: return
-        _composer.update { it.copy(draft = change(it.draftFor(requestId)), draftFor = requestId, failed = false) }
+        _composer.update { it.copy(draft = change(it.draftFor(requestId)), draftFor = requestId, problem = null) }
     }
 
     private fun send(clearReply: Boolean = false, action: suspend AgentServer.() -> Unit) {
-        if (_composer.value.sending) return
-        _composer.update { it.copy(sending = true, failed = false) }
+        if (!_composer.value.canSend) return
+        _composer.update { it.copy(sending = true, problem = null) }
         viewModelScope.launch {
-            val ok = try {
+            val problem = try {
                 connection.server.action()
-                true
+                null
             } catch (e: CancellationException) {
                 throw e
-            } catch (_: Exception) {
-                false
+            } catch (error: Exception) {
+                sendProblem(error)
             }
-            _composer.update { it.copy(sending = false, failed = !ok, reply = if (ok && clearReply) "" else it.reply) }
+            _composer.update { it.copy(sending = false, problem = problem, reply = if (problem == null && clearReply) "" else it.reply) }
         }
     }
 
     companion object {
         fun factory(threadId: String): ViewModelProvider.Factory = viewModelFactory {
-            initializer { ThreadViewModel((this[APPLICATION_KEY] as SpatialApplication).connection, threadId) }
+            initializer {
+                val app = this[APPLICATION_KEY] as SpatialApplication
+                ThreadViewModel(app.connection, threadId, app.dictation)
+            }
         }
     }
 }

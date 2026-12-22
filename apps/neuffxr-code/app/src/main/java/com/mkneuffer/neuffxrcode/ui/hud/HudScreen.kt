@@ -14,6 +14,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.mkneuffer.neuffxrcode.domain.usecase.TourEvent
 import com.mkneuffer.neuffxrcode.ui.attention.AttentionViewModel
+import com.mkneuffer.neuffxrcode.ui.attention.Event
 import com.mkneuffer.neuffxrcode.ui.attention.WORKSPACE_WINDOW
 import com.pico.spatial.core.ecs.AnchorComponent
 import com.pico.spatial.core.ecs.AttachmentPanelComponent
@@ -43,6 +44,13 @@ fun HudScreen() {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val navigator = LocalSpatialNavigator.current
     val scope = rememberCoroutineScope()
+    val toWorkspace: () -> Unit = {
+        viewModel.onEvent(Event.CancelVoice)
+        scope.launch {
+            navigator.restoreWindowContainer(WORKSPACE_WINDOW)
+            navigator.closeStage()
+        }
+    }
     // Two modes, never side by side: the Workspace steps away once the Stage is up. Called from here
     // because openStage can return before the Stage counts as open, and minimizing needs an open Stage.
     LaunchedEffect(navigator) { navigator.minimizeWindowContainer(WORKSPACE_WINDOW) }
@@ -63,11 +71,11 @@ fun HudScreen() {
                             state = state,
                             onEvent = viewModel::onEvent,
                             onTour = viewModel::onTour,
-                            onOpenApp = {
-                                scope.launch {
-                                    navigator.restoreWindowContainer(WORKSPACE_WINDOW)
-                                    navigator.closeStage()
-                                }
+                            onOpenApp = toWorkspace,
+                            onOpenThread = {
+                                // The Workspace opens it, so its window lands beside the Workspace as always.
+                                viewModel.openInWorkspace(it)
+                                toWorkspace()
                             },
                         )
                     }

@@ -24,6 +24,7 @@ fun AttentionBody(
     state: AttentionState,
     onEvent: (Event) -> Unit,
     onOpenThread: ((String) -> Unit)? = null,
+    reconnecting: Boolean = false,
     list: @Composable () -> Unit = { CardList(state, onEvent) },
 ) {
     // The closing card keeps drawing its last content while it fades out.
@@ -38,6 +39,6 @@ fun AttentionBody(
         label = "attention-body",
     ) { openId ->
         val open = if (openId == null) null else state.expanded ?: lastOpen[0]
-        if (open != null) CardDetailPanel(open, onEvent, bodyMaxHeight = BODY_MAX, onOpenThread = onOpenThread) else list()
+        if (open != null) CardDetailPanel(open, onEvent, bodyMaxHeight = BODY_MAX, onOpenThread = onOpenThread, reconnecting = reconnecting) else list()
     }
 }

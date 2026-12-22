@@ -13,7 +13,10 @@ data class AttentionUiState(
     val tour: TourState? = null,
     /** The server whose session ended by itself, which is why the demo is showing. */
     val ended: String? = null,
-)
+) {
+    /** What is on screen may be old, and nothing can be sent until the connection is back. */
+    val reconnecting: Boolean get() = connection is ConnectionState.Reconnecting
+}
 
 sealed interface Event {
     /** The notice about an ended session has been read. */

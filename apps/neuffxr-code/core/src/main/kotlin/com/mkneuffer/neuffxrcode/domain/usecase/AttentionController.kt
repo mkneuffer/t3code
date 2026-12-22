@@ -1,5 +1,6 @@
 package com.mkneuffer.neuffxrcode.domain.usecase
 
+import com.mkneuffer.neuffxrcode.data.protocol.RpcNoAnswer
 import com.mkneuffer.neuffxrcode.data.repository.AgentServer
 import com.mkneuffer.neuffxrcode.domain.model.ThreadDetail
 import com.mkneuffer.neuffxrcode.domain.model.ThreadShell
@@ -31,6 +32,8 @@ data class ExpandedCard(
     /** Whether a spoken reply can be sent from this card. */
     val canSpeak: Boolean = false,
     val voice: VoiceDraft = VoiceDraft.Idle,
+    /** On the HUD, a thread that started asking while this one was being read. It waits its turn. */
+    val alsoAsking: AttentionCard? = null,
 )
 
 data class AttentionState(
@@ -55,7 +58,7 @@ class AttentionController(
      */
     private val autoExpand: Boolean = false,
     /** Null where speech is not available; cards then offer no Speak. */
-    private val dictation: Dictation? = null,
+    dictation: Dictation? = null,
 ) {
     private data class Action(val busy: Boolean = false, val error: String? = null)
 
@@ -64,7 +67,8 @@ class AttentionController(
     private val woken = MutableStateFlow(0)
     private val expandedId = MutableStateFlow<String?>(null)
     private val action = MutableStateFlow(Action())
-    private val voice = MutableStateFlow<VoiceDraft>(VoiceDraft.Idle)
+    private val spoken = dictation?.let { SpokenReply(it, scope) { action.value = Action(error = VoiceDrafts.MIC_FAILED) } }
+    private val voice: StateFlow<VoiceDraft> = spoken?.draft ?: MutableStateFlow(VoiceDraft.Idle)
 
     /** Calls for attention that were already shown or put away, so they do not open again. */
     private val offered = HashSet<String>()
@@ -78,14 +82,16 @@ class AttentionController(
         val shells = list.orEmpty()
         val thread = shells.firstOrNull { it.id == id }
         val tone = thread?.let(AttentionRules::status)
+        val model = AttentionRules.build(shells, now())
         AttentionState(
             loaded = list != null,
-            model = AttentionRules.build(shells, now()),
+            model = model,
             expanded = if (thread == null || tone == null) null else {
                 val card = AttentionCard(thread.id, thread.title, thread.providerInstanceId, tone, thread.projectTitle)
                 val matching = detail?.takeIf { it.threadId == thread.id }
                 val built = CardDetails.build(card, thread, matching)
-                ExpandedCard(card, built, action.busy, action.error, dictation != null && canSpeak(built), voice)
+                val alsoAsking = if (autoExpand && !tone.asks) model.cards.firstOrNull { it.tone.asks && it.threadId != id } else null
+                ExpandedCard(card, built, action.busy, action.error, spoken != null && canSpeak(built), voice, alsoAsking)
             },
         )
     }.stateIn(scope, SharingStarted.Eagerly, AttentionState())
@@ -120,22 +126,25 @@ class AttentionController(
     }
 
     private fun offerNext(list: List<ThreadShell>) {
-        val asking = AttentionRules.build(list, now()).cards.filter { it.tone.asks }
-        val keys = asking.associateWith { card -> offerKey(card, list.first { it.id == card.threadId }) }
+        val asking = AttentionRules.build(list, now()).let { it.cards + it.overflow }.filter { it.tone.asks }
+        val keys = asking.associateWith { card -> offerKey(card.threadId, card.tone, list.first { it.id == card.threadId }) }
         offered.retainAll(keys.values.toSet())
         if (expandedId.value != null || action.value.busy) return
         val next = asking.firstOrNull { keys.getValue(it) !in offered } ?: return
-        offered += keys.getValue(next)
         expand(next.threadId)
     }
 
     // A new request or a new run on the same thread is a new call for attention.
-    private fun offerKey(card: AttentionCard, thread: ThreadShell): String =
-        listOf(card.threadId, card.tone.name, thread.pendingRuntimeRequest?.id ?: thread.latestRunId.orEmpty()).joinToString("|")
+    private fun offerKey(threadId: String, tone: CardTone, thread: ThreadShell): String =
+        listOf(threadId, tone.name, thread.pendingRuntimeRequest?.id ?: thread.latestRunId.orEmpty()).joinToString("|")
 
     fun expand(threadId: String) {
         cancelVoice()
         action.value = Action()
+        // Opened by hand counts as shown, or it would open again right after being put away.
+        if (autoExpand) threads.value?.firstOrNull { it.id == threadId }?.let { thread ->
+            AttentionRules.status(thread)?.takeIf { it.asks }?.let { offered += offerKey(threadId, it, thread) }
+        }
         expandedId.value = threadId
     }
 
@@ -143,6 +152,8 @@ class AttentionController(
         cancelVoice()
         expandedId.value = null
         action.value = Action()
+        // Something may have started asking while this card was open.
+        if (autoExpand) threads.value?.let(::offerNext)
     }
 
     // A question takes the words as its answer; a finished or failed thread takes them as a new message.
@@ -151,50 +162,24 @@ class AttentionController(
 
     /** Starts a spoken reply, or starts it over from a transcript. */
     fun speak() {
-        val dictation = dictation ?: return
         if (state.value.expanded?.canSpeak != true) return
-        val before = voice.value
-        val listening = VoiceDrafts.reduce(before, if (before is VoiceDraft.Ready) VoiceEvent.Redo else VoiceEvent.Start)
-        if (listening == before) return
-        voice.value = listening
-        scope.launch {
-            try {
-                dictation.start { heard -> voice.update { VoiceDrafts.reduce(it, VoiceEvent.Partial(heard)) } }
-            } catch (error: CancellationException) {
-                throw error
-            } catch (error: Exception) {
-                voice.value = VoiceDraft.Idle
-                action.value = Action(error = VoiceDrafts.MIC_FAILED)
-            }
-        }
+        action.value = Action()
+        spoken?.start()
     }
 
     fun stopSpeaking() {
-        val dictation = dictation ?: return
-        if (voice.value !is VoiceDraft.Listening) return
-        voice.update { VoiceDrafts.reduce(it, VoiceEvent.Stop) }
-        scope.launch {
-            val text = try {
-                dictation.stop()
-            } catch (error: CancellationException) {
-                throw error
-            } catch (error: Exception) {
-                ""
-            }
-            voice.update { VoiceDrafts.reduce(it, VoiceEvent.Transcript(text)) }
-        }
+        spoken?.stop()
     }
 
     fun cancelVoice() {
-        if (voice.value is VoiceDraft.Listening || voice.value is VoiceDraft.Transcribing) dictation?.cancel()
-        voice.value = VoiceDraft.Idle
+        spoken?.cancel()
     }
 
     fun sendVoice() {
         val open = state.value.expanded ?: return
         val ready = voice.value as? VoiceDraft.Ready ?: return
         val thread = threads.value?.firstOrNull { it.id == open.card.threadId } ?: return
-        voice.value = VoiceDrafts.reduce(ready, VoiceEvent.Send)
+        spoken?.on(VoiceEvent.Send)
         scope.launch {
             try {
                 val detail = open.detail
@@ -203,14 +188,13 @@ class AttentionController(
                 } else {
                     server.sendMessage(thread, ready.text)
                 }
-                voice.update { VoiceDrafts.reduce(it, VoiceEvent.Sent) }
+                spoken?.on(VoiceEvent.Sent)
                 // As in act: another card may be open by now.
                 if (expandedId.value == open.card.threadId) back()
-                if (autoExpand) threads.value?.let(::offerNext)
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
-                voice.update { VoiceDrafts.reduce(it, VoiceEvent.SendFailed) }
+                spoken?.on(VoiceEvent.SendFailed(sendProblem(error)))
             }
         }
     }
@@ -255,16 +239,17 @@ class AttentionController(
                 if (sent) {
                     // Another card may have been opened while this answer was on its way.
                     if (expandedId.value == open.card.threadId) back() else action.value = Action()
-                    // The answer is in; bring up whatever else is asking.
-                    if (autoExpand) threads.value?.let(::offerNext)
                 } else {
                     action.update { it.copy(busy = false) }
                 }
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
-                action.value = Action(error = VoiceDrafts.SEND_FAILED.takeIf { expandedId.value == open.card.threadId })
+                action.value = Action(error = sendProblem(error).takeIf { expandedId.value == open.card.threadId })
             }
         }
     }
 }
+
+/** What to tell the user when a send did not go through, or may not have. */
+fun sendProblem(error: Exception): String = if (error is RpcNoAnswer) VoiceDrafts.NO_ANSWER else VoiceDrafts.SEND_FAILED

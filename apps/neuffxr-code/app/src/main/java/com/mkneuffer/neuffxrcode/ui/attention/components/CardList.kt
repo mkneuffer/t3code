@@ -13,7 +13,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
@@ -41,14 +45,18 @@ fun CardList(state: AttentionState, onEvent: (Event) -> Unit, loading: String = 
         when {
             !state.loaded -> Notice(loading)
             state.model.cards.isEmpty() -> Notice(stringResource(R.string.all_clear))
-            else -> state.model.cards.forEachIndexed { index, card ->
-                key(card.threadId) {
-                    CardRow(card, onClick = { onEvent(Event.Expand(card.threadId)) }, modifier = Modifier.riseIn(index))
+            else -> {
+                var all by rememberSaveable { mutableStateOf(false) }
+                val model = state.model
+                val shown = if (all) model.cards + model.overflow else model.cards
+                shown.forEachIndexed { index, card ->
+                    key(card.threadId) {
+                        CardRow(card, onClick = { onEvent(Event.Expand(card.threadId)) }, modifier = Modifier.riseIn(index))
+                    }
                 }
+                if (model.moreCount > 0) MoreButton(model.moreCount, all, onToggle = { all = !all })
             }
         }
-        val more = state.model.moreCount
-        if (more > 0) Notice(pluralStringResource(R.plurals.more_cards, more, more))
     }
 }
 
@@ -97,6 +105,14 @@ fun ThreadList(
         }
     }
 }
+
+/** Brings in the rows that did not fit, or puts them away again. */
+@Composable
+fun MoreButton(count: Int, all: Boolean, onToggle: () -> Unit) = AppButton(
+    if (all) stringResource(R.string.show_fewer) else pluralStringResource(R.plurals.more_cards, count, count),
+    onToggle,
+    kind = ButtonKind.Quiet,
+)
 
 @Composable
 private fun QuietRow(title: String, agent: String?, onClick: () -> Unit) {
