@@ -100,7 +100,7 @@ export function createImportedPhoneScene(
   };
 }
 
-export async function loadDeviceModel(source: DeviceAssetSource, signal: AbortSignal) {
+export async function loadDeviceModel(source: Pick<DeviceAssetSource, "url">, signal: AbortSignal) {
   const response = await fetch(source.url, { signal });
   if (!response.ok) throw new Error(`Device model request failed: ${response.status}`);
   const data = await response.arrayBuffer();

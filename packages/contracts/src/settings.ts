@@ -226,6 +226,11 @@ export const EnvironmentIdentificationMode = Schema.Literals([
 export type EnvironmentIdentificationMode = typeof EnvironmentIdentificationMode.Type;
 export const DEFAULT_ENVIRONMENT_IDENTIFICATION_MODE: EnvironmentIdentificationMode = "artwork";
 
+// "auto" is off until the user answers the offer shown in a detected headset browser.
+export const HeadsetLayoutMode = Schema.Literals(["auto", "on", "off"]);
+export type HeadsetLayoutMode = typeof HeadsetLayoutMode.Type;
+export const DEFAULT_HEADSET_LAYOUT_MODE: HeadsetLayoutMode = "auto";
+
 export const SnapShotKeyChord = KeybindingShortcut.check(
   Schema.makeFilter(
     (shortcut) =>
@@ -512,6 +517,9 @@ export const ClientSettingsSchema = Schema.Struct({
   ),
   glassOpacity: GlassOpacity.pipe(
     Schema.withDecodingDefault(Effect.succeed(DEFAULT_GLASS_OPACITY)),
+  ),
+  headsetLayout: HeadsetLayoutMode.pipe(
+    Schema.withDecodingDefault(Effect.succeed(DEFAULT_HEADSET_LAYOUT_MODE)),
   ),
   fontSizeInterface: InterfaceFontSize.pipe(
     Schema.withDecodingDefault(Effect.succeed(DEFAULT_INTERFACE_FONT_SIZE)),

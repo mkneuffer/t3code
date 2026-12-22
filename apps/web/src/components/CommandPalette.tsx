@@ -81,6 +81,7 @@ import {
   RotateCcwIcon,
   SettingsIcon,
   MonitorIcon,
+  PictureInPicture2Icon,
   PinIcon,
   PinOffIcon,
   PlugIcon,
@@ -205,6 +206,7 @@ import {
   isWindowsPlatform,
   newProjectId,
 } from "../lib/utils";
+import { startPassthroughHud, usePassthroughHudSupported } from "../hud/passthroughHud";
 import { buildThreadRouteParams } from "../threadRoutes";
 import {
   applyWslEnvironmentConfiguration,
@@ -474,6 +476,7 @@ function OpenCommandPaletteDialog(props: {
   const messages = useMessages();
   const router = useRouter();
   const navigate = useNavigate();
+  const passthroughHudSupported = usePassthroughHudSupported();
   const pathname = useLocation({ select: (location) => location.pathname });
   const { openChildSearch, setOpen } = props;
   const { environments } = useEnvironments();
@@ -1634,6 +1637,21 @@ function OpenCommandPaletteDialog(props: {
       description: gt`An agent investigates a T3 Code problem and helps file an issue`,
       icon: <BugIcon className={ITEM_ICON_CLASS} />,
       run: () => startTriage(triageEnvironmentId),
+    });
+  }
+
+  if (passthroughHudSupported) {
+    actionItems.push({
+      kind: "action",
+      value: "action:passthrough-hud",
+      searchTerms: ["hud", "passthrough", "headset", "mixed reality", "ar", "vr", "notifications"],
+      title: gt`Passthrough HUD`,
+      description: gt`See only the threads that need you, floating over your room`,
+      icon: <PictureInPicture2Icon className={ITEM_ICON_CLASS} />,
+      run: () =>
+        startPassthroughHud((ref) => {
+          void navigate({ to: "/$environmentId/$threadId", params: buildThreadRouteParams(ref) });
+        }),
     });
   }
 

@@ -691,6 +691,10 @@
       "types": "./src/device/model.ts",
       "default": "./src/device/model.ts"
     },
+    "./device/room-model-viewer": {
+      "types": "./src/device/roomModelViewer.ts",
+      "default": "./src/device/roomModelViewer.ts"
+    },
     "./device/duo-viewer": {
       "types": "./src/device/duoViewer.ts",
       "default": "./src/device/duoViewer.ts"
@@ -839,6 +843,7 @@
     "@effect/vitest": "catalog:",
     "@types/mdast": "^4.0.4",
     "@types/three": "0.180.0",
+    "@types/webxr": "0.5.24",
     "remark-gfm": "catalog:",
     "remark-parse": "catalog:",
     "unified": "catalog:",

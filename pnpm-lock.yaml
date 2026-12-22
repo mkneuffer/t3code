@@ -1582,6 +1582,9 @@ importers:
       '@types/use-sync-external-store':
         specifier: ^0.0.6
         version: 0.0.6
+      '@types/webxr':
+        specifier: 0.5.24
+        version: 0.5.24
       '@vercel/config':
         specifier: ^0.3.0
         version: 0.3.0
@@ -1863,6 +1866,9 @@ importers:
       '@types/three':
         specifier: 0.180.0
         version: 0.180.0
+      '@types/webxr':
+        specifier: 0.5.24
+        version: 0.5.24
       remark-gfm:
         specifier: 'catalog:'
         version: 4.0.1(supports-color@8.1.1)
